@@ -303,17 +303,32 @@ const keyL=new THREE.DirectionalLight(0xfff4e8,2.2);keyL.position.set(-4,7,6);sc
 const rim=new THREE.DirectionalLight(0x8ab8ff,1.6);rim.position.set(5,4,-5);scene.add(rim);
 
 const hero=new THREE.Group();scene.add(hero);
-const rig={};let heroX=0,heroTX=0,heroSpin=0;
-function onModel(gltf){
-  const root=gltf.scene;
+let rig={},heroX=0,heroTX=0,heroSpin=0,want='obsidnia';
+const MODELS={};window.OBSIDNIA_MODELS=window.OBSIDNIA_MODELS||{};
+const FIND={head:['head','Head'],jaw:['jaw'],body:['body'],tail:['tail'],leftArm:['leftArm'],rightArm:['rightArm'],leftWing:['leftWing'],rightWing:['rightWing']};
+function prep(gltf){
+  const root=gltf.scene;root.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
-  const k=4.4/size.y;root.scale.setScalar(k);root.position.set(-ctr.x*k,-box.min.y*k,-ctr.z*k);
+  const k=Math.min(4.4/size.y,6.2/size.x);root.scale.setScalar(k);root.position.set(-ctr.x*k,-box.min.y*k,-ctr.z*k);
   root.traverse(o=>{
-    if(!o.isMesh)return;const m=o.material,glow=m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>.05,metal=(m.metalness||0)>.5;
-    o.material=new THREE.MeshPhongMaterial({color:m.color.clone().multiplyScalar(1.5),emissive:glow?m.emissive.clone():new THREE.Color(0),emissiveIntensity:glow?1.3:0,specular:metal?0x9a90c0:0x2a2236,shininess:metal?50:16,side:THREE.DoubleSide});
+    if(!o.isMesh)return;o.frustumCulled=false;
+    const m=o.material,glow=m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>.05,metal=(m.metalness||0)>.5;
+    o.material=new THREE.MeshPhongMaterial({color:m.map?m.color.clone():m.color.clone().multiplyScalar(1.4),map:m.map||null,emissive:glow?m.emissive.clone():new THREE.Color(0),emissiveMap:m.emissiveMap||null,emissiveIntensity:glow?1.3:0,specular:metal?0x9a90c0:0x2a2236,shininess:metal?50:16,side:THREE.DoubleSide,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest});
   });
-  hero.add(root);
-  ['body','head','jaw','leftArm','rightArm','tail'].forEach(n=>{const o=root.getObjectByName(n);if(o)rig[n]={o,p:o.position.clone(),r:o.rotation.clone()}});
+  const r={};
+  for(const key in FIND){for(const n of FIND[key]){const o=root.getObjectByName(n);if(o){r[key]={o,p:o.position.clone(),r:o.rotation.clone()};break}}}
+  return {root,rig:r};
+}
+const b64buf=b64=>{const bin=atob(b64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);return buf.buffer};
+function getModel(o,cb){
+  if(MODELS[o.id])return cb(MODELS[o.id]);
+  const go=()=>{const b=o.id==='obsidnia'?window.OBSIDNIA_GLB:window.OBSIDNIA_MODELS[o.id];if(!b)return cb(null);
+    try{new GLTFLoader().parse(b64buf(b),'',g=>{MODELS[o.id]=prep(g);cb(MODELS[o.id])},e=>{console.error(e);cb(null)})}catch(e){console.error(e);cb(null)}};
+  if(o.id==='obsidnia'||window.OBSIDNIA_MODELS[o.id])go();
+  else{const sc=document.createElement('script');sc.src=o.file;sc.onload=go;sc.onerror=()=>cb(null);document.head.append(sc)}
+}
+function showModel(id){
+  want=id;getModel(ROSTER.find(r=>r.id===id),m=>{if(want!==id)return;hero.clear();rig={};if(m){hero.add(m.root);rig=m.rig}});
 }
 
 /* the three cubes */
@@ -465,7 +480,14 @@ const CAMPAIGN={short:'Act I',title:'Act I: Vector Collapse',seed:73,time:60,all
   bg:'The NOSTRAVECTOR relay ring is coming apart. The Null Legion has boarded the outer docks, and Admiral Kesh needs three uplinks held long enough to warn the inner worlds. Obsidnia wakes from cryo-sleep in the middle of the fighting.',
   win:['Hold all three uplinks','Defeat Warden Hask'],lose:['Obsidnia is defeated','Admiral Kesh is defeated','Any uplink is destroyed'],
   priv:'Something in the relay\'s core is calling Obsidnia by name. Find out what before the Legion does.'};
-const OFFICERS=[{n:'Obsidnia',st:[['Life',72],['Vector',88,1],['Attack',80],['Defense',92],['Speed',60]],w:'Weapon: Bracer emitters'},...Array(5).fill({n:'? ? ?',lock:true})];
+const ROSTER=[
+  {id:'obsidnia',n:'Obsidnia',st:[['Life',72],['Vector',88,1],['Attack',80],['Defense',92],['Speed',60]],w:'Weapon: Bracer emitters'},
+  {id:'tyromairon',n:'Tyromairon',file:'models/tyromairon.js',st:[['Life',78],['Vector',74,1],['Attack',86],['Defense',80],['Speed',66]],w:'Weapon: Twin bracer emitters'},
+  {id:'archamus',n:'Archamus',file:'models/archamus.js',st:[['Life',84],['Vector',90,1],['Attack',76],['Defense',88],['Speed',52]],w:'Weapon: Solar gauntlets'},
+  {id:'lordzark',n:'Lord Zark',file:'models/lordzark.js',st:[['Life',96],['Vector',82,1],['Attack',94],['Defense',70],['Speed',58]],w:'Weapon: Forearm blades'},
+  {id:'taredesiba',n:'Taredesiba I',file:'models/taredesiba.js',st:[['Life',70],['Vector',78,1],['Attack',72],['Defense',76],['Speed',90]],w:'Weapon: Inlaid gauntlets'}
+];
+const OFFICERS=ROSTER;
 const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'exit',l:'Exit'}];
 const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'];
 
@@ -485,12 +507,12 @@ function renderStages(){
 function renderChars(){
   $('#cList').innerHTML=OFFICERS.map((o,i)=>`<button class="li${i===chSel?' sel':''}${o.lock?' lock':''}" data-hover="ch" data-i="${i}"><span>${o.n}</span></button>`).join('');
   const o=OFFICERS[chSel];
-  $('#cName').textContent=o.lock?'Locked':o.n;
-  $('#cStats').innerHTML=o.lock?'<div class="gr" style="font:700 16px/1.4 Archivo Narrow">Clear more of the campaign to unlock this officer.</div>':o.st.map(([k,v,mu])=>`<div class="st${mu?' mu':''}"><span>${k}</span><i style="--w:${v}%"></i></div>`).join('')+`<div class="wpn">${o.w}</div>`;
-  hero.visible=!o.lock;
+  $('#cName').textContent=o.n;showModel(o.id);
+  $('#cStats').innerHTML=o.st.map(([k,v,mu])=>`<div class="st${mu?' mu':''}"><span>${k}</span><i style="--w:${v}%"></i></div>`).join('')+`<div class="wpn">${o.w}</div>`;
 }
 function renderBrief(){
-  const s=curStage();
+  const s=curStage(),me=ROSTER[chSel].n,sw=x=>x.replaceAll('Obsidnia',me);
+  if(M)M.allies[1].name=me;
   $('#bHdr').textContent=mode==='campaign'?'CAMPAIGN':'FREE MODE';
   $('#bTitle').textContent=s.title;
   $('#bSide').className='side'+(bView?' view':'');
@@ -515,13 +537,13 @@ function renderBrief(){
     const box=$('#bBox');clearInterval(typer);
     if(bView==='Background'){
       box.innerHTML='<h4 class="gold">Background</h4><p style="margin:0" id="bTxt"></p>';
-      const p=$('#bTxt');let i=0;typer=setInterval(()=>{i+=2;p.textContent=s.bg.slice(0,i);if(i>=s.bg.length)clearInterval(typer)},16);
+      const p=$('#bTxt'),txt=mode==='campaign'?s.bg:sw(s.bg);let i=0;typer=setInterval(()=>{i+=2;p.textContent=txt.slice(0,i);if(i>=txt.length)clearInterval(typer)},16);
       focus(null);
     }else if(bView==='Conditions'){
-      box.innerHTML=`<h4 class="cy">Victory conditions</h4><ul>${s.win.map(x=>`<li>${x}</li>`).join('')}</ul><h4 class="rd">Defeat conditions</h4><ul>${s.lose.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+      box.innerHTML=`<h4 class="cy">Victory conditions</h4><ul>${s.win.map(x=>`<li>${sw(x)}</li>`).join('')}</ul><h4 class="rd">Defeat conditions</h4><ul>${s.lose.map(x=>`<li>${sw(x)}</li>`).join('')}</ul>`;
       focus(M.enemies[0]);
     }else if(bView==='Private'){
-      box.innerHTML=`<h4 class="gold">Private</h4><p style="margin:0">${s.priv}</p>`;
+      box.innerHTML=`<h4 class="gold">Private</h4><p style="margin:0">${sw(s.priv)}</p>`;
       focus(M.allies[1]);
     }
   }
@@ -530,10 +552,10 @@ function renderOptions(){
   $('#oList').innerHTML=OPTS.map((o,i)=>`<button class="orow${i===oSel?' sel':''}" data-hover="op" data-i="${i}"><span>${o.l}</span><span class="v">${o.k==='exit'?'':o.bar?`<span class="bar">${Array.from({length:10},(_,k)=>`<i class="${k<S[o.k]?'on':''}"></i>`).join('')}</span>`:`<span class="gold">${S[o.k]}</span>`}</span></button>`).join('');
 }
 
-function toMenu(){show('menu');heroTX=0;hero.visible=true;setSel(sel,true)}
+function toMenu(){show('menu');heroTX=0;showModel('obsidnia');setSel(sel,true)}
 function toStages(){mode='free';show('stages');buildMap(STAGES[stSel]);renderStages()}
-function toChars(){show('chars');chSel=0;heroTX=1.2;renderChars()}
-function toBrief(){show('brief');bSel=0;bView=null;uSel=0;hero.visible=true;buildMap(curStage());renderBrief()}
+function toChars(){show('chars');heroTX=1.2;renderChars()}
+function toBrief(){show('brief');bSel=0;bView=null;uSel=0;buildMap(curStage());renderBrief()}
 function toOptions(){show('options');oSel=0;renderOptions()}
 function toLoad(){
   show('load');loadDone=false;const s=curStage();
@@ -560,8 +582,8 @@ function key(k){
       break;
     case 'chars':
       if(ud){chSel=(chSel+ud+OFFICERS.length)%OFFICERS.length;sfx.move();renderChars()}
-      else if(k==='ok'){if(OFFICERS[chSel].lock)sfx.buzz();else{sfx.ok();toBrief()}}
-      else if(k==='back'){sfx.back();hero.visible=true;mode==='free'?toStages():toMenu()}
+      else if(k==='ok'){sfx.ok();toBrief()}
+      else if(k==='back'){sfx.back();mode==='free'?toStages():toMenu()}
       break;
     case 'brief':
       if(!bView){
@@ -591,7 +613,7 @@ addEventListener('keydown',e=>{if(state==='boot')return;const k=KEYS[e.key];if(s
 const ui=$('#ui');
 ui.addEventListener('pointerover',e=>{
   const el=e.target.closest('[data-hover]');if(!el)return;const i=+el.dataset.i,h=el.dataset.hover;
-  if(h==='menu'&&state==='menu')setSel(i);
+  if(h==='menu'&&state==='menu'&&introT>1.6)setSel(i);
   else if(h==='st'&&i!==stSel){stSel=i;sfx.move();renderStages();buildMap(STAGES[stSel])}
   else if(h==='ch'&&i!==chSel){chSel=i;sfx.move();renderChars()}
   else if(h==='bm'&&!bView&&i!==bSel){bSel=i;sfx.move();renderBrief()}
@@ -608,7 +630,7 @@ ui.addEventListener('click',e=>{
 });
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
 const toPtr=e=>{const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1)};
-addEventListener('pointermove',e=>{if(state!=='menu')return;toPtr(e);ray.setFromCamera(ptr,camera);const h=ray.intersectObjects(cubes.map(c=>c.front))[0];if(h)setSel(h.object.userData.idx)});
+addEventListener('pointermove',e=>{if(state!=='menu'||introT<1.6)return;toPtr(e);ray.setFromCamera(ptr,camera);const h=ray.intersectObjects(cubes.map(c=>c.front))[0];if(h)setSel(h.object.userData.idx)});
 addEventListener('pointerdown',e=>{
   if(state==='title'){audioOn();start();return}
   if(state==='load'&&loadDone){key('ok');return}
@@ -626,11 +648,7 @@ function pollPad(){
 }
 
 /* ---------- boot ---------- */
-try{
-  const b64=window.OBSIDNIA_GLB;if(!b64)throw new Error('model.js missing');
-  const bin=atob(b64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
-  new GLTFLoader().parse(buf.buffer,'',g=>{onModel(g);setTimeout(ready,500)},e=>{console.error(e);setTimeout(ready,500)});
-}catch(e){console.error(e);$('#bootMsg').textContent='Model missing — continuing without it.';setTimeout(ready,900)}
+getModel(ROSTER[0],m=>{if(m){hero.add(m.root);rig=m.rig}else $('#bootMsg').textContent='Model missing — continuing without it.';setTimeout(ready,500)});
 buildMap(STAGES[0]);
 
 /* ---------- loop ---------- */
@@ -649,6 +667,8 @@ function frame(){
     if(R.jaw){R.jaw.o.rotation.y=R.head?R.head.o.rotation.y:0;R.jaw.o.rotation.x=R.jaw.r.x+Math.sin(t*1.1)*.035*sm2+Math.max(0,Math.sin(t*.8))*.07*sm2}
     if(R.body)R.body.o.position.y=R.body.p.y+Math.sin(t*1.5)*.025*sm2;
     if(R.tail)R.tail.o.rotation.y=R.tail.r.y+Math.sin(t*1.2)*.22*sm2;
+    if(R.leftWing)R.leftWing.o.rotation.y=R.leftWing.r.y+Math.sin(t*1.4)*.14*sm2;
+    if(R.rightWing)R.rightWing.o.rotation.y=R.rightWing.r.y-Math.sin(t*1.4)*.14*sm2;
     if(R.leftArm)R.leftArm.o.rotation.x=R.leftArm.r.x+Math.sin(t*1.5)*.05*sm2;
     if(R.rightArm)R.rightArm.o.rotation.x=R.rightArm.r.x+Math.sin(t*1.5+.6)*.05*sm2;
     ring.material.color.setHSL(.76,.9,.6+Math.sin(t*2)*.1);

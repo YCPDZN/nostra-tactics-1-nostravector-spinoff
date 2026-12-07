@@ -18,13 +18,18 @@ Controls: mouse or touch, arrow keys with Enter and Esc, or a gamepad (D-pad or 
 | `three-bundle.js` | three.js r160 with GLTFLoader, bundled for offline use |
 | `fonts.css` | Archivo Narrow and PT Serif, embedded |
 | `model.js` | The Obsidnia model as base64, so the page can load it from disk |
-| `assets/NOSTRAVECTOR_Obsidnia_Remaster.glb` | Source model. The menu doesn't load it directly |
+| `models/*.js` | Tyromairon, Archamus, Lord Zark and Taredesiba I, same format. Loaded when picked on officer select |
+| `assets/*.glb` | Source models. The game doesn't load these directly |
 
-Keep the first four files in the same folder.
+Keep `index.html`, `three-bundle.js`, `fonts.css`, `model.js` and the `models` folder together.
+
+## Officers
+
+Obsidnia, Tyromairon, Archamus, Lord Zark and Taredesiba I. Each one's stats and weapon are in the `ROSTER` array in `index.html` (placeholder numbers). To add an officer, pack the `.glb` into `models/<id>.js` in the same format and add a `ROSTER` entry with `file:'models/<id>.js'`.
 
 ## Updating the model
 
-After changing the `.glb`, rebuild `model.js`:
+After changing Obsidnia's `.glb`, rebuild `model.js` (the files in `models/` use the same encoding, wrapped as `(window.OBSIDNIA_MODELS=window.OBSIDNIA_MODELS||{})["<id>"]="…"`):
 
 ```sh
 python3 -c "import base64;d=open('assets/NOSTRAVECTOR_Obsidnia_Remaster.glb','rb').read();open('model.js','w').write('window.OBSIDNIA_GLB=\"'+base64.b64encode(d).decode()+'\";\n')"
