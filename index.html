@@ -105,7 +105,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 <!-- officer select -->
 <style>
-#cList{left:22px;top:84px;width:200px}
+#cList{left:22px;top:84px;width:330px;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column}
+#cList .li{font-size:19px;padding:0 10px;overflow:hidden;text-overflow:ellipsis}
 .cname{position:absolute;right:28px;top:392px;font:italic 700 38px/1 'Archivo Narrow'}
 .cstats{left:22px;top:300px;width:208px;padding:10px 12px}
 .st{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:6px;font:700 15px/1.55 'Archivo Narrow';color:#f2ee7a;text-shadow:1px 1px 0 #000}
@@ -138,7 +139,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .k1{padding-left:10px;font:700 17px 'Archivo Narrow';color:#f4a88e;text-shadow:1px 1px 0 #000}
 .info b{font:700 22px/1 'Archivo Narrow';color:#fff;text-shadow:2px 2px 0 #000;text-align:center;white-space:nowrap}
 .k2{font:700 14px/1.15 'Archivo Narrow';color:#f2ee7a;text-shadow:1px 1px 0 #000}.k2 em{font-style:normal;color:#3fd4ff}
-.stars{color:#ffe23a;font-size:15px;letter-spacing:1px;text-shadow:1px 1px 0 #000;line-height:1}
+.stars{color:#ffe23a;font-size:15px;letter-spacing:1px;text-shadow:1px 1px 0 #000;line-height:1;white-space:nowrap}.stars.many{font-size:11.5px;letter-spacing:0}
 .troops{display:block;width:70px;height:7px;margin-top:4px;background:#0d2230;border:1px solid #000}.troops i{display:block;height:100%;background:linear-gradient(#7ff0ff,#1590b0)}
 .arw{position:absolute;top:136px;width:24px;height:46px;background:linear-gradient(90deg,#2c3a64,#c0cbec 55%,#506090);clip-path:polygon(100% 0,0 50%,100% 100%)}
 .arw.l{left:14px}.arw.r{left:404px;clip-path:polygon(0 0,100% 50%,0 100%)}
@@ -429,11 +430,13 @@ function buildMap(st){
   const place=(faction,[x,z],extra)=>{const m=new THREE.Mesh(unitGeo,MAT[faction]);m.position.set(x,H(x,z)+.04,z);m.rotation.y=Math.floor(R()*4)*Math.PI/2;m.scale.setScalar(.55);mapRoot.add(m);return Object.assign({mesh:m,pos:m.position},extra)};
   const stars=()=>1+Math.floor(R()*5),tr=()=>.3+R()*.7;
   const dirAE=[E[0]-A[0],E[1]-A[1]],len=Math.hypot(...dirAE),dn=[dirAE[0]/len,dirAE[1]/len],pp=[-dn[1],dn[0]];
-  const allies=[place('ally',A,{name:st.allyCmd,rank:'Leader',morale:st.morale[0],troops:st.troops[0]}),
-    place('ally',inb(A[0]+dn[0]*7,A[1]+dn[1]*7),{name:'Obsidnia',rank:'Officer',morale:5,troops:1,you:true}),
-    ...st.allyOff.map((n,i)=>{const r=3+R()*4,s=(i%2?1:-1)*(1+R()*3);return place('ally',inb(A[0]+dn[0]*r+pp[0]*s,A[1]+dn[1]*r+pp[1]*s),{name:n,rank:'Officer',morale:stars(),troops:tr()})})];
+  const myName=me().n,youLead=st.allyCmd===myName;
+  let offs=st.allyOff.filter(n=>n!==myName);if(!youLead)offs.unshift(myName);
+  const fixed=st.offMorale||{};
+  const allies=[place('ally',A,{name:st.allyCmd,rank:'Leader',morale:st.morale[0],troops:st.troops[0],you:youLead}),
+    ...offs.map((n,i)=>{const front=i===0&&!youLead,r=front?7:3+R()*4,s=front?0:(i%2?1:-1)*(1+R()*3);return place('ally',inb(A[0]+dn[0]*r+pp[0]*s,A[1]+dn[1]*r+pp[1]*s),{name:n,rank:'Officer',morale:fixed[n]||stars(),troops:tr(),you:n===myName})})];
   const enemies=[place('enemy',E,{name:st.enemyCmd,rank:'Leader',morale:st.morale[1],troops:st.troops[1]}),
-    ...st.enemyOff.map((n,i)=>{const t=.2+.55*(i+1)/(st.enemyOff.length+1),s=(R()-.5)*11;return place('enemy',inb(lerp(E[0],A[0],t)+pp[0]*s,lerp(E[1],A[1],t)+pp[1]*s),{name:n,rank:'Officer',morale:stars(),troops:tr()})})];
+    ...st.enemyOff.map((n,i)=>{const t=.2+.55*(i+1)/(st.enemyOff.length+1),s=(R()-.5)*11;return place('enemy',inb(lerp(E[0],A[0],t)+pp[0]*s,lerp(E[1],A[1],t)+pp[1]*s),{name:n,rank:'Officer',morale:fixed[n]||stars(),troops:tr()})})];
   for(let i=0;i<4;i++){place('ally',inb(A[0]+(R()-.5)*9,A[1]+(R()-.5)*6),{});place('enemy',inb(lerp(E[0],A[0],R()*.6)+(R()-.5)*10,lerp(E[1],A[1],R()*.6)+(R()-.5)*8),{})}
   const marker=new THREE.Mesh(markerGeo,MAT.marker);mapRoot.add(marker);
   /* arrows */
@@ -445,7 +448,7 @@ function buildMap(st){
   for(let i=0;i<2;i++)arrow('ally',[-16.5,lerp(0,10,R())],[1,0]);
   arrows.forEach(a=>a.y=H(a.x,a.z)+.25);
   arrows.H=H;
-  M={st,allies,enemies,arrows,marker,H};
+  M={st,allies,enemies,arrows,marker,H,you:allies.find(u=>u.you)||allies[0]};
 }
 const camT=new THREE.Vector3(0,-1,-2.5),camP=new THREE.Vector3(0,16,28),camTT=new THREE.Vector3(0,-1,-2.5),camPT=new THREE.Vector3(0,16,28);
 function focus(u){if(!u){camTT.set(0,-1,-2.5);camPT.set(0,16,28)}else{camTT.copy(u.pos);camPT.set(u.pos.x,u.pos.y+8,u.pos.z+8.5)}}
@@ -475,19 +478,25 @@ const STAGES=[
    win:['Escort Captain Ysolde to the far shore'],lose:['Obsidnia is defeated','Captain Ysolde is defeated','Time runs out'],
    priv:'The ice bridge in the centre will not hold for long. Clear Lord Cinder off it before the main column crosses.'}
 ];
-const CAMPAIGN={short:'Act I',title:'Act I: Vector Collapse',seed:73,time:60,ally:['Vector','Concord'],allyCmd:'Admiral Kesh',enemy:['Null','Legion'],enemyCmd:'Warden Hask',morale:[3,4],troops:[.5,.85],
-  allyOff:['Ilyra Venn','Tomas Arc','Sable-9'],enemyOff:['Vesper','Rook Malachar','Shard','Hollow Knight'],
-  bg:'The NOSTRAVECTOR relay ring is coming apart. The Null Legion has boarded the outer docks, and Admiral Kesh needs three uplinks held long enough to warn the inner worlds. Obsidnia wakes from cryo-sleep in the middle of the fighting.',
-  win:['Hold all three uplinks','Defeat Warden Hask'],lose:['Obsidnia is defeated','Admiral Kesh is defeated','Any uplink is destroyed'],
-  priv:'Something in the relay\'s core is calling Obsidnia by name. Find out what before the Legion does.'};
+const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time:60,
+  ally:['Infernal','Legion'],allyCmd:'Lord Zark',enemy:['Order of','Archamus'],enemyCmd:'Archamus',morale:[6,7],troops:[.8,.65],
+  allyOff:['Obsidnia','Tyromairon','Tyronihlus','Tyrotaronus'],enemyOff:['Apolinothanatus'],
+  playable:['lordzark','obsidnia','tyromairon','tyronihlus','tyrotaronus'],
+  bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, a rite that will lift him beyond flesh and make his Order untouchable. Lord Zark, the Prime Evil, will not allow a rival god to be born. He has unleashed the Infernal Legion on the Sanctum, with Obsidnia and the Tyro brothers at its head.',
+  win:['Defeat Archamus before the rite is complete'],lose:['Lord Zark is defeated','{you} is defeated','Time runs out and the Apotheosis is complete'],
+  priv:'Apolinothanatus stands guard at the Sanctum gate. While he holds it, the Order\'s reinforcements keep coming. Break him and the road to Archamus opens.'};
 const ROSTER=[
   {id:'obsidnia',n:'Obsidnia',st:[['Life',72],['Vector',88,1],['Attack',80],['Defense',92],['Speed',60]],w:'Weapon: Bracer emitters'},
   {id:'tyromairon',n:'Tyromairon',file:'models/tyromairon.js',st:[['Life',78],['Vector',74,1],['Attack',86],['Defense',80],['Speed',66]],w:'Weapon: Twin bracer emitters'},
   {id:'archamus',n:'Archamus',file:'models/archamus.js',st:[['Life',84],['Vector',90,1],['Attack',76],['Defense',88],['Speed',52]],w:'Weapon: Solar gauntlets'},
   {id:'lordzark',n:'Lord Zark',file:'models/lordzark.js',st:[['Life',96],['Vector',82,1],['Attack',94],['Defense',70],['Speed',58]],w:'Weapon: Forearm blades'},
-  {id:'taredesiba',n:'Taredesiba I',file:'models/taredesiba.js',st:[['Life',70],['Vector',78,1],['Attack',72],['Defense',76],['Speed',90]],w:'Weapon: Inlaid gauntlets'}
+  {id:'taredesiba',n:'Taredesiba I',file:'models/taredesiba.js',st:[['Life',70],['Vector',78,1],['Attack',72],['Defense',76],['Speed',90]],w:'Weapon: Inlaid gauntlets'},
+  {id:'tyronihlus',n:'Tyronihlus',file:'models/tyronihlus.js',st:[['Life',76],['Vector',70,1],['Attack',84],['Defense',78],['Speed',72]],w:'Weapon: Bracer emitters'},
+  {id:'tyrotaronus',n:'Tyrotaronus',file:'models/tyrotaronus.js',st:[['Life',82],['Vector',86,1],['Attack',74],['Defense',84],['Speed',62]],w:'Weapon: Bracer emitters'},
+  {id:'apolinothanatus',n:'Apolinothanatus',file:'models/apolinothanatus.js',st:[['Life',80],['Vector',92,1],['Attack',82],['Defense',74],['Speed',70]],w:'Weapon: Radiant bracer emitters'}
 ];
-const OFFICERS=ROSTER;
+const offList=()=>mode==='campaign'?CAMPAIGN.playable.map(id=>ROSTER.find(r=>r.id===id)):ROSTER;
+const me=()=>offList()[chSel]||ROSTER[0];
 const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'exit',l:'Exit'}];
 const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'];
 
@@ -505,14 +514,14 @@ function renderStages(){
   $('#stTitle').textContent=s.title;$('#stDiff').textContent=S.diff;$('#stTime').textContent=s.time+' Minutes';
 }
 function renderChars(){
-  $('#cList').innerHTML=OFFICERS.map((o,i)=>`<button class="li${i===chSel?' sel':''}${o.lock?' lock':''}" data-hover="ch" data-i="${i}"><span>${o.n}</span></button>`).join('');
-  const o=OFFICERS[chSel];
+  $('#cList').style.gridTemplateRows=`repeat(${Math.ceil(offList().length/2)},36px)`;
+  $('#cList').innerHTML=offList().map((o,i)=>`<button class="li${i===chSel?' sel':''}${o.lock?' lock':''}" data-hover="ch" data-i="${i}"><span>${o.n}</span></button>`).join('');
+  const o=me();
   $('#cName').textContent=o.n;showModel(o.id);
   $('#cStats').innerHTML=o.st.map(([k,v,mu])=>`<div class="st${mu?' mu':''}"><span>${k}</span><i style="--w:${v}%"></i></div>`).join('')+`<div class="wpn">${o.w}</div>`;
 }
 function renderBrief(){
-  const s=curStage(),me=ROSTER[chSel].n,sw=x=>x.replaceAll('Obsidnia',me);
-  if(M)M.allies[1].name=me;
+  const s=curStage(),myName=me().n,sw=x=>mode==='campaign'?x.replaceAll('{you}',myName):x.replaceAll('Obsidnia',myName);
   $('#bHdr').textContent=mode==='campaign'?'CAMPAIGN':'FREE MODE';
   $('#bTitle').textContent=s.title;
   $('#bSide').className='side'+(bView?' view':'');
@@ -530,8 +539,8 @@ function renderBrief(){
     const ally=bView==='Allies',list=ally?M.allies:M.enemies,u=list[uSel],f=ally?s.ally:s.enemy;
     $('#iFac').innerHTML=`<span class="${ally?'cy':'rd'}">${f[0]}</span> <span class="gr">${f[1]}</span>`;
     $('#iRank').textContent=u.rank;$('#iName').textContent=u.name+(u.you?' (you)':'');
-    $('#iStars').textContent='★'.repeat(u.morale);$('#iTroops').style.width=Math.round(u.troops*100)+'%';
-    $('#iOffs').innerHTML=list.slice(1).map((o,i)=>`<div class="${i+1===uSel?'on':''}">${o.name}</div>`).join('');
+    $('#iStars').textContent='★'.repeat(u.morale);$('#iStars').classList.toggle('many',u.morale>5);$('#iTroops').style.width=Math.round(u.troops*100)+'%';
+    $('#iOffs').innerHTML=list.slice(1).map((o,i)=>`<div class="${i+1===uSel?'on':''}">${o.name}${o.you?' <span class="gold">(you)</span>':''}</div>`).join('');
     focus(u);
   }else{
     const box=$('#bBox');clearInterval(typer);
@@ -544,7 +553,7 @@ function renderBrief(){
       focus(M.enemies[0]);
     }else if(bView==='Private'){
       box.innerHTML=`<h4 class="gold">Private</h4><p style="margin:0">${sw(s.priv)}</p>`;
-      focus(M.allies[1]);
+      focus(M.you);
     }
   }
 }
@@ -554,7 +563,7 @@ function renderOptions(){
 
 function toMenu(){show('menu');heroTX=0;showModel('obsidnia');setSel(sel,true)}
 function toStages(){mode='free';show('stages');buildMap(STAGES[stSel]);renderStages()}
-function toChars(){show('chars');heroTX=1.2;renderChars()}
+function toChars(){show('chars');heroTX=1.2;if(chSel>=offList().length)chSel=0;renderChars()}
 function toBrief(){show('brief');bSel=0;bView=null;uSel=0;buildMap(curStage());renderBrief()}
 function toOptions(){show('options');oSel=0;renderOptions()}
 function toLoad(){
@@ -564,7 +573,7 @@ function toLoad(){
 }
 function setSel(i,quiet){if(i!==sel&&!quiet)sfx.move();sel=i;labels.forEach((b,k)=>b.classList.toggle('on',k===i))}
 function start(){if(state!=='title')return;sfx.ok();introT=0;cubes.forEach(c=>c.g.position.set(c.home.x*3,c.home.y+6,-16));toMenu()}
-function confirmMenu(){sfx.ok();const id=MODES[sel].id;if(id==='campaign'){mode='campaign';toChars()}else if(id==='free')toStages();else toOptions()}
+function confirmMenu(){sfx.ok();const id=MODES[sel].id;if(id==='campaign'){mode='campaign';chSel=0;toChars()}else if(id==='free'){chSel=0;toStages()}else toOptions()}
 function ready(){show('title')}
 
 /* ---------- input ---------- */
@@ -581,7 +590,7 @@ function key(k){
       else if(k==='ok'){sfx.ok();toChars()}else if(k==='back'){sfx.back();toMenu()}
       break;
     case 'chars':
-      if(ud){chSel=(chSel+ud+OFFICERS.length)%OFFICERS.length;sfx.move();renderChars()}
+      if(ud){const n=offList().length;chSel=(chSel+ud+n)%n;sfx.move();renderChars()}
       else if(k==='ok'){sfx.ok();toBrief()}
       else if(k==='back'){sfx.back();mode==='free'?toStages():toMenu()}
       break;
@@ -693,7 +702,7 @@ function frame(){
     mapCam.position.set(camP.x+Math.sin(t*.2)*.8*dr*sm2,camP.y,camP.z+Math.cos(t*.17)*.4*dr*sm2);mapCam.lookAt(camT);
     if(M){
       M.arrows.forEach(a=>{const ph=(t*.45*sm2+a.ph)%1;a.m.position.set(a.x+a.dx*ph*2.2,a.y,a.z+a.dz*ph*2.2);a.m.material.opacity=Math.sin(ph*Math.PI)*.95});
-      const you=M.allies[1];M.marker.position.set(you.pos.x,you.pos.y+1.4+Math.sin(t*3)*.12,you.pos.z);M.marker.rotation.y+=dt*2;
+      const you=M.you;M.marker.position.set(you.pos.x,you.pos.y+1.4+Math.sin(t*3)*.12,you.pos.z);M.marker.rotation.y+=dt*2;
       const list=bView==='Allies'?M.allies:bView==='Enemies'?M.enemies:null;
       [...M.allies,...M.enemies].forEach(u=>u.mesh.scale.setScalar(.55));
       if(list){const u=list[uSel];u.mesh.scale.setScalar(.55+(Math.sin(t*8)>0?.12:0))}
