@@ -208,6 +208,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 <script src="three-bundle.js"></script>
 <script src="model.js"></script>
+<script src="battle.js" defer></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -504,7 +505,7 @@ const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'];
    STATE + SCREENS
    ========================================================= */
 let state='boot',mode='free',sel=0,stSel=0,chSel=0,bSel=0,bView=null,uSel=0,oSel=0,introT=-1,loadDone=false,typer=0;
-const SCR=['boot','title','menu','stages','chars','brief','options','load'];
+const SCR=['boot','title','menu','stages','chars','brief','options','load','battle'];
 function show(s){state=s;SCR.forEach(n=>$('#s-'+n).classList.toggle('on',n===s))}
 const curStage=()=>mode==='campaign'?CAMPAIGN:STAGES[stSel];
 
@@ -569,7 +570,10 @@ function toOptions(){show('options');oSel=0;renderOptions()}
 function toLoad(){
   show('load');loadDone=false;const s=curStage();
   $('#lTitle').textContent=s.title;$('#lMsg').textContent='';$('#lNow').textContent='NOW LOADING';$('#lCube').hidden=false;
-  setTimeout(()=>{if(state!=='load')return;loadDone=true;$('#lNow').textContent='PRESS START';$('#lCube').hidden=true;$('#lMsg').innerHTML='End of the front-end demo.<br><span class="gr">Your battle begins here.</span>'},2800);
+  const t0=performance.now();
+  const go=()=>setTimeout(()=>{if(state==='load')window.OBB.start()},Math.max(0,1600-(performance.now()-t0)));
+  if(window.OBB)window.OBB.prepare(go);
+  else setTimeout(()=>{if(state!=='load')return;loadDone=true;$('#lNow').textContent='PRESS START';$('#lCube').hidden=true;$('#lMsg').innerHTML='Battle module missing.<br><span class="gr">Keep battle.js next to index.html.</span>'},2800);
 }
 function setSel(i,quiet){if(i!==sel&&!quiet)sfx.move();sel=i;labels.forEach((b,k)=>b.classList.toggle('on',k===i))}
 function start(){if(state!=='title')return;sfx.ok();introT=0;cubes.forEach(c=>c.g.position.set(c.home.x*3,c.home.y+6,-16));toMenu()}
@@ -617,7 +621,7 @@ function key(k){
   }
 }
 const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',' ':'ok',Escape:'back',Backspace:'back',w:'up',s:'down',a:'left',d:'right'};
-addEventListener('keydown',e=>{if(state==='boot')return;const k=KEYS[e.key];if(state==='title'){e.preventDefault();key('ok');return}if(k){e.preventDefault();key(k)}});
+addEventListener('keydown',e=>{if(state==='boot'||state==='battle')return;const k=KEYS[e.key];if(state==='title'){e.preventDefault();key('ok');return}if(k){e.preventDefault();key(k)}});
 /* pointer */
 const ui=$('#ui');
 ui.addEventListener('pointerover',e=>{
@@ -664,6 +668,7 @@ buildMap(STAGES[0]);
 const clock=new THREE.Clock(),tmp=new THREE.Vector3();
 function frame(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sm2=RM?.25:1,dr=S.drift/10;
+  if(state==='battle'&&window.OBB){window.OBB.frame(dt,t);requestAnimationFrame(frame);return}
   pollPad();
   const onMap=state==='stages'||state==='brief';
   if(!onMap){
@@ -712,6 +717,8 @@ function frame(){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+window.OBC={THREE,skelClone:V.skelClone,renderer,scene,hero,MODELS,ROSTER,getModel,me,curStage,show,toMenu,S,sfx,blip,audioOn,mkNoise,mulberry,cvs,tex,clamp,lerp,sm,
+  state:()=>state,M:()=>M,mode:()=>mode,setLoadDone:v=>{loadDone=v}};
 }
 </script>
 </body>
