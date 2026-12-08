@@ -118,11 +118,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .st i::after{content:'';position:absolute;inset:0;width:var(--w);background:linear-gradient(#ffe9a0,#e0a020)}
 .st.mu i::after{background:linear-gradient(#a8f0ff,#3080ff)}
 .wpn{font:700 14px/1.3 'Archivo Narrow';color:#8fff8f;text-shadow:1px 1px 0 #000;margin-top:6px}
+.cpick{left:22px;top:240px;width:300px;padding:8px 10px;z-index:2;background:rgba(6,8,34,.92)}
+.cpick h4{margin:0 0 4px;font:700 17px 'Archivo Narrow';color:#ffd040;text-shadow:1px 1px 0 #000}
+.cpick .li{height:auto;min-height:34px;line-height:1.15;padding:4px 10px;font-size:20px;white-space:normal}
+.cpick .li small{display:block;font:500 14px/1.2 'Archivo Narrow';color:#c8ccec}
 </style>
 <div class="scr" id="s-chars">
   <div class="hdr chrome">SELECT OFFICER</div>
   <div class="list" id="cList"></div>
   <div class="panel cstats" id="cStats"></div>
+  <div class="panel cpick" id="cPick" hidden></div>
   <div class="cname"><span class="gold" id="cName"></span></div>
   <div class="hint"><button data-key="ok">Enter · Select</button><button data-key="back">Esc · Back</button></div>
 </div>
@@ -666,7 +671,7 @@ const CHAPTER2={short:'Chapter 2',title:'Chapter 2: Exodus from Obra-Spira',seed
   ally:["Obsidnia's",'Forces'],allyCmd:'Obsidnia',allyOff:[],
   enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:['Tyronihlus','Tyrotaronus',SUB,SUB],
   third:["Primercer's",'Forces'],thirdCmd:'Primercer',thirdOff:[SUB,SUB,SUB,SUB],
-  morale:[6,6,5],troops:[.65,.75,.6],cols:{'Primercer':'#f0d020'},
+  morale:[6,6,5],troops:[.65,.75,.6],
   bg:'Obsidnia leads his own forces out of Obra-Spira. Tyromairon has set his forces across the way out, with his brothers Tyronihlus and Tyrotaronus at his side. And Primercer has come with forces of his own, answering to no one, ready to fall on whoever is nearest.',
   win:['Defeat Tyromairon'],lose:['{you} is defeated','Time runs out'],
   priv:'Primercer\'s forces are a third party. They will strike at Tyromairon\'s forces as readily as at yours. Let them wear each other down, but do not count on them.'};
@@ -698,8 +703,8 @@ const needText=x=>x.need==='all'?'Complete every campaign':`Complete ${andList(x
 /* a campaign win: count the chapter, and from then on the campaigns it opens become available */
 function campaignWon(){if(mode!=='campaign')return;const id=me().id,d=PROG.done[id]||0;if(chIdx>=d)PROG.done[id]=chIdx+1}
 const SIDES=[{id:'order',label:'Order of Archamus',sub:'Start under Archamus'},{id:'infernal',label:'Infernal Legion',sub:'Start under Lord Zark'}];
-let sideSel=0,stPick=false;
-function freeStage(){
+let sideSel=0,stPick=false,stSel=0;
+function apotheosisFree(){
   const A=CAMPAIGN,base={...A,short:'The Apotheosis',title:'The Apotheosis',playable:null,free:true,intro:null};
   if(SIDES[sideSel].id==='infernal')return base;
   return {...base,ally:A.enemy,allyCmd:A.enemyCmd,enemy:A.ally,enemyCmd:A.allyCmd,morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],
@@ -708,6 +713,26 @@ function freeStage(){
     win:['Defeat Lord Zark','Protect Archamus until the Apotheosis is complete'],lose:['Archamus is defeated','{you} is defeated'],
     priv:'Obsidnia leads the Legion\'s vanguard across the river. Hold the bridges and Lord Zark\'s advance will stall before it reaches the Sanctum.'};
 }
+/* Exodus from Obra-Spira from any of its three armies: the one you lead becomes your side, Tyromairon's stays the enemy
+   unless you lead it (then Obsidnia's is), and the army left over is the third party */
+const OBRA_SIDES=[{id:'obsidnia',label:"Obsidnia's Forces",sub:'Lead the escape from Obra-Spira'},{id:'tyromairon',label:"Tyromairon's Forces",sub:'Hold the way out'},{id:'primercer',label:"Primercer's Forces",sub:'Answer to no one'}];
+function obraFree(){
+  const A=CHAPTER2,arm={o:{f:A.ally,c:A.allyCmd,off:A.allyOff,m:A.morale[0],t:A.troops[0]},t:{f:A.enemy,c:A.enemyCmd,off:A.enemyOff,m:A.morale[1],t:A.troops[1]},p:{f:A.third,c:A.thirdCmd,off:A.thirdOff,m:A.morale[2],t:A.troops[2]}};
+  const [a,e,th]=[['o','t','p'],['t','o','p'],['p','t','o']][sideSel%3].map(k=>arm[k]);
+  const priv=['Primercer\'s forces are a third party. They will strike at Tyromairon\'s forces as readily as at yours. Let them wear each other down, but do not count on them.',
+    'Obsidnia has few troops and no officers. Break through to him before Primercer\'s forces reach your lines.',
+    'You answer to no one. Let Obsidnia and Tyromairon wear each other down, then strike Tyromairon while he is weak.'][sideSel%3];
+  return {...A,short:'Exodus from Obra-Spira',title:'Exodus from Obra-Spira',free:true,intro:null,
+    ally:a.f,allyCmd:a.c,allyOff:[...a.off],enemy:e.f,enemyCmd:e.c,enemyOff:[...e.off],third:th.f,thirdCmd:th.c,thirdOff:[...th.off],morale:[a.m,e.m,th.m],troops:[a.t,e.t,th.t],
+    bg:'Three armies meet on the way out of Obra-Spira. Obsidnia is leading his own forces out. Tyromairon\'s forces stand across the way, with his brothers Tyronihlus and Tyrotaronus. And Primercer\'s forces, answering to no one, fall on whoever is nearest.',
+    win:[`Defeat ${e.c}`],lose:['{you} is defeated',`${a.c} is defeated`,'Time runs out'],priv};
+}
+/* Free mode: every campaign battle you have reached. Chapter 1 of a campaign is always there; a later chapter appears
+   once the one before it has been won (in this session, or in a save you have loaded) */
+const FREE=[{id:'apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree}];
+const freeList=()=>FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i===0||(i>0&&(PROG.done[x.id]||0)>=i)}));
+const freeCur=()=>{const L=freeList();return L[Math.min(stSel,L.length-1)]||FREE[0]};
+function freeStage(){const F=freeCur();if(sideSel>=F.sides.length)sideSel=0;return F.make()}
 const ROSTER=[
   {id:'obsidnia',n:'Obsidnia',st:[['Life',72],['Vector',88,1],['Attack',80],['Defense',92],['Speed',60]],w:'Weapon: Energy sword (bracer emitter)'},
   {id:'tyromairon',n:'Tyromairon',file:'models/tyromairon.js',st:[['Life',78],['Vector',74,1],['Attack',86],['Defense',80],['Speed',66]],w:'Weapon: Dark energy sword (bracer emitter)'},
@@ -722,7 +747,7 @@ const ROSTER=[
   {id:'primesecretary',n:'Josiah Richards',file:'models/primesecretary.js',secret:true,st:[['Life',98],['Vector',99,1],['Attack',92],['Defense',94],['Speed',64]],w:'Weapon: Golden chains'}
 ];
 /* each army's colour, keyed by its leader: briefing boxes, troop uniforms, battle names */
-const FORCE={'Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80'};
+const FORCE={'Josiah Richards':'#d9a72e','Primercer':'#3cc048','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80'};
 const forceCol=(leader,ally)=>FORCE[leader]||(ally?'#3a66ff':'#e03030');
 /* briefing box in the army's colour: a dark fill with a lighter border */
 const forceBox=hex=>{const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255],f=Math.max(...c)<150?.62:.4;
@@ -731,7 +756,7 @@ const isDark=hex=>{const n=parseInt(hex.slice(1),16);return((n>>16)*.299+(n>>8&2
 /* lock: not open yet (a silhouette, with what opens it); soon: open, but its missions aren't in yet */
 const offList=()=>mode==='campaign'?STORIES.filter(x=>!x.hidden||storyOpen(x.id)).map(x=>{const open=storyOpen(x.id);
     return {...ROSTER.find(r=>r.id===x.id),lock:!open,soon:open&&!x.chapters.length,needTxt:open?'':needText(x),done:storyDone(x.id)}})
-  :ROSTER.filter(r=>!r.secret&&r.n!==freeStage().enemyCmd);
+  :ROSTER.filter(r=>{const s=freeStage();return !r.secret&&r.n!==s.enemyCmd&&r.n!==s.thirdCmd});
 const me=()=>offList()[chSel]||ROSTER[0];
 const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'save',l:'Save game'},{k:'load',l:'Load game'},{k:'exit',l:'Exit'}];
 /* Codex: lore entries. id = model shown beside the entry; v = title (Vector), al = alignment, as in the NOSTRAVECTOR Remastered Nostrapedia */
@@ -766,8 +791,9 @@ const curStage=()=>mode==='campaign'?story(me().id)?.chapters[chIdx]||CAMPAIGN:f
 function renderStages(){
   const s=freeStage();
   $('#stAsk').hidden=!stPick;
-  $('#stList').innerHTML=stPick?SIDES.map((x,i)=>`<button class="li two${i===sideSel?' sel':''}" data-hover="st" data-i="${i}"><span>${x.label}</span><small>${x.sub}</small></button>`).join('')
-    :`<button class="li sel" data-hover="st" data-i="0"><span>${s.short}</span></button>`;
+  const L=freeList();stSel=Math.min(stSel,L.length-1);
+  $('#stList').innerHTML=stPick?freeCur().sides.map((x,i)=>`<button class="li two${i===sideSel?' sel':''}" data-hover="st" data-i="${i}"><span>${x.label}</span><small>${x.sub}</small></button>`).join('')
+    :L.map((f,i)=>`<button class="li${i===stSel?' sel':''}" data-hover="st" data-i="${i}"><span>${f.make===apotheosisFree?'The Apotheosis':'Exodus from Obra-Spira'}</span></button>`).join('');
   $('#stTitle').textContent=s.title;$('#stDiff').textContent=S.diff;$('#stTime').textContent=s.time+' Minutes';
 }
 function renderChars(){
@@ -776,6 +802,7 @@ function renderChars(){
   const o=me();
   $('#cName').textContent=o.n;showModel(o.id,o.lock);
   $('#cStats').innerHTML=o.st.map(([k,v,mu])=>`<div class="st${mu?' mu':''}"><span>${k}</span><i style="--w:${v}%"></i></div>`).join('')+(o.lock?`<div class="wpn" style="color:#ffd040">${o.needTxt}</div>`:o.soon?`<div class="wpn" style="color:#ffd040">Campaign coming soon</div>`:`<div class="wpn">${o.w}${o.done?' <span style="color:#ffd040">· Complete</span>':''}</div>`);
+  renderPick();
 }
 function renderBrief(){
   const s=curStage(),myName=me().n,sw=x=>x.replaceAll('{you}',myName),uniq=l=>[...new Set(l.map(sw))];
@@ -825,7 +852,25 @@ function renderOptions(){
 
 function toMenu(){hero.visible=true;show('menu');heroTX=0;showModel('obsidnia');setSel(sel,true)}
 function toStages(pick=false){mode='free';stPick=pick;show('stages');buildMap(freeStage());renderStages()}
-function toChars(){show('chars');heroTX=1.2;if(chSel>=offList().length)chSel=0;renderChars()}
+function toChars(){show('chars');heroTX=1.2;if(chSel>=offList().length)chSel=0;pick=null;renderChars()}
+/* Campaign: on picking a character, choose to carry on (this session's progress), load saved progress, or start over */
+let pick=null;
+function pickRows(){const id=me().id,x=story(id),n=x.chapters.length,d=PROG.done[id]||0,r=[];
+  if(d>0&&d<n)r.push({k:'cont',l:`Continue: Chapter ${d+1}`,sub:x.chapters[d].title.replace(/^Chapter \d+: /,'')});
+  r.push({k:'load',l:'Load progress…',sub:'Carry on from a save'});
+  r.push({k:'new',l:'Start from Chapter 1',sub:x.chapters[0].title.replace(/^Chapter \d+: /,'')});
+  return r}
+function openPick(){pick={sel:0};renderPick()}
+function renderPick(){const el=$('#cPick');el.hidden=!pick;$('#cStats').style.visibility=pick?'hidden':'';if(!pick)return;const r=pickRows();pick.sel=Math.min(pick.sel,r.length-1);
+  el.innerHTML=`<h4>${esc(me().n)}'s campaign</h4>`+r.map((o,i)=>`<button class="li${i===pick.sel?' sel':''}" data-hover="pk" data-i="${i}"><span>${o.l}</span><small>${esc(o.sub)}</small></button>`).join('')}
+function playChapter(i){chIdx=i;sfx.ok();pick=null;$('#cPick').hidden=true;if(curStage().intro)toIntro(toBrief);else toBrief()}
+function pickOk(){const o=pickRows()[pick.sel],id=me().id;
+  if(o.k==='cont')playChapter(PROG.done[id]||0);
+  else if(o.k==='new')playChapter(0);
+  else{sfx.ok();svFor=id;toSaves('load')}}
+/* after loading from the campaign: carry on with that character, at their next chapter */
+function continueFor(id){svFor=null;mode='campaign';const i=offList().findIndex(o=>o.id===id);
+  if(i<0||offList()[i].lock||offList()[i].soon)return false;chSel=i;show('chars');renderChars();playChapter(storyChapter(id));return true}
 function toBrief(){show('brief');bSel=0;bView=null;buildMap(curStage());renderBrief()}
 function toOptions(){show('options');oSel=0;renderOptions()}
 function toCodex(){show('codex');heroTX=1.2;renderCodex()}
@@ -1010,20 +1055,22 @@ function introFrame(dt){
    three slots in this browser, or into a file the player places wherever they like. Options are kept on their own. */
 const SLOTS=3,slotKey=i=>'obsidnia-2001-slot'+(i+1);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let svMode='save',svSel=0,svAsk=-1,svAfter=false,svBattle=false,pendingSnap=null;
+let svMode='save',svSel=0,svAsk=-1,svAfter=false,svBattle=false,pendingSnap=null,svFor=null;
 const readSlot=i=>{try{return JSON.parse(localStorage.getItem(slotKey(i))||'null')}catch(e){return null}};
 const cleanDone=d=>{const o={};if(d&&typeof d==='object')for(const x of STORIES){const v=Math.floor(+d[x.id]);if(v>0)o[x.id]=Math.min(v,99)}return o};
 /* from the pause menu, the save also holds the battle itself, and where it is: the mode, chapter or side, and who you play */
 const saveData=()=>{const d={game:'obsidnia-nostravector-prequel',v:2,t:Date.now(),done:{...PROG.done}};
-  if(svBattle&&window.OBB){const st=curStage();d.battle={mode,ch:chIdx,side:sideSel,me:me().id,name:me().n,title:st.title,snap:window.OBB.snapshot()}}
+  if(svBattle&&window.OBB){const st=curStage();d.battle={mode,ch:chIdx,side:sideSel,stage:freeCur().id,me:me().id,name:me().n,title:st.title,snap:window.OBB.snapshot()}}
   return d};
 const doneCount=d=>STORIES.filter(x=>x.chapters.length&&(d[x.id]||0)>=x.chapters.length).length;
 const slotInfo=sv=>{if(!sv)return 'Empty';const n=doneCount(sv.done||{}),dt=new Date(sv.t),b=sv.battle,
     when=`${dt.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})} ${dt.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}`;
   if(b){const tl=Math.max(0,b.snap?.time||0);return `In battle: ${esc(b.title||'')} as ${esc(b.name||'')}, ${Math.floor(tl/60)}:${String(Math.floor(tl%60)).padStart(2,'0')} left · ${when}`}
+  if(svFor){const x=story(svFor),d=(sv.done||{})[svFor]||0,nm=ROSTER.find(r=>r.id===svFor).n;
+    return `${esc(nm)}: ${d>=x.chapters.length&&x.chapters.length?'campaign complete':d?`Chapter ${d+1} next`:'not started'} · ${n} campaign${n===1?'':'s'} complete · ${when}`}
   return `${n} campaign${n===1?'':'s'} complete · ${when}`};
 function svRows(){const r=[];for(let i=0;i<SLOTS;i++)r.push({k:'slot',i});r.push({k:'file'});if(svAfter)r.push({k:'skip'});else r.push({k:'back'});return r}
-function toSaves(m,after=false,inBattle=false){svMode=m;svAfter=after;svBattle=inBattle;svSel=0;svAsk=-1;show('saves');heroTX=1.2;
+function toSaves(m,after=false,inBattle=false){if(after||inBattle)svFor=null;svMode=m;svAfter=after;svBattle=inBattle;svSel=0;svAsk=-1;show('saves');heroTX=1.2;
   const nx=after&&nextChapter();$('#svMsg').textContent=after?`Victory! Save your progress before ${nx?nx.title:'returning to the menu'}?`:'';renderSaves()}
 /* after a campaign win (and the save offer): the next chapter not yet won, or the menu once the campaign is complete */
 function nextChapter(){const x=story(me().id),d=PROG.done[me().id]||0;return x&&d<x.chapters.length?x.chapters[d]:null}
@@ -1040,12 +1087,13 @@ function applySave(sv,from){if(!sv||typeof sv!=='object'||!sv.done){sfx.buzz();$
   const old={...PROG.done};PROG.done=cleanDone(sv.done);
   if(sv.battle){if(!resumeBattle(sv.battle)){PROG.done=old;sfx.buzz();$('#svMsg').textContent='This battle can\'t be loaded.'}return}
   if(svBattle){window.OBB?.abort();svBattle=false;sfx.ok();toMenu();return}
+  if(svFor){const id=svFor,nm=ROSTER.find(r=>r.id===id).n;if(continueFor(id))return;svFor=id;sfx.buzz();$('#svMsg').textContent=`Loaded ${from}, but ${nm}'s campaign isn't open in that save.`;renderSaves();return}
   sfx.ok();svDone(`Loaded ${from}.`)}
 /* put a saved battle back: the same mode, chapter or side and character, the battle rebuilt, then its state restored */
 function resumeBattle(b){
   const pm=mode,pc=chIdx,ps=sideSel,pcs=chSel;
   mode=b.mode==='free'?'free':'campaign';
-  if(mode==='campaign'){const x=story(b.me);if(!x||!x.chapters[b.ch]){mode=pm;return false}chIdx=b.ch}else sideSel=b.side===1?1:0;
+  if(mode==='campaign'){const x=story(b.me);if(!x||!x.chapters[b.ch]){mode=pm;return false}chIdx=b.ch}else{const L=freeList(),j=Math.max(0,L.findIndex(f=>f.id===(b.stage||'apotheosis')));if(L[j].id!==(b.stage||'apotheosis')){mode=pm;return false}stSel=j;sideSel=Math.max(0,Math.min(L[j].sides.length-1,b.side|0))}
   const i=offList().findIndex(o=>o.id===b.me);
   if(i<0||offList()[i].lock||offList()[i].soon){mode=pm;chIdx=pc;sideSel=ps;chSel=pcs;return false}
   chSel=i;if(svBattle)window.OBB?.abort();svBattle=false;
@@ -1053,6 +1101,7 @@ function resumeBattle(b){
 /* the pause menu's Save and Load */
 function battleSaves(m){sfx.ok();toSaves(m,false,true)}
 function backToBattle(){svBattle=false;show('battle')}
+function backToPick(){const id=svFor;svFor=null;mode='campaign';const i=offList().findIndex(o=>o.id===id);if(i>=0)chSel=i;show('chars');renderChars();if(i>=0&&!offList()[i].lock&&!offList()[i].soon)openPick()}
 async function saveFile(){
   const txt=JSON.stringify(saveData(),null,1),name='Obsidnia save.json';
   try{
@@ -1063,7 +1112,7 @@ async function saveFile(){
 $('#svFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{let sv=null;try{sv=JSON.parse(t)}catch(_){}applySave(sv,f.name)})});
 function svOk(){
   const r=svRows()[svSel];
-  if(r.k==='back'){sfx.back();if(svBattle)backToBattle();else{show('options');renderOptions()}return}
+  if(r.k==='back'){sfx.back();if(svBattle)backToBattle();else if(svFor)backToPick();else{show('options');renderOptions()}return}
   if(r.k==='skip'){sfx.ok();goOn();return}
   if(r.k==='file'){if(svMode==='save')saveFile();else $('#svFile').click();return}
   const sv=readSlot(r.i);
@@ -1085,14 +1134,19 @@ function key(k){
     case 'title':start();break;
     case 'menu':if(k==='ok')confirmMenu();else if(NAV[k])setSel(NAV[k][sel]);break;
     case 'stages':
-      if(ud&&stPick){sideSel=(sideSel+ud+SIDES.length)%SIDES.length;sfx.move();renderStages();buildMap(freeStage())}
+      if(ud&&stPick){const n=freeCur().sides.length;sideSel=(sideSel+ud+n)%n;sfx.move();renderStages();buildMap(freeStage())}
+      else if(ud){const n=freeList().length;if(n>1){stSel=(stSel+ud+n)%n;sideSel=0;sfx.move();renderStages();buildMap(freeStage())}}
       else if(lr){const v=OPTS[0].v;S.diff=v[(v.indexOf(S.diff)+lr+v.length)%v.length];save();sfx.move();renderStages()}
       else if(k==='ok'){sfx.ok();if(stPick){chSel=0;toChars()}else{stPick=true;renderStages()}}
       else if(k==='back'){sfx.back();if(stPick){stPick=false;renderStages()}else toMenu()}
       break;
     case 'chars':
-      if(ud){const n=offList().length;chSel=(chSel+ud+n)%n;sfx.move();renderChars()}
-      else if(k==='ok'){const o=me();if(o.lock||o.soon)sfx.back();else{if(mode==='campaign')chIdx=storyChapter(o.id);sfx.ok();if(curStage().intro)toIntro(toBrief);else toBrief()}}
+      if(ud&&!pick){const n=offList().length;chSel=(chSel+ud+n)%n;sfx.move();renderChars()}
+      else if(pick){
+        if(ud){const n=pickRows().length;pick.sel=(pick.sel+ud+n)%n;sfx.move();renderPick()}
+        else if(k==='ok')pickOk();
+        else if(k==='back'){sfx.back();pick=null;renderPick()}}
+      else if(k==='ok'){const o=me();if(o.lock||o.soon)sfx.back();else if(mode==='campaign'){sfx.ok();openPick()}else{sfx.ok();if(curStage().intro)toIntro(toBrief);else toBrief()}}
       else if(k==='back'){sfx.back();mode==='free'?toStages(true):toMenu()}
       break;
     case 'brief':
@@ -1112,7 +1166,7 @@ function key(k){
     case 'options':{
       const o=OPTS[oSel];
       if(ud){oSel=(oSel+ud+OPTS.length)%OPTS.length;sfx.move();renderOptions()}
-      else if(k==='ok'&&(o.k==='save'||o.k==='load')){sfx.ok();toSaves(o.k)}
+      else if(k==='ok'&&(o.k==='save'||o.k==='load')){sfx.ok();svFor=null;toSaves(o.k)}
       else if(lr&&(o.k==='save'||o.k==='load')){}
       else if(lr||(k==='ok'&&o.k!=='exit')){
         const d=lr||1;
@@ -1125,7 +1179,7 @@ function key(k){
     case 'saves':{const n=svRows().length;
       if(ud){svSel=(svSel+ud+n)%n;svAsk=-1;sfx.move();renderSaves()}
       else if(k==='ok')svOk();
-      else if(k==='back'){sfx.back();if(svAfter)goOn();else if(svBattle)backToBattle();else{show('options');renderOptions()}}
+      else if(k==='back'){sfx.back();if(svAfter)goOn();else if(svBattle)backToBattle();else if(svFor)backToPick();else{show('options');renderOptions()}}
       break;}
   }
 }
@@ -1137,7 +1191,9 @@ ui.addEventListener('pointerover',e=>{
   const el=e.target.closest('[data-hover]');if(!el)return;const i=+el.dataset.i,h=el.dataset.hover;
   if(h==='menu'&&state==='menu'&&introT>1.6)setSel(i);
   else if(h==='st'&&stPick&&i!==sideSel){sideSel=i;sfx.move();renderStages();buildMap(freeStage())}
-  else if(h==='ch'&&i!==chSel){chSel=i;sfx.move();renderChars()}
+  else if(h==='st'&&!stPick&&i!==stSel){stSel=i;sideSel=0;sfx.move();renderStages();buildMap(freeStage())}
+  else if(h==='ch'&&i!==chSel&&!pick){chSel=i;sfx.move();renderChars()}
+  else if(h==='pk'&&pick&&i!==pick.sel){pick.sel=i;sfx.move();renderPick()}
   else if(h==='bm'&&!bView&&i!==bSel){bSel=i;sfx.move();renderBrief()}
   else if(h==='op'&&i!==oSel){oSel=i;sfx.move();renderOptions()}
   else if(h==='sv'&&i!==svSel){svSel=i;svAsk=-1;sfx.move();renderSaves()}
@@ -1147,8 +1203,9 @@ ui.addEventListener('click',e=>{
   const kb=e.target.closest('[data-key]');if(kb){key(kb.dataset.key);return}
   const el=e.target.closest('[data-hover]');if(!el)return;const i=+el.dataset.i,h=el.dataset.hover;
   if(h==='menu'){setSel(i,true);confirmMenu()}
-  else if(h==='st'){if(stPick)sideSel=i;key('ok')}
-  else if(h==='ch'){chSel=i;renderChars();key('ok')}
+  else if(h==='st'){if(stPick)sideSel=i;else stSel=i;key('ok')}
+  else if(h==='ch'){if(pick)return;chSel=i;renderChars();key('ok')}
+  else if(h==='pk'){if(!pick)return;pick.sel=i;key('ok')}
   else if(h==='bm'){if(bView)key('back');else{bSel=i;key('ok')}}
   else if(h==='op'){oSel=i;const k=OPTS[i].k;key(k==='exit'?'back':k==='save'||k==='load'?'ok':'right')}
   else if(h==='sv'){svSel=i;key('ok')}
