@@ -2,7 +2,7 @@
 
 Front end for Obsidnia, styled as a 2001 PS2 game after the Dynasty Warriors 2 menus. It runs in a fixed 4:3, 640×480 frame upscaled like a CRT.
 
-Screens: title, rotating-cube main menu (Campaign, Free mode, Codex, Options), stage and side select, officer select, and a battle briefing on a 3D terrain map with blue and red unit markers and movement arrows. The briefing has Background, Conditions, Allies, Enemies, Private and Fight options, like DW2.
+Screens: title, rotating-cube main menu (Campaign, Free mode, Codex, Options), stage and side select, officer select, and a battle briefing on a 3D terrain map with blue and red markers for leaders and officers only, and movement arrows for the officers. The briefing has Background, Conditions, Allies, Enemies, Private and Fight options, like DW2.
 
 ## Run it
 
@@ -112,9 +112,36 @@ Choosing Fight on the briefing loads a DW2-style battle laid out from the briefi
 - **Between the HQs**: sandstone mesas, temple ruins with standing and fallen columns, violet crystal clusters on high ground, boulders and craters.
 - **Around the field**: a ring of mountains on the horizon.
 
-The Sanctum is always around Archamus's HQ, whichever side you play. Units walk around rocks and mesas, and the wide map shows all of the above. Static scenery is merged into one mesh, and units past the fog aren't drawn. Every officer on the map is there with their own model and squad of troopers, and the loose troop blocks on the briefing map are squads that hold their ground. Allied and enemy officers fight each other, and the enemy gets reinforcements while its commander stands.
+The Sanctum is always around Archamus's HQ, whichever side you play. Units walk around rocks and mesas, and the wide map shows all of the above. Static scenery is merged into one mesh, and units past the fog aren't drawn. Every officer on the map is there with their own model and squad of troopers, and loose squads of troopers hold their ground around the field. Allied and enemy officers fight each other, and the enemy gets reinforcements while its commander stands.
 
 HUD: Morale bar, target and map at top right. Portrait, name, life and Vector gauge at bottom left. K.O. count at bottom right. Battle messages in the middle. "X has begun battle with Y!!" is announced once, between the two leaders, when the battle starts; officers fighting each other are not announced.
+
+In Chapter 1 on Lord Zark's side (and the same battle in free mode on the Infernal Legion's side), the first bridge you come near never gets crossed. Before you reach it, a cutscene plays:
+
+1. Archamus raises his arms in the Sanctum ("None of you will set foot in the Sanctum!") and calls down the light.
+2. A beam of light falls on the bridge and blows it apart.
+
+That bridge is gone for the rest of the battle, so the river can only be crossed at the others. Skipping the cutscene still destroys the bridge. The stage turns this on with `bridgeCut` in `index.html`.
+
+Beaten officers get a cutscene, as in Dynasty Warriors 2. This covers enemy officers and leaders with their own model, but only when you beat them yourself. When an ally officer beats one, no cutscene plays: they still retreat (Campaign) or fall (Free mode). Only you can defeat the enemy commander: allies can wear him down, but never below 1 HP. What happens depends on the mode:
+
+- **Campaign:** they retreat instead of dying, so they can come back in later chapters. The screen cuts to them reeling as they say a retreat line, then they turn and run off the field. "X has retreated!!" counts as a defeat for morale and your officer count. When the enemy commander retreats, you win.
+- **Free mode:** they're defeated. It cuts to them staggering, dropping to one knee for their last words, then collapsing. The enemy commander's defeat plays before VICTORY.
+
+Your own commander never retreats. If Lord Zark falls while you fight for Zark, or Archamus falls while you fight for Archamus, his death cutscene plays in every mode, even in the Campaign. This happens whoever beats him, and even when you are the commander yourself. Then DEFEAT comes up, followed by a GAME OVER screen for the character you were playing. Their model kneels in defeat with their name below, and the glow, embers and torn flags are in their own colour (`GO_COL` in `battle.js`): Lord Zark red, Obsidnia purple, Primercer green, Tyromairon dark red, Tyronihlus teal, Tyrotaronus silver-cyan, Archamus gold, Apolinothanatus pale gold, Taredesiba I cyan. Taredesiba I bends his knees to kneel, since his rig has knee bones. The reason is shown under GAME OVER: if you fell, it says that you have fallen; if you are still standing but your commander fell, your character is still shown and it says that Lord Zark (or Archamus) has fallen. Press Start (Enter) to go back to the menu.
+
+Nothing here is tied to Lord Zark or Archamus: your commander is whoever the chapter sets as `allyCmd`. To give a new chapter a new commander, set `allyCmd`/`enemyCmd` on it in `CAMPAIGN`, give him a `ROSTER` entry with a model, and optionally a colour in `FORCE` (`index.html`) and `GO_COL` plus last words in `DEFEAT_LINES` (`battle.js`). Without those he uses his army's colour and a default line. His death cutscene, "*X* has fallen" and the GAME OVER screen follow automatically. One thing is still per-commander: the battlefield puts Archamus's Solar Sanctum around his HQ and Lord Zark's scorched ground around any other commander's.
+
+Each officer has three retreat lines and three last words (`RETREAT_LINES` and `DEFEAT_LINES` in `battle.js`). If two cutscenes come at once, the second plays straight after the first.
+
+Enemy troopers are a real threat, as in the older Dynasty Warriors games:
+
+- When you're close, they come for you and surround you, each from its own side.
+- They attack fast and hit you two and a half times as hard as they hit other soldiers, scaled by the difficulty.
+- Every hit stops your combo and staggers you for a moment. Five hits in a row knock you down, and you're briefly safe while you get up.
+- Stand still in a crowd and it will kill you. Keep moving, guard, or clear them with the Vector attack, which works even while you're staggered.
+
+Encounters work like Dynasty Warriors 2: the first time you come within reach of a playable enemy officer, the screen fades to black and cuts to them. The battle freezes, and in a letterboxed shot the officer turns to face you and strikes a pose. Their leader's name and their own name come up, and they say a line. Then it fades back to the battle. Each officer gets one cutscene per battle. Enter, J, Space or Esc (A, X or Start on a gamepad) skips it, and Options › Subtitles Off hides the line. Each officer has three lines, and one is picked at random each time. They're the same in every chapter and in free mode. The lines are `LINES` in `battle.js`.
 
 The target display works like Dynasty Warriors: the army's leader on top in the army's colour, then the unit you hit. Hitting Archamus shows "Archamus / Archamus", hitting his officer shows "Archamus / Apolinothanatus", and hitting one of his soldiers shows "Archamus / Trooper". Your own plate does the same, for example "Lord Zark / Obsidnia".
 
@@ -134,7 +161,8 @@ The stars show next to the leader's name on the target display and on your own p
 | Attack (4-hit combo) | J or Enter, or click | Square / X |
 | Charge attack | K | Triangle / Y |
 | Vector attack (when the gauge is full) | L or Space | Circle / B |
+| Guard (hold; blocks hits from the front) | Shift or U | LB / RB |
 | Minimap / wide map | M or Tab | Select |
 | Pause | Esc | Start |
 
-Defeat the enemy commander to win. You lose if you fall, your commander falls, or time runs out.
+Defeat the enemy commander to win. You lose if you fall, your commander falls, or time runs out. Every defeat ends on the GAME OVER screen.
