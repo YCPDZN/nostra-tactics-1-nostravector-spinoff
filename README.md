@@ -109,7 +109,7 @@ In Campaign, every character has their own campaign, set in `STORIES` in `index.
 | Lord Zark | Obsidnia's, Tyromairon's and Archamus' campaigns |
 | Josiah Richards, the Prime Secretary | Every other campaign (hidden until then) |
 
-A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), Chapter 2, `CHAPTER2` (Exodus from Obra-Spira), and Chapter 3, `CHAPTER3` (Invasion of Steca). His campaign is complete, and the campaigns it opens become available, once all three are won. Picking an open character in Campaign gives a choice: **Continue: Chapter N** (when you have already won chapters of theirs since the game was opened), **Load progress…** (pick a save; each slot shows how far that character has got, and loading takes you straight to their next chapter's briefing, or back into the battle if it was saved mid-battle), or **Start from Chapter 1**. Starting over never loses progress you have already won. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
+A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), Chapter 2, `CHAPTER2` (Exodus from Obra-Spira), Chapter 3, `CHAPTER3` (Invasion of Steca), and Chapter 4, `CHAPTER4` (Invasion of the Minotaurus and Hamadalians). His campaign is complete, and the campaigns it opens become available, once all four are won. Picking an open character in Campaign gives a choice: **Continue: Chapter N** (when you have already won chapters of theirs since the game was opened), **Load progress…** (pick a save; each slot shows how far that character has got, and loading takes you straight to their next chapter's briefing, or back into the battle if it was saved mid-battle), or **Start from Chapter 1**. Starting over never loses progress you have already won. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
 
 ### Chapter 1 intro
 
@@ -148,9 +148,30 @@ Steca is its own world (`land:'steca'`): blue ground, grass and trees, dark blue
 
 Free mode offers Invasion of Steca once Chapter 2 is won, from Obsidnia's side or the Conqrix Tribes'.
 
+### Chapter 4: Invasion of the Minotaurus and Hamadalians
+
+Two invaders come for Steca at once, and they fight each other as well as you. It is a three-way battle on Steca, and **you win only once both leaders have fallen** (`beatAll`); only you can finish either of them off. When one falls, a message says who is left.
+
+| Force | Colour | Leader | Officers |
+|---|---|---|---|
+| Conqrix Empire (you) | Purple | Obsidnia | Alenia, Gor'er'garen'dur, Trigor'garen'dur |
+| Hamadalian Empire (enemy) | Teal | Hamadalia IX | Sub-officers Varrox, Cassivex, Septimar, Aurelix, Decimor |
+| Minotaurus Scourge (third party) | Lava orange | Horpmala | Minotaurus Gorvath (ash), Skarnox (bone), Velkrath (green), Murgash (blue), Thraxis (black), Zhulgor (orange) |
+
+**Hamadalia IX**, Emperor of the Hamadalian Empire (`mkHamadalia`): green skin, pointed ears and yellow eyes, a bronze helmet with a red crest, segmented iridescent armour lined with glowing cyan, an eagle buckle, an armoured skirt, a ragged red cape, a glowing cyan gladius and a tall scutum with a cyan winged emblem. He fights like a drilled legionary: thrusts from behind the shield, a shield bash, a rising cut and a shield slam. His sub-officers use the same model without the helmet, and fight as he does.
+
+**Horpmala**, Demon King of the Minotaurus Scourge (`mkHorpmala`): crimson hide split by glowing lava cracks, curled ram horns and two upright ones, burning eyes and fangs, spiked iron pauldrons hung with chains, a spiked belt, clawed hands, digitigrade legs, a barbed tail, and tattered bat wings with clawed tips. His wings and tail move like Lord Zark's. He fights savagely: raking claws, a horn gore and a winged leap that crashes down all round him. The Minotaurus use his model, each tinted its own colour.
+
+Both have encounter, defeat and retreat lines and Codex entries. Free mode offers the battle (as *Minotaurus and Hamadalians*) from any of the three armies once Chapter 3 is won; whichever side you lead, both other leaders must fall. Long chapter titles shrink, and wrap onto two lines if they must, to fit their banners.
+
 ## Saving and loading
 
-Campaign progress is never saved automatically. It stays in memory until you choose to save, so closing or reloading the page without saving starts you over. You can save:
+Saves are only made when you choose to, but your progress is never lost to a refresh:
+
+- **Refreshing the page** keeps the campaign progress you have made since opening the game, saved or not (it is kept for that browser tab).
+- **Opening the game fresh** (a new tab, or after closing the browser) loads the progress from your most recent save slot automatically. Progress you never saved is gone once the tab is closed.
+
+You can save:
 
 - **After a campaign victory**, when the save screen comes up before the next chapter. Pick a slot, or "Continue without saving". Either way you go straight on to the next chapter's briefing (with its intro, if it has one); once that character's campaign is complete you go back to the menu instead.
 - **Any time from Options**, with Save game and Load game.

@@ -542,7 +542,7 @@ function damage(u,dmg,src,kbF){
     /* blocked: a spark on the guard and a little push back, no damage */
     const dx=u.pos.x-src.pos.x,dz=u.pos.z-src.pos.z,l=Math.hypot(dx,dz)||1;u.kb.x+=dx/l*1.2;u.kb.y+=dz/l*1.2;u.iframe=.12;spark(u.pos,false);C.blip(1300,700,.06,'square',.05);return}
   u.hp-=dmg*(src.faction!=='ally'?B.dm:1)*(u.faction!=='ally'&&src!==B.P&&u.kind==='officer'?.35:1);
-  if(u===B.enemyCmd&&src!==B.P&&u.hp<1)u.hp=1; /* only you can defeat the enemy commander */
+  if(foeCmd(u)&&src!==B.P&&u.hp<1)u.hp=1; /* only you can defeat the enemy commander (and a third party's, when both must fall) */
   const dx=u.pos.x-src.pos.x,dz=u.pos.z-src.pos.z,l=Math.hypot(dx,dz)||1,f=kbF??(src===B.P?6:2.5);
   u.kb.x+=dx/l*f*(u.kind==='grunt'?1:.35);u.kb.y+=dz/l*f*(u.kind==='grunt'?1:.35);
   u.hitT=.12;spark(u.pos,src===B.P);
@@ -553,13 +553,17 @@ function damage(u,dmg,src,kbF){
   if(src===B.P){B.vec=Math.min(100,B.vec+1.6);C.blip(900+Math.random()*200,300,.05,'square',.05)}
   /* in the campaign, enemy officers live to fight another chapter: beaten, they retreat. In free mode they fall */
   if(u.hp<=0&&!B.st.free&&u.faction!=='ally'&&u.kind==='officer'&&u.model&&!u.sub){u.hp=1;u.leaving=true;
-    const win=u===B.enemyCmd?()=>end(true):null;
+    const win=foeCmd(u)?checkWin:null;
     if(cutFor(u,src)){const c=startCut(u,'retreat',src);if(win){if(c)c.after=win;else B.cutQ.at(-1).push(win)}}
     else{retreatOfficer(u,src);if(win)win()}
     return}
   if(u.hp<=0)kill(u,src);
 }
 const stars=f=>clamp(Math.ceil(f.mor-1e-6),0,8),starTxt=f=>'★'.repeat(stars(f)),nmF=f=>`<span class="${FCLS[f.side]||'e'}">${esc(f.name)}</span>`;
+/* the leaders you must beat: the enemy commander, and the third party's too in a chapter with beatAll */
+const foeCmd=u=>!!u&&(u===B.enemyCmd||(B.st.beatAll&&u===B.thirdCmd));
+function checkWin(){if(B.over)return;const need=[B.enemyCmd,...(B.st.beatAll&&B.thirdCmd?[B.thirdCmd]:[])].filter(Boolean),left=need.filter(alive);
+  if(!left.length)end(true);else say(`Now defeat ${left.map(nm).join(' and ')}!!`)}
 function kill(u,src){
   u.dead=true;u.deadT=0;u.hp=0;
   if(u!==B.P&&u.faction!=='ally'){if(u.kind==='officer')dropItem(u,u.cmd||u===u.force?.lead);else if(Math.random()<.04)dropItem(u,false)}
@@ -575,7 +579,7 @@ function kill(u,src){
     if(src===B.P)B.offKills++;
     if(u.faction!=='ally'&&!u.cmd)B.units.forEach(g=>{if(g.leader===u&&alive(g))g.hp=Math.min(g.hp,12)});
   }
-  if(u===B.enemyCmd){/* victory once his defeat has played */if(dc===true)B.cutQ.at(-1).push(()=>end(true));else if(dc)dc.after=()=>end(true);else end(true)}
+  if(foeCmd(u)){/* victory once his defeat has played */if(dc===true)B.cutQ.at(-1).push(checkWin);else if(dc)dc.after=checkWin;else checkWin()}
   else if(u===B.allyCmd){/* your own commander falls: their death plays (never a retreat), then DEFEAT and GAME OVER */
     const lose=()=>end(false,`${u.name} has fallen…`);if(!B.over&&alive(B.P)||u===B.P){const c=startCut(u,'defeat',src);if(c)c.after=lose;else B.cutQ.at(-1).push(lose)}else lose()}
   else if(u===B.P)end(false,`${B.P.name} has fallen…`);
@@ -646,7 +650,7 @@ function end(win,why){
 }
 /* the GAME OVER picture: the character you played, kneeling in defeat in their army's colour, over embers and a fallen standard */
 /* each character's own colour for their GAME OVER screen */
-const GO_COL={'Alenia':'#a050f0',"Gor'er'garen'dur":'#c08a3a','Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4'};
+const GO_COL={'Hamadalia IX':'#28c8c0','Horpmala':'#ff5a14','Alenia':'#a050f0',"Gor'er'garen'dur":'#c08a3a','Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4'};
 const mixHex=(h,w)=>{const n=parseInt(h.slice(1),16),f=c=>Math.round(c+(255-c)*w);return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`};
 function goFigure(id,col){
   const u=modelUnit(id);if(!u)return null;
@@ -828,6 +832,26 @@ const MOVES={
     {d:.8,h:.74,dm:2.8,arc:Math.PI,rng:5.2,kb:15,st:1,rA:[[0,0],[.5,-3.2],[.74,-.3],[1,0]],lA:[[0,0],[.5,-2],[.74,-.3],[1,0]],y:[[0,0],[.5,1.2],[.74,0]],ln:[[0,0],[.5,-.25],[.74,.5],[1,0]]}],
     c:{d:.66,h:.55,dm:1.8,arc:1.1,rng:4,kb:15,st:13,ln:[[0,0],[.2,.5],[.8,.5],[1,0]],lA:[[0,0],[.2,-1.4],[.8,-1.4],[1,0]],rA:[[0,0],[.2,-2.6],[.8,-2.6],[1,0]]},
     v:{rA:-3,lA:-1.8,ln:-.1}},
+  /* Hamadalia IX, Emperor of the Hamadalians: a drilled legionary. Gladius thrusts from behind the shield, a shield
+     bash, a rising cut, then a lunge that ends in a shield slam all round him; his charge is a shield-first advance */
+  hamadalia:{n:[
+    {d:.3,h:.55,dm:1,arc:.9,rng:3.6,st:3,rA:[[0,0],[.3,.3],[.55,-1.6],[1,0]],lA:[[0,-.5],[1,-.5]],ln:[[0,0],[.55,.25],[1,0]]},
+    {d:.34,h:.55,dm:1.1,arc:1.2,rng:3,st:3,lA:[[0,-.5],[.3,-1.4],[.6,-1.4],[1,-.5]],tw:[[0,.3],[.55,-.3],[1,0]]},
+    {d:.36,h:.6,dm:1.2,arc:1,rng:3.6,st:2,rA:[[0,.5],[.35,.6],[.6,-2.6],[1,0]],lA:[[0,-.5],[1,-.5]],ln:[[0,0],[.35,.2],[.6,-.1],[1,0]]},
+    {d:.62,h:.72,dm:2.3,arc:Math.PI,rng:4.4,kb:13,st:4,lA:[[0,-.5],[.5,-1.6],[.72,-1.6],[1,0]],rA:[[0,0],[.5,.5],[.72,-1.4],[1,0]],y:[[0,0],[.5,.5],[.72,0]],ln:[[0,0],[.5,-.15],[.72,.4],[1,0]]}],
+    c:{d:.6,h:.55,dm:1.7,arc:1.1,rng:3.8,kb:14,st:14,lA:[[0,-.5],[.2,-1.5],[.85,-1.5],[1,0]],ln:[[0,0],[.2,.35],[.85,.35],[1,0]]},
+    v:{rA:-2.8,lA:-1.5}},
+  /* Horpmala, Demon King of the Minotaurus: savage. Raking claws from each side, a horn gore, then a leap on beating
+     wings that crashes down all round him; his charge is a winged swoop */
+  horpmala:{n:[
+    {d:.3,h:.5,dm:1,arc:1.5,rng:3.6,st:3,rA:[[0,0],[.3,-2.4],[.55,-.6],[1,0]],tw:[[0,.4],[.55,-.5],[1,0]]},
+    {d:.3,h:.5,dm:1,arc:1.5,rng:3.6,st:3,lA:[[0,0],[.3,-2.4],[.55,-.6],[1,0]],tw:[[0,-.4],[.55,.5],[1,0]]},
+    {d:.38,h:.58,dm:1.3,arc:.9,rng:3.6,st:5,ln:[[0,0],[.35,-.2],[.58,.55],[1,0]],rA:[[0,0],[.58,.5],[1,0]],lA:[[0,0],[.58,.5],[1,0]]},
+    {d:.72,h:.74,dm:2.6,arc:Math.PI,rng:5,kb:15,st:1,y:[[0,0],[.5,1.6],[.74,0]],wg:[[0,0],[.25,.9],[.5,-.6],[.74,.3],[1,0]],rA:[[0,0],[.5,-2.8],[.74,-.4],[1,0]],lA:[[0,0],[.5,-2.8],[.74,-.4],[1,0]]}],
+    c:{d:.6,h:.55,dm:1.7,arc:1.2,rng:4.2,kb:14,st:15,y:[[0,0],[.3,.6],[.8,.6],[1,0]],wg:[[0,0],[.3,.8],[.8,.8],[1,0]],ln:[[0,0],[.3,.4],[.8,.4],[1,0]],rA:[[0,0],[.3,-1.6],[.8,-1.6],[1,0]],lA:[[0,0],[.3,-1.6],[.8,-1.6],[1,0]]},
+    v:{rA:-2.6,lA:-2.6,wg:.6,y:.4}},
+  /* the Hamadalian sub-officers fight like their emperor */
+  get hamadalian(){return this.hamadalia},
   /* Alenia, Empress of the Conqrix: poised and precise. Staff sweeps from each side, a thrust, then the crystal
      raised for a burst of light all round her; her charge is a gliding thrust */
   alenia:{n:[
@@ -951,6 +975,8 @@ const LINES={ /* three per officer, one picked at random; the same in every chap
   'Tyromairon':['You never saw me coming. No one ever does.','Every debt is collected in the end. Yours is due.','Darkness is patient. I have waited long enough for this.'],
   'Tyronihlus':['My brother wills your end. I obey.','Order demands obedience. You have shown none.','My brother\'s will is law, and you are breaking it.'],
   'Tyrotaronus':['I take no side but balance. Today, balance demands your fall.','Good, evil… they matter little to me. Only the scales.','Do not take it personally. The balance must be kept.'],
+  'Hamadalia IX':['The Hamadalian Empire does not ask. It takes.','My legions have broken a hundred worlds. Steca will be the next.','Stand aside, or be trampled under my legions.'],
+  'Horpmala':['The Scourge has come. Burn with your world!','I am Horpmala, King of Demons. Kneel in the ash.','Your bones will crack in my fire, little emperor.'],
   "Gor'er'garen'dur":['Steca belongs to the Conqrix Tribes. You will leave it in pieces.','Another invader. My hammer has flattened better than you.','You have come far to die, outsider.'],
   'Josiah Richards':['I reset reality once. I can do it again.','My sons have had their wars. Now you answer to me.','You stand before the Prime Secretary. Kneel.'],
   'Taredesiba I':['By the light of Archamus, I will not fall to you!','My people remember whose light saved them. So do I!','The Taredesiban Empire bows to no darkness!']};
@@ -963,6 +989,8 @@ const DEFEAT_LINES={ /* last words, three per officer */
   'Tyromairon':['The darkness… was not deep enough.','Every debt comes due… even mine.','You will regret… that I am gone.'],
   'Tyronihlus':['Brother… I have failed you.','Order… broken…','My orders… were to win…'],
   'Tyrotaronus':['So the scales… tip against me.','Balance… restored, I suppose.','It matters little… now.'],
+  'Hamadalia IX':['The Empire… will avenge me…','My legions… forgive me…','An emperor… falls…'],
+  'Horpmala':['The fire… goes out…','The Scourge… is not… finished…','Impossible… a king of demons…'],
   "Gor'er'garen'dur":['The Tribes… will remember…','Brother… hold Steca…','Steca… was ours…'],
   'Josiah Richards':['Impossible… I set the rules of this reality…','My sons… finish what I started…','Even fallen… the chains remain.'],
   'Taredesiba I':['Archamus… I go to your light.','My people… will remember…','My Empire… carry on without me…']};
@@ -975,6 +1003,8 @@ const RETREAT_LINES={ /* falling back, three per officer */
   'Tyromairon':['A wise man knows when to step into the shadows.','I will collect on this debt later.','Withdraw. Darkness can wait.'],
   'Tyronihlus':['Brother, I must withdraw. Forgive me.','Falling back, as ordered.','Retreat is also a kind of order.'],
   'Tyrotaronus':['The balance does not require my death today.','I will step aside. For now.','Neither victory nor defeat. I simply leave.'],
+  'Hamadalia IX':['Legions, withdraw in order! We will return!','Sound the retreat. This world can wait.','The Empire will remember this insult.'],
+  'Horpmala':['Back to the fire! I will return with more!','You have not seen the last of the Scourge!','Enough! The Scourge will feast another day!'],
   "Gor'er'garen'dur":['Fall back to the red rivers! We are not finished!','The Tribes will gather again. Steca is not yours.','Enough! We go, but we will return!'],
   'Josiah Richards':['This reality can wait. I have all the time there is.','I will withdraw. For now.','Every chain can be forged again.'],
   'Taredesiba I':['I must regroup! By Archamus\'s light, I will return!','Fall back! The Empire must survive!','This is not the end of the Taredesibans!']};
