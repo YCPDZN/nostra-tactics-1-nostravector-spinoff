@@ -55,9 +55,7 @@ const css=`
 .gover .gw{position:absolute;left:0;right:0;top:34px;text-align:center;font-size:84px!important;letter-spacing:6px;filter:drop-shadow(4px 4px 0 #000) drop-shadow(0 0 18px rgba(255,60,20,.45))}
 .gover .gl{position:absolute;left:150px;right:150px;top:138px;height:2px;background:linear-gradient(90deg,transparent,#c8a040,transparent)}
 .gover .gs{position:absolute;left:0;right:0;top:150px;text-align:center;font:italic 700 17px 'Archivo Narrow';letter-spacing:3px;color:#c9b27a;text-shadow:2px 2px 0 #000;text-transform:uppercase}
-.gover .gn{position:absolute;left:0;right:0;bottom:62px;height:32px}
-.gover .gn span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font:italic 900 26px 'Archivo Narrow';letter-spacing:4px;text-transform:uppercase;color:var(--gc,#fff);text-shadow:2px 2px 0 #000,0 0 14px var(--gc,#fff)}
-.gover .gn span.sm{font-size:21px;letter-spacing:3px}
+.gover .gn{position:absolute;left:0;right:0;bottom:62px;text-align:center;font:italic 900 26px 'Archivo Narrow';letter-spacing:4px;text-transform:uppercase;color:var(--gc,#fff);text-shadow:2px 2px 0 #000,0 0 14px var(--gc,#fff)}
 .gover p{position:absolute;left:0;right:0;bottom:30px;margin:0;text-align:center;font:italic 700 18px 'Archivo Narrow';color:#ffd040;text-shadow:2px 2px 0 #000;animation:blink 1.4s steps(2,jump-none) infinite}
 .cut{position:absolute;inset:0;display:none;pointer-events:none}
 .cut.on{display:block}
@@ -601,17 +599,15 @@ function gameOver(why){
   const flag=(x,y,r,s)=>{g.save();g.translate(x,y);g.rotate(r);g.scale(s,s);g.fillStyle='#2a1c10';g.fillRect(-3,-170,6,170);g.fillStyle=col;g.globalAlpha=.6;
     g.beginPath();g.moveTo(3,-168);g.lineTo(92,-150);g.lineTo(70,-128);g.lineTo(96,-104);g.lineTo(40,-110);g.lineTo(20,-92);g.lineTo(3,-100);g.closePath();g.fill();g.restore()};
   flag(566,478,-.42,.8);flag(70,482,.5,.62);
-  /* the character, kneeling in a pool of light. If you are still standing but your commander fell,
-     he kneels in the middle and your character kneels beside him */
-  const cmd=B.allyCmd,both=cmd&&cmd!==P&&!alive(cmd)&&alive(P),who=both?[[P,430,236],[cmd,262,290]]:[[P,320,290]];
-  for(const [u,x,fh] of who){let fig=null;const uc=GO_COL[u.name]||u.force.col;try{fig=goFigure(u.model,uc)}catch(e){}
-    if(!fig)continue;const fw=fig.width*fh/fig.height,fy=446-fh;
-    const pl=g.createRadialGradient(x,438,4,x,438,140);pl.addColorStop(0,mixHex(uc,.35));pl.addColorStop(1,'rgba(0,0,0,0)');g.save();g.globalAlpha=.45;g.translate(x,438);g.scale(1,.18);g.translate(-x,-438);g.fillStyle=pl;g.fillRect(x-170,380,340,120);g.restore();
-    g.drawImage(fig,x-fw/2,fy,fw,fh)}
+  /* the character, kneeling in a pool of light */
+  let fig=null;try{fig=goFigure(P.model,col)}catch(e){}
+  if(fig){const fh=290,fw=fig.width*fh/fig.height,fy=446-fh;
+    const pl=g.createRadialGradient(320,438,4,320,438,140);pl.addColorStop(0,lit);pl.addColorStop(1,'rgba(0,0,0,0)');g.save();g.globalAlpha=.45;g.translate(320,438);g.scale(1,.18);g.translate(-320,-438);g.fillStyle=pl;g.fillRect(150,380,340,120);g.restore();
+    g.drawImage(fig,320-fw/2,fy,fw,fh)}
   for(let i=0;i<150;i++){const x=Math.random()*640,y=170+Math.random()*310,r=Math.random()*2.2+.4;g.fillStyle=Math.random()<.5?lit:`rgba(255,${120+Math.random()*100|0},40,${Math.random()*.7+.15})`;g.globalAlpha=Math.random()*.7+.2;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
   g.globalAlpha=1;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,452,640,28);
   $('#bGOs').textContent=why?why.replace(/…$/,''):'';
-  $('#bGOn').innerHTML=who.map(([u,x],i)=>`<span class="${both&&u===P?'sm':''}" style="left:${x}px;--gc:${mixHex(GO_COL[u.name]||u.force.col,.35)}">${esc(u.name)}</span>`).join('');
+  const n=$('#bGOn');n.textContent=P.name;n.style.setProperty('--gc',lit);
   go.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>go.classList.add('show')));
   $('#bBig').className='big cgold';C.blip(196,98,1.2,'triangle',.08);
   setTimeout(()=>{if(B)B.resShown=true},900);
