@@ -145,6 +145,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .k2{font:700 14px/1.15 'Archivo Narrow';color:#f2ee7a;text-shadow:1px 1px 0 #000}.k2 em{font-style:normal;color:#3fd4ff}
 .stars{color:#ffe23a;font-size:15px;letter-spacing:1px;text-shadow:1px 1px 0 #000;line-height:1;white-space:nowrap}.stars.many{font-size:11.5px;letter-spacing:0}
 .troops{display:block;width:70px;height:7px;margin-top:4px;background:#0d2230;border:1px solid #000}.troops i{display:block;height:100%;background:linear-gradient(#7ff0ff,#1590b0)}
+.arw{position:absolute;top:136px;width:24px;height:46px;background:linear-gradient(90deg,#2c3a64,#c0cbec 55%,#506090);clip-path:polygon(100% 0,0 50%,100% 100%)}
+.arw.l{left:14px}.arw.r{left:404px;clip-path:polygon(0 0,100% 50%,0 100%)}
+#bInfo.one .arw{display:none}
 .offs{position:absolute;left:40px;top:184px;width:216px;padding:4px 10px 8px;background:var(--fb,rgba(58,6,54,.84));border:2px solid var(--fe,#b0379f)}
 .offs .k4{font:700 17px/1.4 'Archivo Narrow';color:#8fff8f;text-shadow:1px 1px 0 #000}
 .offs div div{font:700 17px/1.35 'Archivo Narrow';color:#e8e4f4;text-shadow:1px 1px 0 #000;padding-left:6px}
@@ -158,12 +161,32 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <div class="over" id="bOver"></div>
   <div id="bInfo" hidden>
     <div class="fac" id="iFac"></div>
+    <button class="arw l" data-key="left" aria-label="Previous leader"></button><button class="arw r" data-key="right" aria-label="Next leader"></button>
     <div class="info"><span class="k1" id="iRank"></span><b id="iName"></b><span class="k2">Morale<br><em>Troops</em></span><span><span class="stars" id="iStars"></span><span class="troops"><i id="iTroops"></i></span></span></div>
     <div class="offs"><div class="k4">Officers</div><div id="iOffs"></div></div>
   </div>
   <div class="box" id="bBox" hidden></div>
   <div class="side" id="bSide"></div>
   <div class="hint"><button data-key="ok">Enter · Select</button><button data-key="back">Esc · Back</button></div>
+</div>
+
+<!-- codex -->
+<style>
+#xList{left:22px;top:84px;width:360px;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column}
+#xList .li{font-size:18px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;height:30px;line-height:30px}
+.xtext{left:22px;top:290px;width:330px;max-height:150px;padding:8px 12px;font:500 15px/1.32 'Archivo Narrow';text-shadow:1px 1px 0 #000;overflow:hidden}
+.xtext h4{margin:0 0 3px;font:700 17px 'Archivo Narrow'}
+.xtext p{margin:0}
+.xtext .xf{margin:0 0 5px;color:#ffd84a;font:italic 700 16px 'Archivo Narrow';letter-spacing:.5px}
+.xname{position:absolute;right:28px;top:380px;text-align:right;font:italic 700 34px/1 'Archivo Narrow'}
+.xname small{display:block;margin-top:4px;font:italic 700 15px 'Archivo Narrow';letter-spacing:1px}
+</style>
+<div class="scr" id="s-codex">
+  <div class="hdr chrome">CODEX</div>
+  <div class="list" id="xList"></div>
+  <div class="panel xtext" id="xText"></div>
+  <div class="xname"><span class="gold" id="xName"></span><small class="gr" id="xSub"></small></div>
+  <div class="hint"><button data-key="back">Esc · Back</button></div>
 </div>
 
 <!-- options -->
@@ -328,12 +351,38 @@ function getModel(o,cb){
   if(o.id==='obsidnia'||window.OBSIDNIA_MODELS[o.id])go();
   else{const sc=document.createElement('script');sc.src=o.file;sc.onload=go;sc.onerror=()=>cb(null);document.head.append(sc)}
 }
+/* the Prime Secretary has no name and no body: he appears only as golden chains */
+function mkChains(){
+  const g=new THREE.Group(),V3=THREE.Vector3;
+  const gold=new THREE.MeshPhongMaterial({color:0xd9a72e,specular:0xfff2b8,shininess:110,emissive:0x5a3a06,emissiveIntensity:.55});
+  const link=new THREE.TorusGeometry(.1,.028,6,14);link.scale(1,1.65,1);
+  const strands=[ // [start, end, sag]: hanging strands, a crossed X and a loose loop around the empty middle
+    [[-1.1,4.9,.2],[-.75,.35,.1],.15],[[1.1,4.9,-.2],[.8,.3,.15],.15],[[-.2,5,-.9],[.15,.6,-.7],.1],[[.3,5,.9],[-.1,.5,.75],.1],
+    [[-1.35,4.1,.5],[1.3,1.1,-.35],.55],[[1.35,4.2,.45],[-1.3,1.2,-.4],.55],
+    [[-1.05,2.55,0],[1.05,2.55,0],.75],[[0,2.6,-1.05],[0,2.6,1.05],-.7]];
+  const mats=[];
+  for(const [a,b,sag] of strands){
+    const A=new V3(...a),Bv=new V3(...b),mid=A.clone().lerp(Bv,.5);mid.y-=sag*1.2;
+    const cur=new THREE.QuadraticBezierCurve3(A,mid,Bv),n=Math.round(cur.getLength()/.225);
+    for(let i=0;i<=n;i++){
+      const u=i/n,pt=cur.getPoint(u),tg=cur.getTangent(u).normalize(),m=new THREE.Object3D();
+      m.position.copy(pt);m.quaternion.setFromUnitVectors(new V3(0,1,0),tg);m.rotateY(i%2?Math.PI/2:0);m.updateMatrix();mats.push(m.matrix.clone());
+    }
+  }
+  const im=new THREE.InstancedMesh(link,gold,mats.length);mats.forEach((m,i)=>im.setMatrixAt(i,m));im.frustumCulled=false;g.add(im);
+  const shackle=new THREE.Mesh(new THREE.TorusGeometry(.42,.07,8,28,Math.PI*1.7),gold);shackle.position.set(0,2.55,0);shackle.rotation.set(.3,.4,.6);g.add(shackle);
+  const glow=new THREE.PointLight(0xffc860,1.4,6,1.5);glow.position.set(0,2.6,1.2);g.add(glow);
+  g.scale.setScalar(.86);
+  return {root:g,rig:{}};
+}
+const PROC={chains:mkChains};
 function showModel(id){
+  if(PROC[id]){want=id;MODELS[id]=MODELS[id]||PROC[id]();hero.clear();rig={};hero.add(MODELS[id].root);return}
   want=id;getModel(ROSTER.find(r=>r.id===id),m=>{if(want!==id)return;hero.clear();rig={};if(m){hero.add(m.root);rig=m.rig}});
 }
 
 /* the three cubes */
-const MODES=[{id:'campaign',label:'Campaign',tint:0xff7ab8},{id:'free',label:'Free mode',tint:0x9fd8ff},{id:'options',label:'Options',tint:0x78e0d8}];
+const MODES=[{id:'campaign',label:'Campaign',tint:0xff7ab8},{id:'free',label:'Free mode',tint:0x9fd8ff},{id:'codex',label:'Codex',tint:0xf0d070},{id:'options',label:'Options',tint:0x78e0d8}];
 function glassTex(){
   const [c,g]=cvs(128,128);
   const gr=g.createLinearGradient(0,0,128,128);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(.38,'rgba(255,255,255,.35)');gr.addColorStop(.5,'rgba(255,255,255,.12)');gr.addColorStop(.62,'rgba(255,255,255,.3)');gr.addColorStop(1,'rgba(255,255,255,.55)');
@@ -353,7 +402,7 @@ const cubes=MODES.map((m,i)=>{
   g.scale.setScalar(.001);
   return {g,spin,back,front,axis:new THREE.Vector3(Math.random()-.5,1,Math.random()-.5).normalize(),home:new THREE.Vector3(),tp:new THREE.Vector3(0,3,-20),h:0,delay:i*.15};
 });
-cubes[0].home.set(-2.15,3.35,2.3);cubes[1].home.set(2.15,3.35,2.3);cubes[2].home.set(0,.9,2.9);
+cubes[0].home.set(-2.15,3.35,2.3);cubes[1].home.set(2.15,3.35,2.3);cubes[2].home.set(-1.85,.95,2.9);cubes[3].home.set(1.85,.95,2.9);
 const labelBox=$('#labels');
 MODES.forEach((m,i)=>{const b=document.createElement('button');b.className='lbl gone';b.textContent=m.label;b.dataset.hover='menu';b.dataset.i=i;b.tabIndex=-1;labelBox.append(b)});
 const labels=[...labelBox.children];
@@ -430,13 +479,30 @@ function buildMap(st){
   const place=(faction,[x,z],extra)=>{const m=new THREE.Mesh(unitGeo,MAT[faction]);m.position.set(x,H(x,z)+.04,z);m.rotation.y=Math.floor(R()*4)*Math.PI/2;m.scale.setScalar(.55);mapRoot.add(m);return Object.assign({mesh:m,pos:m.position},extra)};
   const stars=()=>1+Math.floor(R()*5),tr=()=>.3+R()*.7;
   const dirAE=[E[0]-A[0],E[1]-A[1]],len=Math.hypot(...dirAE),dn=[dirAE[0]/len,dirAE[1]/len],pp=[-dn[1],dn[0]];
-  const myName=state==='stages'||state==='boot'?null:me().n,youLead=st.allyCmd===myName;
-  let offs=st.allyOff.filter(n=>n!==myName);if(!youLead&&myName)offs.unshift(myName);
+  /* each side is a list of forces: the commander's own, then any allied leaders with their officers.
+     You keep your usual place; anyone else joins the commander's force, and leaves the other side if they were on it. */
+  const myName=state==='stages'||state==='boot'?null:me().n;
+  const sideForces=k=>[{leader:st[k+'Cmd'],offs:[...st[k+'Off']],fac:st[k],morale:st.morale[k==='ally'?0:1],troops:st.troops[k==='ally'?0:1]},
+    ...(st[k+'Forces']||[]).map(f=>({leader:f.cmd,offs:[...f.off],fac:f.name,morale:f.morale,troops:f.troops??.7}))];
+  const AF=sideForces('ally'),EF=sideForces('enemy');
+  if(myName){
+    for(let i=EF.length-1;i>0;i--)if(EF[i].leader===myName){EF[0].offs.push(...EF[i].offs);EF.splice(i,1)}
+    EF.forEach(f=>f.offs=f.offs.filter(n=>n!==myName));
+    if(!AF.some(f=>f.leader===myName||f.offs.includes(myName)))AF[0].offs.unshift(myName);
+  }
   const fixed=st.offMorale||{};
-  const allies=[place('ally',A,{name:st.allyCmd,rank:'Leader',morale:st.morale[0],troops:st.troops[0],you:youLead}),
-    ...offs.map((n,i)=>{const front=i===0&&!youLead,r=front?7:3+R()*4,s=front?0:(i%2?1:-1)*(1+R()*3);return place('ally',inb(A[0]+dn[0]*r+pp[0]*s,A[1]+dn[1]*r+pp[1]*s),{name:n,rank:'Officer',morale:fixed[n]||stars(),troops:tr(),you:n===myName})})];
-  const enemies=[place('enemy',E,{name:st.enemyCmd,rank:'Leader',morale:st.morale[1],troops:st.troops[1]}),
-    ...st.enemyOff.filter(n=>n!==myName).map((n,i)=>{const t=.2+.55*(i+1)/(st.enemyOff.length+1),s=(R()-.5)*11;return place('enemy',inb(lerp(E[0],A[0],t)+pp[0]*s,lerp(E[1],A[1],t)+pp[1]*s),{name:n,rank:'Officer',morale:fixed[n]||stars(),troops:tr()})})];
+  const buildSide=(faction,forces,base,spread)=>{const list=[];
+    forces.forEach((f,k)=>{const youLead=f.leader===myName;
+      const at=k?inb(base[0]+dn[0]*(faction==='ally'?5:-5)+pp[0]*(k%2?1:-1)*7,base[1]+dn[1]*(faction==='ally'?5:-5)+pp[1]*(k%2?1:-1)*7):base;
+      f.lead=place(faction,at,{name:f.leader,rank:'Leader',force:k,morale:f.morale,troops:f.troops,you:youLead});list.push(f.lead);
+      const offs=myName&&f.offs.includes(myName)?[myName,...f.offs.filter(n=>n!==myName)]:f.offs;
+      f.units=offs.map((n,i)=>{const me_=n===myName;let x,z;
+        if(spread&&k===0){const t=.2+.55*(i+1)/(offs.length+1),s=(R()-.5)*11;x=lerp(E[0],A[0],t)+pp[0]*s;z=lerp(E[1],A[1],t)+pp[1]*s}
+        else{const fr=me_&&!youLead,r=fr?7:3+R()*4,s=fr?0:(i%2?1:-1)*(1+R()*3),d=faction==='ally'?1:-1;x=at[0]+dn[0]*r*d+pp[0]*s;z=at[1]+dn[1]*r*d+pp[1]*s}
+        const u=place(faction,inb(x,z),{name:n,rank:'Officer',force:k,morale:fixed[n]||stars(),troops:tr(),you:me_});list.push(u);return u});
+      f.col=forceCol(f.leader,faction==='ally')});
+    return list};
+  const allies=buildSide('ally',AF,A,false),enemies=buildSide('enemy',EF,E,true);
   const squads={ally:[],enemy:[]};
   for(let i=0;i<4;i++){squads.ally.push(place('ally',inb(A[0]+(R()-.5)*9,A[1]+(R()-.5)*6),{}).pos);squads.enemy.push(place('enemy',inb(lerp(E[0],A[0],R()*.6)+(R()-.5)*10,lerp(E[1],A[1],R()*.6)+(R()-.5)*8),{}).pos)}
   const marker=new THREE.Mesh(markerGeo,MAT.marker);mapRoot.add(marker);
@@ -449,7 +515,7 @@ function buildMap(st){
   for(let i=0;i<2;i++)arrow('ally',[-16.5,lerp(0,10,R())],[1,0]);
   arrows.forEach(a=>a.y=H(a.x,a.z)+.25);
   arrows.H=H;
-  M={st,allies,enemies,arrows,marker,H,squads,river,roads,A,E,you:allies.find(u=>u.you)||allies[0]};
+  M={st,allies,enemies,allyForces:AF,enemyForces:EF,arrows,marker,H,squads,river,roads,A,E,you:allies.find(u=>u.you)||allies[0]};
 }
 const camT=new THREE.Vector3(0,-1,-2.5),camP=new THREE.Vector3(0,16,28),camTT=new THREE.Vector3(0,-1,-2.5),camPT=new THREE.Vector3(0,16,28);
 function focus(u){if(!u){camTT.set(0,-1,-2.5);camPT.set(0,16,28)}else{camTT.copy(u.pos);camPT.set(u.pos.x,u.pos.y+8,u.pos.z+8.5)}}
@@ -459,9 +525,11 @@ function focus(u){if(!u){camTT.set(0,-1,-2.5);camPT.set(0,16,28)}else{camTT.copy
    ========================================================= */
 const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time:60,
   ally:['Infernal','Legion'],allyCmd:'Lord Zark',enemy:['Order of','Archamus'],enemyCmd:'Archamus',morale:[6,7],troops:[.8,.65],
-  allyOff:['Obsidnia','Tyromairon','Tyronihlus','Tyrotaronus'],enemyOff:['Apolinothanatus'],
-  playable:['lordzark','obsidnia','tyromairon','tyronihlus','tyrotaronus'],
-  bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, a rite that will lift him beyond flesh and make his Order untouchable. Lord Zark, the Prime Evil, will not allow a rival god to be born. He has unleashed the Infernal Legion on the Sanctum, with Obsidnia and the Tyro brothers at its head.',
+  allyOff:['Obsidnia','Primercer'],enemyOff:['Apolinothanatus'],
+  /* allied forces fighting on the same side under their own leader */
+  allyForces:[{cmd:'Tyromairon',off:['Tyrotaronus','Tyronihlus'],name:["Tyromairon's",'Forces'],morale:5,troops:.6}],
+  playable:['lordzark','obsidnia','primercer','tyromairon','tyronihlus','tyrotaronus'],
+  bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, a rite that will lift him beyond flesh and make his Order untouchable. Lord Zark, the Prime Evil, will not allow a rival god to be born. He has unleashed the Infernal Legion on the Sanctum with Obsidnia and Primercer at its head, and Tyromairon marches beside him with his own forces and his brothers Tyrotaronus and Tyronihlus.',
   win:['Defeat Archamus before the rite is complete'],lose:['Lord Zark is defeated','{you} is defeated','Time runs out and the Apotheosis is complete'],
   priv:'Apolinothanatus stands guard at the Sanctum gate. While he holds it, the Order\'s reinforcements keep coming. Break him and the road to Archamus opens.'};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
@@ -472,8 +540,8 @@ function freeStage(){
   const A=CAMPAIGN,base={...A,short:'The Apotheosis',title:'The Apotheosis',playable:null};
   if(SIDES[sideSel].id==='infernal')return base;
   return {...base,ally:A.enemy,allyCmd:A.enemyCmd,enemy:A.ally,enemyCmd:A.allyCmd,morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],
-    allyOff:A.enemyOff,enemyOff:A.allyOff,timeWin:true,
-    bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, the rite that will lift him beyond flesh and make his Order untouchable. Lord Zark, the Prime Evil, has unleashed the Infernal Legion on the Sanctum with Obsidnia and the Tyro brothers at its head. The Order must hold until the rite is complete.',
+    allyOff:A.enemyOff,enemyOff:A.allyOff,allyForces:A.enemyForces,enemyForces:A.allyForces,timeWin:true,
+    bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, the rite that will lift him beyond flesh and make his Order untouchable. Lord Zark, the Prime Evil, has unleashed the Infernal Legion on the Sanctum with Obsidnia and Primercer at its head, and Tyromairon has brought his own forces and his brothers Tyrotaronus and Tyronihlus. The Order must hold until the rite is complete.',
     win:['Defeat Lord Zark','Protect Archamus until the Apotheosis is complete'],lose:['Archamus is defeated','{you} is defeated'],
     priv:'Obsidnia leads the Legion\'s vanguard across the river. Hold the bridges and Lord Zark\'s advance will stall before it reaches the Sanctum.'};
 }
@@ -485,6 +553,7 @@ const ROSTER=[
   {id:'taredesiba',n:'Taredesiba I',file:'models/taredesiba.js',st:[['Life',70],['Vector',78,1],['Attack',72],['Defense',76],['Speed',90]],w:'Weapon: Inlaid gauntlets'},
   {id:'tyronihlus',n:'Tyronihlus',file:'models/tyronihlus.js',st:[['Life',76],['Vector',70,1],['Attack',84],['Defense',78],['Speed',72]],w:'Weapon: Bracer emitters'},
   {id:'tyrotaronus',n:'Tyrotaronus',file:'models/tyrotaronus.js',st:[['Life',82],['Vector',86,1],['Attack',74],['Defense',84],['Speed',62]],w:'Weapon: Bracer emitters'},
+  {id:'primercer',n:'Primercer',file:'models/primercer.js',st:[['Life',80],['Vector',84,1],['Attack',88],['Defense',72],['Speed',76]],w:'Weapon: Chaos spikes and bracer emitters'},
   {id:'apolinothanatus',n:'Apolinothanatus',file:'models/apolinothanatus.js',st:[['Life',80],['Vector',92,1],['Attack',82],['Defense',74],['Speed',70]],w:'Weapon: Radiant bracer emitters'}
 ];
 /* each army's colour, keyed by its leader: briefing boxes, troop uniforms, battle names */
@@ -497,14 +566,28 @@ const isDark=hex=>{const n=parseInt(hex.slice(1),16);return((n>>16)*.299+(n>>8&2
 const offList=()=>mode==='campaign'?CAMPAIGN.playable.map(id=>ROSTER.find(r=>r.id===id)):ROSTER.filter(r=>r.n!==freeStage().enemyCmd);
 const me=()=>offList()[chSel]||ROSTER[0];
 const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'exit',l:'Exit'}];
+/* Codex: lore entries. id = model shown beside the entry; v = title (Vector), al = alignment, as in the NOSTRAVECTOR Remastered Nostrapedia */
+const CODEX=[
+  {t:'The Prime Secretary',id:'chains',sub:'Father of Zark and Archamus',al:'Lawful Evil',p:['An entity with no name, only a title. Where he appears at all, he appears as golden chains.','He reset reality back to the Big Bang, and two sons were born in that reset: Lord Zark, the Prime Evil, and Archamus, the Prime Good.']},
+  {t:'Lord Zark',id:'lordzark',sub:'Infernal Legion',v:'The Prime Evil',al:'Chaotic Evil',p:['Born when his father, the Prime Secretary, reset reality back to the Big Bang. Archamus is his brother.','Father of the Oilkoumene and leader of the Infernal Legion, which he has sent into the Solar Sanctum to stop the Apotheosis.']},
+  {t:'Archamus',id:'archamus',sub:'Order of Archamus',v:'The Prime Good',al:'Lawful Good',p:['Because Lord Zark is the Prime Evil, Archamus is his counterpart and his brother: both are sons of the Prime Secretary.','Leader of the Order of Archamus. In the Solar Sanctum he has begun the Apotheosis, a rite to rise beyond flesh.']},
+  {t:'The Oilkoumene',sub:'The species of the sons of Zark',p:['The Oilkoumene is the species that all of the sons of Lord Zark belong to: Obsidnia, Tyromairon, Tyrotaronus, Tyronihlus, Primercer and Apolinothanatus.','They are biological brothers, and each of them is a Vector. Their father is the Prime Evil, and their uncle is the Prime Good.']},
+  {t:'Obsidnia',id:'obsidnia',sub:'Oilkoumene · Infernal Legion',v:'Vector of Destruction',al:'Chaotic Evil',p:['An Oilkoumene and a son of Lord Zark. He is his father\'s right hand, and the only one of Zark\'s sons that Zark is said to trust.','Fights in the Infernal Legion under Lord Zark.']},
+  {t:'Primercer',id:'primercer',sub:'Oilkoumene · Infernal Legion',v:'Vector of Chaos',al:'Chaotic Neutral',p:['An Oilkoumene and a son of Lord Zark. He keeps no law and wants no throne. He breaks whatever is standing still.','Tyromairon is his arch-enemy, but in the Apotheosis both fight for their father. He serves in the Infernal Legion.']},
+  {t:'Tyromairon',id:'tyromairon',sub:'Oilkoumene · Leader of his own forces',v:'Vector of Darkness',al:'Neutral Evil',p:['An Oilkoumene and one of the first sons of Lord Zark. He serves no cause but his own advantage.','Leads his own forces, with his brothers Tyrotaronus and Tyronihlus as officers, beside Lord Zark\'s Legion.']},
+  {t:'Tyronihlus',id:'tyronihlus',sub:'Oilkoumene · Tyromairon\'s forces',v:'Vector of Order',al:'Lawful Evil',p:['An Oilkoumene and a son of Lord Zark. To him, order means obedience to whoever is strongest.','Serves as an officer under his older brother Tyromairon, and carries out his will without question.']},
+  {t:'Tyrotaronus',id:'tyrotaronus',sub:'Oilkoumene · Tyromairon\'s forces',v:'Vector of Neutrality',al:'True Neutral',p:['An Oilkoumene and a son of Lord Zark. He cares only for balance, not for good or evil.','In the Apotheosis he fights as an officer under his brother Tyromairon.']},
+  {t:'Apolinothanatus',id:'apolinothanatus',sub:'Oilkoumene · Order of Archamus',v:'Vector of Light',al:'Neutral Good',p:['An Oilkoumene and a son of Lord Zark. He was once the Vector of Despair (Neutral Evil), until he turned from his father.','The only son of Zark who serves Archamus, his uncle. He stands guard at the Sanctum gate.']},
+  {t:'Taredesiba I',id:'taredesiba',sub:'Taredesiban Empire',p:['Ruler of the Taredesiban Empire.','The Empire\'s forces are coming to the battlefield in a later chapter.']}
+];
 const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'];
 
 /* =========================================================
    STATE + SCREENS
    ========================================================= */
-let state='boot',mode='free',sel=0,chSel=0,bSel=0,bView=null,oSel=0,introT=-1,loadDone=false,typer=0;
-const SCR=['boot','title','menu','stages','chars','brief','options','load','battle'];
-function show(s){state=s;SCR.forEach(n=>$('#s-'+n).classList.toggle('on',n===s))}
+let fSel=0,xSel=0,state='boot',mode='free',sel=0,chSel=0,bSel=0,bView=null,oSel=0,introT=-1,loadDone=false,typer=0;
+const SCR=['boot','title','menu','stages','chars','brief','options','codex','load','battle'];
+function show(s){state=s;SCR.forEach(n=>$('#s-'+n)?.classList.toggle('on',n===s))}
 const curStage=()=>mode==='campaign'?CAMPAIGN:freeStage();
 
 function renderStages(){
@@ -537,7 +620,8 @@ function renderBrief(){
       <div class="time">Maximum time ${s.time} Minutes</div>`;
     focus(null);
   }else if(bView==='Allies'||bView==='Enemies'){
-    const ally=bView==='Allies',list=ally?M.allies:M.enemies,u=list[0],f=ally?s.ally:s.enemy,col=forceCol(u.name,ally);
+    const ally=bView==='Allies',forces=ally?M.allyForces:M.enemyForces,F=forces[fSel%forces.length],u=F.lead,f=F.fac,col=F.col,list=[u,...F.units];
+    $('#bInfo').classList.toggle('one',forces.length<2);
     $('#iFac').innerHTML=`<span class="${ally?'cy':'rd'}">${f[0]}</span> <span class="gr">${f[1]}</span>`;
     $('#iRank').textContent=u.rank;$('#iName').textContent=u.name+(u.you?' (you)':'');
     $('#iStars').textContent='★'.repeat(u.morale);$('#iStars').classList.toggle('many',u.morale>5);
@@ -563,11 +647,20 @@ function renderOptions(){
   $('#oList').innerHTML=OPTS.map((o,i)=>`<button class="orow${i===oSel?' sel':''}" data-hover="op" data-i="${i}"><span>${o.l}</span><span class="v">${o.k==='exit'?'':o.bar?`<span class="bar">${Array.from({length:10},(_,k)=>`<i class="${k<S[o.k]?'on':''}"></i>`).join('')}</span>`:`<span class="gold">${S[o.k]}</span>`}</span></button>`).join('');
 }
 
-function toMenu(){show('menu');heroTX=0;showModel('obsidnia');setSel(sel,true)}
+function toMenu(){hero.visible=true;show('menu');heroTX=0;showModel('obsidnia');setSel(sel,true)}
 function toStages(pick=false){mode='free';stPick=pick;show('stages');buildMap(freeStage());renderStages()}
 function toChars(){show('chars');heroTX=1.2;if(chSel>=offList().length)chSel=0;renderChars()}
 function toBrief(){show('brief');bSel=0;bView=null;buildMap(curStage());renderBrief()}
 function toOptions(){show('options');oSel=0;renderOptions()}
+function toCodex(){show('codex');heroTX=1.2;renderCodex()}
+function renderCodex(){
+  $('#xList').style.gridTemplateRows=`repeat(${Math.ceil(CODEX.length/2)},32px)`;
+  $('#xList').innerHTML=CODEX.map((c,i)=>`<button class="li${i===xSel?' sel':''}" data-hover="cx" data-i="${i}"><span>${c.t}</span></button>`).join('');
+  const c=CODEX[xSel];$('#xName').textContent=c.t;$('#xSub').textContent=c.sub||'';
+  const fx=[c.v,c.al].filter(Boolean).join(' · ');
+  $('#xText').innerHTML=(fx?`<p class="xf">${fx}</p>`:'')+c.p.map(x=>`<p>${x}</p>`).join('<p style="height:5px"></p>');
+  if(c.id){hero.visible=true;showModel(c.id)}else{want=null;hero.visible=false}
+}
 function toLoad(){
   show('load');loadDone=false;const s=curStage();
   $('#lTitle').textContent=s.title;$('#lMsg').textContent='';$('#lNow').textContent='NOW LOADING';$('#lCube').hidden=false;
@@ -578,11 +671,11 @@ function toLoad(){
 }
 function setSel(i,quiet){if(i!==sel&&!quiet)sfx.move();sel=i;labels.forEach((b,k)=>b.classList.toggle('on',k===i))}
 function start(){if(state!=='title')return;sfx.ok();introT=0;cubes.forEach(c=>c.g.position.set(c.home.x*3,c.home.y+6,-16));toMenu()}
-function confirmMenu(){sfx.ok();const id=MODES[sel].id;if(id==='campaign'){mode='campaign';chSel=0;toChars()}else if(id==='free'){chSel=0;toStages()}else toOptions()}
+function confirmMenu(){sfx.ok();const id=MODES[sel].id;if(id==='campaign'){mode='campaign';chSel=0;toChars()}else if(id==='free'){chSel=0;toStages()}else if(id==='codex')toCodex();else toOptions()}
 function ready(){show('title')}
 
 /* ---------- input ---------- */
-const NAV={left:{0:1,1:0,2:0},right:{0:1,1:0,2:1},up:{0:2,1:2,2:0},down:{0:2,1:2,2:0}};
+const NAV={left:{0:1,1:0,2:3,3:2},right:{0:1,1:0,2:3,3:2},up:{0:2,1:3,2:0,3:1},down:{0:2,1:3,2:0,3:1}};
 function key(k){
   audioOn();
   const ud=k==='up'?-1:k==='down'?1:0,lr=k==='left'?-1:k==='right'?1:0;
@@ -603,11 +696,16 @@ function key(k){
     case 'brief':
       if(!bView){
         if(ud){bSel=(bSel+ud+BMENU.length)%BMENU.length;sfx.move();renderBrief()}
-        else if(k==='ok'){sfx.ok();if(BMENU[bSel]==='Fight')toLoad();else{bView=BMENU[bSel];renderBrief()}}
+        else if(k==='ok'){sfx.ok();if(BMENU[bSel]==='Fight')toLoad();else{bView=BMENU[bSel];fSel=0;renderBrief()}}
         else if(k==='back'){sfx.back();toChars()}
       }else{
-        if(k==='back'||k==='ok'){sfx.back();clearInterval(typer);bView=null;renderBrief()}
+        if(lr&&(bView==='Allies'||bView==='Enemies')){const n=(bView==='Allies'?M.allyForces:M.enemyForces).length;if(n>1){fSel=(fSel+lr+n)%n;sfx.move();renderBrief()}}
+        else if(k==='back'||k==='ok'){sfx.back();clearInterval(typer);bView=null;renderBrief()}
       }
+      break;
+    case 'codex':
+      if(ud||lr){const n=CODEX.length,h=Math.ceil(n/2);xSel=lr?(xSel+lr*h+n)%n:(xSel+ud+n)%n;sfx.move();renderCodex()}
+      else if(k==='back'||k==='ok'){sfx.back();toMenu()}
       break;
     case 'options':{
       const o=OPTS[oSel];
@@ -632,6 +730,7 @@ ui.addEventListener('pointerover',e=>{
   else if(h==='ch'&&i!==chSel){chSel=i;sfx.move();renderChars()}
   else if(h==='bm'&&!bView&&i!==bSel){bSel=i;sfx.move();renderBrief()}
   else if(h==='op'&&i!==oSel){oSel=i;sfx.move();renderOptions()}
+  else if(h==='cx'&&i!==xSel){xSel=i;sfx.move();renderCodex()}
 });
 ui.addEventListener('click',e=>{
   const kb=e.target.closest('[data-key]');if(kb){key(kb.dataset.key);return}
@@ -675,9 +774,9 @@ function frame(){
   if(!onMap){
     camera.position.set(Math.sin(t*.25)*.3*dr*sm2,2.6+Math.sin(t*.31)*.08*dr*sm2,10);camera.lookAt(0,2.3,0);
     heroX=lerp(heroX,heroTX,1-Math.exp(-dt*4));hero.position.x=heroX;plinth.position.x=heroX;ring.position.x=heroX;
-    if(state==='chars')heroSpin+=dt*.7*sm2;else heroSpin=lerp(heroSpin,Math.round(heroSpin/(Math.PI*2))*Math.PI*2,1-Math.exp(-dt*2));
+    if(state==='chars'||state==='codex')heroSpin+=dt*.7*sm2;else heroSpin=lerp(heroSpin,Math.round(heroSpin/(Math.PI*2))*Math.PI*2,1-Math.exp(-dt*2));
     hero.rotation.y=heroSpin+Math.sin(t*.22)*.3*dr*sm2;
-    const look=state==='menu'?[-.35,.35,0][sel]:0,R=rig;
+    const look=state==='menu'?[-.35,.35,-.2,.2][sel]:0,R=rig;
     if(R.head){R.head.o.rotation.y=lerp(R.head.o.rotation.y,R.head.r.y+look,1-Math.exp(-dt*3));R.head.o.rotation.x=R.head.r.x+Math.sin(t*1.1)*.035*sm2}
     if(R.jaw){R.jaw.o.rotation.y=R.head?R.head.o.rotation.y:0;R.jaw.o.rotation.x=R.jaw.r.x+Math.sin(t*1.1)*.035*sm2+Math.max(0,Math.sin(t*.8))*.07*sm2}
     if(R.body)R.body.o.position.y=R.body.p.y+Math.sin(t*1.5)*.025*sm2;
@@ -711,7 +810,7 @@ function frame(){
       const you=M.you;M.marker.position.set(you.pos.x,you.pos.y+1.4+Math.sin(t*3)*.12,you.pos.z);M.marker.rotation.y+=dt*2;
       const list=bView==='Allies'?M.allies:bView==='Enemies'?M.enemies:null;
       [...M.allies,...M.enemies].forEach(u=>u.mesh.scale.setScalar(.55));
-      if(list){const u=list[0];u.mesh.scale.setScalar(.55+(Math.sin(t*8)>0?.12:0))}
+      if(list){const fs=bView==='Allies'?M.allyForces:M.enemyForces,u=fs[fSel%fs.length].lead;u.mesh.scale.setScalar(.55+(Math.sin(t*8)>0?.12:0))}
     }
     renderer.render(mapScene,mapCam);
   }

@@ -2,7 +2,7 @@
 
 Front end for Obsidnia, styled as a 2001 PS2 game after the Dynasty Warriors 2 menus. It runs in a fixed 4:3, 640×480 frame upscaled like a CRT.
 
-Screens: title, rotating-cube main menu (Campaign, Free mode, Options), stage and side select, officer select, and a battle briefing on a 3D terrain map with blue and red unit markers and movement arrows. The briefing has Background, Conditions, Allies, Enemies, Private and Fight options, like DW2.
+Screens: title, rotating-cube main menu (Campaign, Free mode, Codex, Options), stage and side select, officer select, and a battle briefing on a 3D terrain map with blue and red unit markers and movement arrows. The briefing has Background, Conditions, Allies, Enemies, Private and Fight options, like DW2.
 
 ## Run it
 
@@ -26,7 +26,7 @@ Keep `index.html`, `battle.js`, `three-bundle.js`, `fonts.css`, `model.js` and t
 
 ## Officers
 
-Obsidnia, Tyromairon, Archamus, Lord Zark, Taredesiba I, Tyronihlus, Tyrotaronus and Apolinothanatus. Each one's stats and weapon are in the `ROSTER` array in `index.html` (placeholder numbers). To add an officer, pack the `.glb` into `models/<id>.js` in the same format and add a `ROSTER` entry with `file:'models/<id>.js'`.
+Obsidnia, Tyromairon, Archamus, Lord Zark, Taredesiba I, Tyronihlus, Tyrotaronus, Apolinothanatus and Primercer. Each one's stats and weapon are in the `ROSTER` array in `index.html` (placeholder numbers). To add an officer, pack the `.glb` into `models/<id>.js` in the same format and add a `ROSTER` entry with `file:'models/<id>.js'`.
 
 ## Updating the model
 
@@ -40,10 +40,13 @@ python3 -c "import base64;d=open('assets/NOSTRAVECTOR_Obsidnia_Remaster.glb','rb
 
 Chapter 1: The Apotheosis, the Infernal Legion against the Order of Archamus.
 
-- Infernal Legion: Lord Zark (leader, 6★) with officers Obsidnia, Tyromairon, Tyronihlus and Tyrotaronus.
+- Infernal Legion: Lord Zark (leader, 6★) with officers Obsidnia and Primercer.
+- Tyromairon's Forces, allied with the Legion: Tyromairon (leader, 5★) with officers Tyrotaronus and Tyronihlus. They fight as a separate force in dark red, with their own leader, stars and officers.
 - Order of Archamus: Archamus (leader, 7★) with officer Apolinothanatus.
 
-On the briefing's Allies and Enemies pages only the leader is shown, with yellow morale stars and troops. Officers are listed under the leader without stars; a leader with no officers has no Officers box.
+On the briefing's Allies and Enemies pages only the leaders are shown, with yellow morale stars and troops. When a side has more than one force, left and right switch between their leaders. Officers are listed under their leader without stars; a leader with no officers has no Officers box.
+
+A side's forces are `allyForces` and `enemyForces` in the stage data, each with `cmd`, `off`, `name`, `morale` and `troops`.
 
 ### Army colours
 
@@ -54,12 +57,34 @@ Each army takes its leader's colour, set in `FORCE` in `index.html`. It colours 
 | Lord Zark | Red |
 | Archamus | Yellow |
 | Taredesiba I (Taredesiban Empire, coming) | Cyan |
-| Tyromairon (chapter 2) | Dark red |
+| Tyromairon | Dark red |
 | Obsidnia (chapter 3) | Dark purple |
 
 Leaders not in the list fall back to blue for allies and red for enemies.
 
-In Campaign, officer select offers only the Infernal Legion's five. The chosen one is marked "(you)" on the briefing map. The chapter is the `CAMPAIGN` object in `index.html`. `{you}` in its text is replaced with the chosen officer's name.
+In Campaign, officer select offers the six on Zark's side: Lord Zark, Obsidnia, Primercer, Tyromairon, Tyronihlus and Tyrotaronus. The chosen one is marked "(you)" on the briefing map. The chapter is the `CAMPAIGN` object in `index.html`. `{you}` in its text is replaced with the chosen officer's name.
+
+## Codex
+
+The fourth cube on the main menu. It has an entry for each character, plus the Prime Secretary and the Oilkoumene, and shows the character's model next to the text. Each Vector's entry starts with their title and alignment. The entries are `CODEX` in `index.html`.
+
+The lore so far:
+
+- The Prime Secretary, an entity with no name, only a title, reset reality back to the Big Bang, and two sons were born from it: Lord Zark, the Prime Evil, and his brother Archamus, the Prime Good.
+- The Oilkoumene is the species that all of Zark's sons belong to: Obsidnia, Tyromairon, Tyrotaronus, Tyronihlus, Primercer and Apolinothanatus. They are biological brothers, and each is a Vector.
+
+| Character | Title | Alignment |
+| --- | --- | --- |
+| Lord Zark | The Prime Evil | Chaotic Evil |
+| Archamus | The Prime Good | Lawful Good |
+| Obsidnia | Vector of Destruction | Chaotic Evil |
+| Tyromairon | Vector of Darkness | Neutral Evil |
+| Primercer | Vector of Chaos | Chaotic Neutral |
+| Tyronihlus | Vector of Order | Lawful Evil |
+| Tyrotaronus | Vector of Neutrality | True Neutral |
+| Apolinothanatus | Vector of Light (once the Vector of Despair) | Neutral Good (once Neutral Evil) |
+
+Titles and alignments follow the Nostrapedia in NOSTRAVECTOR Remastered. The Prime Secretary, father of Zark and Archamus, has no name here, only his title: this is the first game in the series, and his name doesn't come until a later one. His Codex entry shows golden chains, the only form he appears in, instead of a model (Lawful Evil, as in Remastered).
 
 ## Free mode
 
@@ -93,15 +118,15 @@ HUD: Morale bar, target and map at top right. Portrait, name, life and Vector ga
 
 The target display works like Dynasty Warriors: the army's leader on top in the army's colour, then the unit you hit. Hitting Archamus shows "Archamus / Archamus", hitting his officer shows "Archamus / Apolinothanatus", and hitting one of his soldiers shows "Archamus / Trooper". Your own plate does the same, for example "Lord Zark / Obsidnia".
 
-Map: M (or Tab, or Select on a gamepad) switches between the minimap (the area around you) and the wide map (the whole field). Options › Battle map sets which one a battle starts with, and the last one you used is remembered. The pause screen shows the whole field with officer names, and each side's box in its army colour, as on the briefing: leader, morale stars and officers. An officer who has been defeated is removed from their leader's officer list. When a leader has no officers left, the Officers heading goes too.
+Map: M (or Tab, or Select on a gamepad) switches between the minimap (the area around you) and the wide map (the whole field). Options › Battle map sets which one a battle starts with, and the last one you used is remembered. The pause screen shows the whole field with officer names, and a box for each force in its army colour, as on the briefing: leader, morale stars and officers. An officer who has been defeated is removed from their leader's officer list. When a leader has no officers left, the Officers heading goes too.
 
 Morale stars change during battle:
 
-- Every 10 troopers an army loses costs its leader one star ("Archamus's morale has fallen!!").
+- Each force has its own stars. Every 10 troopers a force loses costs its leader one star ("Archamus's morale has fallen!!").
 - When an officer is defeated, their army loses a star and the army that defeated them gains one.
 - Stars stay between 0 and 8.
 
-The stars show next to the leader's name on the target display and on your own plate, and on the pause screen. The Morale bar at the top compares the two sides' stars.
+The stars show next to the leader's name on the target display and on your own plate, and on the pause screen. The Morale bar at the top compares the two sides' stars, adding up each side's forces.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
