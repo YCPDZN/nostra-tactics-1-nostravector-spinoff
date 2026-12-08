@@ -75,7 +75,7 @@ Morale stars change during battle:
 
 - Every 10 troopers an army loses costs its leader one star ("Archamus's morale has fallen!!").
 - When an officer is defeated, their army loses a star and the army that defeated them gains one.
-- Stars stay between 1 and 8.
+- Stars stay between 0 and 8.
 
 The stars show next to the leader's name on the target display and on your own plate, and on the pause screen. The Morale bar at the top compares the two sides' stars.
 

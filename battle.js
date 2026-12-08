@@ -282,15 +282,15 @@ function damage(u,dmg,src,kbF){
   if(src===B.P){B.vec=Math.min(100,B.vec+1.6);C.blip(900+Math.random()*200,300,.05,'square',.05)}
   if(u.hp<=0)kill(u,src);
 }
-const side=u=>u.faction==='ally'?0:1,stars=i=>clamp(Math.ceil(B.mor[i]-1e-6),1,8),leaderOf=i=>i?B.enemyCmd:B.allyCmd||B.P;
+const side=u=>u.faction==='ally'?0:1,stars=i=>clamp(Math.ceil(B.mor[i]-1e-6),0,8),leaderOf=i=>i?B.enemyCmd:B.allyCmd||B.P;
 const starTxt=i=>'★'.repeat(stars(i));
 function kill(u,src){
   u.dead=true;u.deadT=0;u.hp=0;
   if(src===B.P){B.ko++;$('#bKO').textContent=B.ko}
   /* morale stars: every trooper lost chips at the leader's morale (10 troopers = 1 star);
-     an officer lost costs their side a star and gives the victor's side one, 1 to 8 stars */
-  if(u.kind==='grunt'){const i=side(u),was=stars(i);B.mor[i]=clamp(B.mor[i]-.1,1,8);if(stars(i)<was)say(`${nm(leaderOf(i))}'s morale has fallen!!`)}
-  else{const i=side(u),j=side(src);B.mor[i]=Math.max(1,stars(i)-1);if(j!==i)B.mor[j]=Math.min(8,stars(j)+1)}
+     an officer lost costs their side a star and gives the victor's side one, 0 to 8 stars */
+  if(u.kind==='grunt'){const i=side(u),was=stars(i);B.mor[i]=clamp(B.mor[i]-.1,0,8);if(stars(i)<was)say(`${nm(leaderOf(i))}'s morale has fallen!!`)}
+  else{const i=side(u),j=side(src);B.mor[i]=Math.max(0,stars(i)-1);if(j!==i)B.mor[j]=Math.min(8,stars(j)+1)}
   if(u.kind!=='grunt'){
     say(`${nm(src)} has defeated ${nm(u)}!!`);
     if(src===B.P)B.offKills++;
@@ -466,7 +466,7 @@ function frame(dt,t){
 function hud(dt){
   const P=B.P,lf=$('#bLife');lf.firstChild.style.width=Math.max(0,P.hp/P.max*100)+'%';lf.classList.toggle('low',P.hp/P.max<.3);
   const v=$('#bVec');v.firstChild.style.width=(B.vecT>0?B.vecT/2.6*100:B.vec)+'%';v.classList.toggle('full',B.vec>=100);
-  $('#bMor').style.width=(B.mor[0]/(B.mor[0]+B.mor[1])*100)+'%';
+  $('#bMor').style.width=(B.mor[0]+B.mor[1]>0?B.mor[0]/(B.mor[0]+B.mor[1])*100:50)+'%';
   const pk=stars(0);if(B.plK!==pk){B.plK=pk;$('#bPLd').innerHTML=`${esc(B.P.army)}<i>${starTxt(0)}</i>`}
   B.lastHitT-=dt;
   let tg=B.lastHit&&B.lastHitT>0&&B.lastHit.pos.distanceTo(P.pos)<30?B.lastHit:null;
