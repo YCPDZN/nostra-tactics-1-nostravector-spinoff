@@ -603,16 +603,16 @@ function anim(u,dt){
   root.position.set(u.pos.x,u.pos.y+(u.hitT>0?.08:0),u.pos.z);root.rotation.y=u.yaw;root.rotation.x=u.hitT>0?-.18:0;
 }
 /* ---------------- encounter cutscenes (DW2: fade to black, the officer you're about to fight, back to battle) ---------------- */
-const LINES={
-  'Archamus':'The Apotheosis has begun. Kneel, or be swept aside by the light!',
-  'Apolinothanatus':'I walked in despair longer than you can imagine. Turn back, while you still can.',
-  'Lord Zark':'My brother\'s light ends here. Come, let me show you what lies beneath it!',
-  'Obsidnia':'Everything you have built will break. I will see to it myself!',
-  'Primercer':'Order, light, thrones… I break them all. You\'re next!',
-  'Tyromairon':'You never saw me coming. No one ever does.',
-  'Tyronihlus':'My brother wills your end. I obey.',
-  'Tyrotaronus':'I take no side but balance. Today, balance demands your fall.',
-  'Taredesiba I':'By the light of Archamus, I will not fall to you!'};
+const LINES={ /* three per officer, one picked at random; the same in every chapter and in free mode */
+  'Archamus':['The Apotheosis has begun. Kneel, or be swept aside by the light!','The light does not bargain, and neither do I.','You stand before the Prime Good. Turn back now!'],
+  'Apolinothanatus':['I walked in despair longer than you can imagine. Turn back, while you still can.','My brothers call me a traitor. Come, then, and see what the light can do.','The gate of the Sanctum is mine to guard. You will not pass it!'],
+  'Lord Zark':['My brother\'s light ends here. Come, let me show you what lies beneath it!','Kneel to the Prime Evil, and I may let you watch the end.','Every light goes out in time. Yours goes out today!'],
+  'Obsidnia':['Everything you have built will break. I will see to it myself!','I am the Vector of Destruction. You are only the next ruin.','My father trusts me alone. Let me show you why!'],
+  'Primercer':['Order, light, thrones… I break them all. You\'re next!','Plans? Formations? How dull. Let\'s make a mess of it!','Chaos is not a ruler. It is what happens to rulers… and to you!'],
+  'Tyromairon':['You never saw me coming. No one ever does.','Every debt is collected in the end. Yours is due.','Darkness is patient. I have waited long enough for this.'],
+  'Tyronihlus':['My brother wills your end. I obey.','Order demands obedience. You have shown none.','My brother\'s will is law, and you are breaking it.'],
+  'Tyrotaronus':['I take no side but balance. Today, balance demands your fall.','Good, evil… they matter little to me. Only the scales.','Do not take it personally. The balance must be kept.'],
+  'Taredesiba I':['By the light of Archamus, I will not fall to you!','My people remember whose light saved them. So do I!','The Taredesiban Empire bows to no darkness!']};
 const CUT={fadeIn:.45,hold:.35,show:4.2,fadeOut:.4,back:.3};
 function startCut(u){
   u.met=true;
@@ -640,7 +640,7 @@ function cutFrame(dt){
     c.ph=1;$('#s-battle').classList.add('cutting');
     u.yaw=Math.atan2(P.pos.x-u.pos.x,P.pos.z-u.pos.z);u.atkT=0;u.kb.set(0,0);
     const col=u.force.col;const cl=$('#bCL');cl.innerHTML=esc(u.army);cl.style.color=col;cl.classList.toggle('dk',C.isDark(col));
-    $('#bCN').textContent=u.name;$('#bCQ').textContent=C.S.subs==='Off'?'':'"'+(LINES[u.name]||'You will go no further!')+'"';
+    $('#bCN').textContent=u.name;$('#bCQ').textContent=C.S.subs==='Off'?'':'"'+(()=>{const l=LINES[u.name]||['You will go no further!'];return l[Math.floor(Math.random()*l.length)]})()+'"';
     for(const v of B.units)if(!v.gone)v.root.visible=v.pos.distanceTo(u.pos)<120;
   }
   if(c.ph===1&&t>=t2+.45){c.ph=2;$('#bCL').classList.add('on');$('#bCN').classList.add('on');C.sfx.ok();spark(u.pos,true)}
