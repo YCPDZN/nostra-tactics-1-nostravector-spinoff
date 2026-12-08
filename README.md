@@ -123,6 +123,13 @@ In Chapter 1 on Lord Zark's side (and the same battle in free mode on the Infern
 
 That bridge is gone for the rest of the battle, so the river can only be crossed at the others. Skipping the cutscene still destroys the bridge. The stage turns this on with `bridgeCut` in `index.html`.
 
+Enemy troopers are a real threat, as in the older Dynasty Warriors games:
+
+- When you're close, they come for you and surround you, each from its own side.
+- They attack fast and hit you two and a half times as hard as they hit other soldiers, scaled by the difficulty.
+- Every hit stops your combo and staggers you for a moment. Five hits in a row knock you down, and you're briefly safe while you get up.
+- Stand still in a crowd and it will kill you. Keep moving, guard, or clear them with the Vector attack, which works even while you're staggered.
+
 Encounters work like Dynasty Warriors 2: the first time you come within reach of a playable enemy officer, the screen fades to black and cuts to them. The battle freezes, and in a letterboxed shot the officer turns to face you and strikes a pose. Their leader's name and their own name come up, and they say a line. Then it fades back to the battle. Each officer gets one cutscene per battle. Enter, J, Space or Esc (A, X or Start on a gamepad) skips it, and Options › Subtitles Off hides the line. Each officer has three lines, and one is picked at random each time. They're the same in every chapter and in free mode. The lines are `LINES` in `battle.js`.
 
 The target display works like Dynasty Warriors: the army's leader on top in the army's colour, then the unit you hit. Hitting Archamus shows "Archamus / Archamus", hitting his officer shows "Archamus / Apolinothanatus", and hitting one of his soldiers shows "Archamus / Trooper". Your own plate does the same, for example "Lord Zark / Obsidnia".
@@ -143,6 +150,7 @@ The stars show next to the leader's name on the target display and on your own p
 | Attack (4-hit combo) | J or Enter, or click | Square / X |
 | Charge attack | K | Triangle / Y |
 | Vector attack (when the gauge is full) | L or Space | Circle / B |
+| Guard (hold; blocks hits from the front) | Shift or U | LB / RB |
 | Minimap / wide map | M or Tab | Select |
 | Pause | Esc | Start |
 

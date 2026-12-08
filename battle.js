@@ -86,7 +86,7 @@ R.innerHTML=`<div class="btime chrome" id="bT">60:00</div>
 <div class="tlead" id="bTL"></div><div class="tname cteal" id="bTN"></div><div class="thp" id="bTH"><i></i></div>
 <canvas id="radar" width="128" height="128"></canvas><canvas id="wmap" width="416" height="312"></canvas><div class="comp" id="bComp">N</div><div class="mapk" id="bMapK"></div>
 <div class="msgs" id="bMsgs"></div>
-<div class="bhelp" id="bHelp">WASD / arrows move · J attack (combo) · K charge · L or Space Vector attack · M map · Esc pause</div>
+<div class="bhelp" id="bHelp">WASD / arrows move · J attack (combo) · K charge · L or Space Vector attack · Shift guard · M map · Esc pause</div>
 <div class="plate"><div class="port" id="bPort"></div><div class="plead" id="bPLd"></div><div class="pname cteal" id="bPN"></div><div class="life" id="bLife"><i></i></div><div class="vec" id="bVec"><i></i></div></div>
 <div class="ko"><b class="n" id="bKO">0</b><span>K.O.<em>COUNT</em></span></div>
 <div class="flash" id="bFlash"></div>
@@ -396,7 +396,7 @@ function start(){
   };
   const rosterId=n=>{const r=C.ROSTER.find(x=>x.n===n);return r&&r.id};
   const stat=k=>(me.st.find(s=>s[0]===k)||[0,70])[1];
-  const squad=(lead,n)=>{for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,r=2.5+rnd()*6;add({faction:lead.faction,force:lead.force,kind:'grunt',name:'Trooper',x:lead.pos.x+Math.cos(a)*r,z:lead.pos.z+Math.sin(a)*r,hp:26,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:lead})}};
+  const squad=(lead,n)=>{for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,r=2.5+rnd()*6;add({faction:lead.faction,force:lead.force,kind:'grunt',name:'Trooper',x:lead.pos.x+Math.cos(a)*r,z:lead.pos.z+Math.sin(a)*r,hp:30,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:lead})}};
   M.allies.forEach(mu=>{
     const x=mu.pos.x*SC,z=mu.pos.z*SC,force=forceOf('ally',mu.force),lead=mu.rank==='Leader',top=lead&&!mu.force;let u;
     if(mu.you){u=B.P=add({faction:'ally',force,kind:'player',name:me.n,x,z,hp:150+stat('Life')*2.2,dmg:10+stat('Attack')/9,speed:9+stat('Speed')/40,reach:3.3,rad:.6,model:me.id,cmd:top});if(!top)squad(u,lead?6:4)}
@@ -443,11 +443,17 @@ const alive=u=>u&&!u.dead;
 function damage(u,dmg,src,kbF){
   if(!alive(u)||B.over)return;
   if(u===B.P&&(B.vecT>0||u.iframe>0))return;
+  if(u===B.P&&u.guard&&Math.abs(angD(Math.atan2(src.pos.x-u.pos.x,src.pos.z-u.pos.z),u.yaw))<1.75){
+    /* blocked: a spark on the guard and a little push back, no damage */
+    const dx=u.pos.x-src.pos.x,dz=u.pos.z-src.pos.z,l=Math.hypot(dx,dz)||1;u.kb.x+=dx/l*1.2;u.kb.y+=dz/l*1.2;u.iframe=.12;spark(u.pos,false);C.blip(1300,700,.06,'square',.05);return}
   u.hp-=dmg*(src.faction==='enemy'?B.dm:1)*(u.faction==='enemy'&&src!==B.P&&u.kind==='officer'?.35:1);
   const dx=u.pos.x-src.pos.x,dz=u.pos.z-src.pos.z,l=Math.hypot(dx,dz)||1,f=kbF??(src===B.P?6:2.5);
   u.kb.x+=dx/l*f*(u.kind==='grunt'?1:.35);u.kb.y+=dz/l*f*(u.kind==='grunt'?1:.35);
   u.hitT=.12;spark(u.pos,src===B.P);
-  if(u===B.P){u.iframe=.3;B.vec=Math.min(100,B.vec+4);C.blip(160,90,.1,'sawtooth',.08)}
+  if(u===B.P){B.vec=Math.min(100,B.vec+4);C.blip(160,90,.1,'sawtooth',.08);
+    /* every hit breaks your combo and staggers you; five in a row knock you down */
+    u.atkT=0;u.combo=0;u.stun=.32;u.iframe=.2;u.hits=(u.hitsT>0?u.hits:0)+1;u.hitsT=1.4;
+    if(u.hits>=5){u.hits=0;u.stun=0;u.down=.9;u.iframe=1.25;u.kb.x+=dx/l*4;u.kb.y+=dz/l*4;C.blip(120,50,.25,'sawtooth',.1)}}
   if(src===B.P){B.vec=Math.min(100,B.vec+1.6);C.blip(900+Math.random()*200,300,.05,'square',.05)}
   if(u.hp<=0)kill(u,src);
 }
@@ -491,13 +497,16 @@ function press(k){
   const P=B.P;
   if(k==='Escape'){togglePause();return}
   if(k==='m'||k==='Tab'){B.map=B.map==='wide'?'mini':'wide';C.S.map=B.map==='wide'?'Wide map':'Minimap';C.save();applyMap();C.sfx.move();return}
+  const busy=P.stun>0||P.down>0;
+  if((k==='j'||k==='Enter'||k==='k')&&(busy||P.guard))return;
+  if((k==='l'||k===' ')&&P.down>0)return;
   if(k==='j'||k==='Enter'){
     if(B.vecT>0)return;
     if(P.atkT<=0||(P.akind==='n'&&P.atkT<.15&&P.combo<4)){P.combo=P.atkT>0||P.comboT>0?P.combo+1:1;if(P.combo>4)P.combo=1;P.akind='n';P.atkD=P.atkT=P.combo===4?.42:.32;faceNearest(4.8);P.hitDone=false;P.comboT=.45;C.blip(300,520,.05,'triangle',.05)}
   }else if(k==='k'){
     if(P.atkT<=0&&B.vecT<=0){P.akind='c';P.atkD=P.atkT=.55;P.hitDone=false;C.blip(200,600,.12,'sawtooth',.06)}
   }else if(k==='l'||k===' '){
-    if(B.vec>=100&&B.vecT<=0){B.vecT=2.6;B.vec=0;B.vecTick=0;P.atkT=0;C.sfx.ok();C.blip(110,880,.6,'sawtooth',.09);const f=$('#bFlash');f.style.transition='none';f.style.opacity=.85;requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0})}
+    if(B.vec>=100&&B.vecT<=0){B.vecT=2.6;P.stun=0;B.vec=0;B.vecTick=0;P.atkT=0;C.sfx.ok();C.blip(110,880,.6,'sawtooth',.09);const f=$('#bFlash');f.style.transition='none';f.style.opacity=.85;requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0})}
   }
 }
 function togglePause(){B.paused=!B.paused;B.pSel=0;$('#bPause').className='pause'+(B.paused?' on':'');renderPause();C.sfx.move();
@@ -547,13 +556,21 @@ function route(u,x,z){
 function moveTo(u,x,z,spd,dt,stop=0){const w=route(u,x,z);if(w){x=w[0];z=w[1];stop=0}const dx=x-u.pos.x,dz=z-u.pos.z,d=Math.hypot(dx,dz);if(d<=stop)return d;u.mv=[dx/d,dz/d];const s=Math.min(spd*dt,d-stop);u.pos.x+=dx/d*s;u.pos.z+=dz/d*s;u.yaw+=angD(Math.atan2(dx,dz),u.yaw)*Math.min(1,dt*8);u.moving=spd;return d}
 function ai(u,dt){
   u.think-=dt;u.cd-=dt;
-  if(u.think<=0){u.think=.35+Math.random()*.3;u.target=nearestHostile(u,u.kind==='grunt'?15:24)}
+  const P=B.P,peon=u.kind==='grunt'&&u.faction==='enemy';
+  if(u.think<=0){u.think=.35+Math.random()*.3;
+    /* enemy troops go for you when you're close, as in the old Dynasty Warriors */
+    u.target=peon&&alive(P)&&P.pos.distanceTo(u.pos)<16&&Math.random()<.85?P:nearestHostile(u,u.kind==='grunt'?15:24)}
   const T=alive(u.target)?u.target:null;
   if(T){
-    const d=Math.hypot(T.pos.x-u.pos.x,T.pos.z-u.pos.z);
-    if(u.atkT<=0)moveTo(u,T.pos.x,T.pos.z,u.speed*(u.kind==='grunt'&&T===B.P?.85:1),dt,u.reach*.85);
+    const d=Math.hypot(T.pos.x-u.pos.x,T.pos.z-u.pos.z),onP=peon&&T===P;
+    if(onP){/* surround you: each trooper takes its own side */
+      if(u.slot===undefined)u.slot=Math.random()*Math.PI*2;
+      if(u.atkT<=0&&d>u.reach*.7)moveTo(u,P.pos.x+Math.sin(u.slot)*u.reach*.7,P.pos.z+Math.cos(u.slot)*u.reach*.7,u.speed*(d>6?.95:.8),dt,.25);
+      u.yaw+=angD(Math.atan2(T.pos.x-u.pos.x,T.pos.z-u.pos.z),u.yaw)*Math.min(1,dt*8)}
+    else if(u.atkT<=0)moveTo(u,T.pos.x,T.pos.z,u.speed,dt,u.reach*.85);
     else u.yaw+=angD(Math.atan2(T.pos.x-u.pos.x,T.pos.z-u.pos.z),u.yaw)*Math.min(1,dt*6);
-    if(d<=u.reach&&u.cd<=0&&u.atkT<=0){u.atkD=u.atkT=.42;u.hitDone=false;u.cd=(u.kind==='grunt'?1.7:1.05)+Math.random()*(u.kind==='grunt'?1.4:.6)}
+    const wait=onP&&P.down>0;
+    if(d<=u.reach+(onP?.25:0)&&u.cd<=0&&u.atkT<=0&&!wait){u.atkD=u.atkT=onP?.38:.42;u.hitDone=false;u.cd=onP?.7+Math.random()*.9:(u.kind==='grunt'?1.7:1.05)+Math.random()*(u.kind==='grunt'?1.4:.6)}
   }else if(u.kind==='grunt'){
     const l=alive(u.leader)?u.leader:null;
     if(l)moveTo(u,l.pos.x+u.off.x,l.pos.z+u.off.y,u.speed*.8,dt,1.2);
@@ -561,7 +578,7 @@ function ai(u,dt){
     let goal=null,bd=1e9;for(const v of B.units)if(v.faction==='enemy'&&v.kind==='officer'&&alive(v)){const d=v.pos.distanceTo(u.pos);if(d<bd){bd=d;goal=v}}
     if(goal)moveTo(u,goal.pos.x,goal.pos.z,u.speed*.75,dt,8);
   }else moveTo(u,u.home.x,u.home.y,u.speed*.5,dt,2);
-  if(u.atkT>0){u.atkT-=dt;if(!u.hitDone&&u.atkT<u.atkD*.5){u.hitDone=true;if(T&&Math.hypot(T.pos.x-u.pos.x,T.pos.z-u.pos.z)<u.reach+.7)damage(T,u.dmg,u)}}
+  if(u.atkT>0){u.atkT-=dt;if(!u.hitDone&&u.atkT<u.atkD*.5){u.hitDone=true;if(T&&Math.hypot(T.pos.x-u.pos.x,T.pos.z-u.pos.z)<u.reach+.7&&!(T===P&&P.down>0))damage(T,u.dmg*(peon&&T===P?2.5:1),u)}/* troopers hit you much harder than they hit each other */}
 }
 let padPrev={};
 function player(dt){
@@ -571,6 +588,10 @@ function player(dt){
   if(p){const ax=p.axes||[],b=p.buttons||[];if(Math.abs(ax[0])>.2)ix+=ax[0];if(Math.abs(ax[1])>.2)iz-=ax[1];if(b[14]?.pressed)ix-=1;if(b[15]?.pressed)ix+=1;if(b[12]?.pressed)iz+=1;if(b[13]?.pressed)iz-=1;
     const now={j:b[2]?.pressed||b[0]?.pressed,k:b[3]?.pressed,l:b[1]?.pressed,m:b[8]?.pressed,Escape:b[9]?.pressed};
     for(const k in now)if(now[k]&&!padPrev[k])press(B.over&&k==='j'?'Enter':k);padPrev=now;}
+  P.stun=(P.stun||0)-dt;P.down=(P.down||0)-dt;P.hitsT=(P.hitsT||0)-dt;
+  const held=keys.shift||keys.u||!!(p&&(p.buttons[4]?.pressed||p.buttons[5]?.pressed));
+  P.guard=held&&P.stun<=0&&P.down<=0&&P.atkT<=0&&B.vecT<=0;
+  if(P.stun>0||P.down>0){ix=0;iz=0}
   const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
   P.iframe=(P.iframe||0)-dt;P.comboT=(P.comboT||0)-dt;if(P.comboT<=0&&P.atkT<=0)P.combo=0;
   const fx=Math.sin(B.cy),fz=Math.cos(B.cy),rx=-Math.cos(B.cy),rz=Math.sin(B.cy);
@@ -581,9 +602,9 @@ function player(dt){
     ring.visible=true;ring.position.set(P.pos.x,P.pos.y+.6,P.pos.z);const s=5.6*(1-((B.vecT*6)%1)*.3);ring.scale.setScalar(s);ring.material.opacity=.5+.4*Math.sin(B.vecT*30);
     if(B.vecT<=0){ring.visible=false;hitArc(7,Math.PI,P.dmg*2.4,14);spark(P.pos,true)}
   }else if(il>.1){
-    const mx=fx*iz+rx*ix,mz=fz*iz+rz*ix,sp=P.speed*(P.atkT>0?.18:1);
+    const mx=fx*iz+rx*ix,mz=fz*iz+rz*ix,sp=P.speed*(P.atkT>0?.18:P.guard?.3:1);
     P.pos.x+=mx*sp*dt;P.pos.z+=mz*sp*dt;P.moving=sp;
-    if(P.atkT<=0||P.atkT>P.atkD*.7)P.yaw+=angD(Math.atan2(mx,mz),P.yaw)*Math.min(1,dt*14);
+    if(!P.guard&&(P.atkT<=0||P.atkT>P.atkD*.7))P.yaw+=angD(Math.atan2(mx,mz),P.yaw)*Math.min(1,dt*14);
     if(iz>-.3)B.cy+=angD(P.yaw,B.cy)*Math.min(1,dt*1.6);
   }
   if(P.atkT>0){
@@ -602,12 +623,14 @@ function anim(u,dt){
   const set=(k,x)=>{const r=R[k];if(r)r.o.rotation.x=r.r.x+x};
   set('leftLeg',sw);set('rightLeg',-sw);set('leftArm',-sw*.6);
   const vec=u===B.P&&B.vecT>0;
-  if(vec){set('leftArm',-2.7);set('rightArm',-2.7)}
+  if(u.down>0){/* knocked flat, then back up */const k=u.down>.35?1:u.down/.35;root.position.set(u.pos.x,u.pos.y+.15*k,u.pos.z);root.rotation.y=u.yaw;root.rotation.x=-1.35*Math.min(1,(.9-u.down)*8)*k;set('leftArm',-.4*k);set('rightArm',-.4*k);return}
+  if(u.guard){set('leftArm',-1.5);set('rightArm',-1.3)}
+  else if(vec){set('leftArm',-2.7);set('rightArm',-2.7)}
   else if(u.atkT>0){const p=1-u.atkT/u.atkD;set('rightArm',u.akind==='c'?-1.6:lerp(-2.7,-.3,clamp(p*1.6)));if(u.akind==='c')set('leftArm',-1.6)}
-  else set('rightArm',sw*.6);
+  else if(!u.guard)set('rightArm',sw*.6);
   if(R.tail)R.tail.o.rotation.y=R.tail.r.y+Math.sin(u.ph*.5)*.25;
   if(R.leftWing){R.leftWing.o.rotation.y=R.leftWing.r.y+Math.sin(u.ph*.4)*.2;R.rightWing.o.rotation.y=R.rightWing.r.y-Math.sin(u.ph*.4)*.2}
-  root.position.set(u.pos.x,u.pos.y+(u.hitT>0?.08:0),u.pos.z);root.rotation.y=u.yaw;root.rotation.x=u.hitT>0?-.18:0;
+  root.position.set(u.pos.x,u.pos.y+(u.hitT>0?.08:0),u.pos.z);root.rotation.y=u.yaw;root.rotation.x=u.hitT>0||u.stun>0?-.18:0;
 }
 /* ---------------- encounter cutscenes (DW2: fade to black, the officer you're about to fight, back to battle) ---------------- */
 const LINES={ /* three per officer, one picked at random; the same in every chapter and in free mode */
@@ -781,7 +804,7 @@ function frame(dt,t){
   B.spawnT-=dt;
   if(B.spawnT<=0&&!B.over&&alive(B.enemyCmd)){B.spawnT=28;const n=B.units.filter(u=>u.faction==='enemy'&&u.kind==='grunt'&&alive(u)).length;
     if(n<46){const ec=B.enemyCmd;for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;const vis=makeGrunt(ec.force.col,false);vis.root.rotation.order='YXZ';world.add(vis.root);
-      B.units.push({faction:'enemy',force:ec.force,kind:'grunt',name:'Trooper',army:ec.force.name,col:ec.force.col,pos:new THREE.Vector3(ec.pos.x+Math.cos(a)*6,0,ec.pos.z+Math.sin(a)*6),yaw:0,kb:new THREE.Vector2(),cd:1,atkT:0,atkD:.42,ph:0,think:0,dead:false,deadT:0,moving:0,home:new THREE.Vector2(ec.pos.x,ec.pos.z),off:new THREE.Vector2((Math.random()-.5)*9,(Math.random()-.5)*9),hp:26,max:26,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:ec,root:vis.root,rig:vis.rig})}
+      B.units.push({faction:'enemy',force:ec.force,kind:'grunt',name:'Trooper',army:ec.force.name,col:ec.force.col,pos:new THREE.Vector3(ec.pos.x+Math.cos(a)*6,0,ec.pos.z+Math.sin(a)*6),yaw:0,kb:new THREE.Vector2(),cd:1,atkT:0,atkD:.42,ph:0,think:0,dead:false,deadT:0,moving:0,home:new THREE.Vector2(ec.pos.x,ec.pos.z),off:new THREE.Vector2((Math.random()-.5)*9,(Math.random()-.5)*9),hp:30,max:30,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:ec,root:vis.root,rig:vis.rig})}
       say(`<span class="e">Order of Archamus</span> reinforcements have arrived!!`.replace('Order of Archamus',esc(B.st.enemy.join(' '))))}}
   /* physics: knockback, separation, bounds, blockers */
   const us=B.units;
