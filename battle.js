@@ -447,6 +447,7 @@ function damage(u,dmg,src,kbF){
     /* blocked: a spark on the guard and a little push back, no damage */
     const dx=u.pos.x-src.pos.x,dz=u.pos.z-src.pos.z,l=Math.hypot(dx,dz)||1;u.kb.x+=dx/l*1.2;u.kb.y+=dz/l*1.2;u.iframe=.12;spark(u.pos,false);C.blip(1300,700,.06,'square',.05);return}
   u.hp-=dmg*(src.faction==='enemy'?B.dm:1)*(u.faction==='enemy'&&src!==B.P&&u.kind==='officer'?.35:1);
+  if(u===B.enemyCmd&&src!==B.P&&u.hp<1)u.hp=1; /* only you can defeat the enemy commander */
   const dx=u.pos.x-src.pos.x,dz=u.pos.z-src.pos.z,l=Math.hypot(dx,dz)||1,f=kbF??(src===B.P?6:2.5);
   u.kb.x+=dx/l*f*(u.kind==='grunt'?1:.35);u.kb.y+=dz/l*f*(u.kind==='grunt'?1:.35);
   u.hitT=.12;spark(u.pos,src===B.P);
@@ -682,8 +683,8 @@ function startCut(u,kind='meet',src=null){
   C.blip(220,90,.45,'sawtooth',.07);
   return B.cut;
 }
-/* a cutscene for this officer: you did it, or it happened near you */
-const cutFor=(u,src)=>u.faction==='enemy'&&u.kind==='officer'&&u.model&&!B.over&&alive(B.P)&&(src===B.P||u.pos.distanceTo(B.P.pos)<40);
+/* a cutscene for this officer (leaders included) only when you beat them yourself; an ally beating them plays none */
+const cutFor=(u,src)=>u.faction==='enemy'&&u.kind==='officer'&&u.model&&!B.over&&alive(B.P)&&src===B.P;
 function nextCut(){const q=B.cutQ;while(q&&q.length&&!B.cut){const [u,kind,src,after]=q.shift();if(B.over&&kind==='retreat')continue;const c=startCut(u,kind,src);if(c&&after)c.after=after}}
 /* an officer leaves the field: it counts as a defeat for morale */
 function retreatOfficer(u,src){

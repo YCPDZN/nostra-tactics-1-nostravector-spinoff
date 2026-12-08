@@ -123,7 +123,7 @@ In Chapter 1 on Lord Zark's side (and the same battle in free mode on the Infern
 
 That bridge is gone for the rest of the battle, so the river can only be crossed at the others. Skipping the cutscene still destroys the bridge. The stage turns this on with `bridgeCut` in `index.html`.
 
-Beaten officers get a cutscene, as in Dynasty Warriors 2. This covers enemy officers with their own model, when you're the one who beats them or it happens within about 40 metres of you. What happens depends on the mode:
+Beaten officers get a cutscene, as in Dynasty Warriors 2. This covers enemy officers and leaders with their own model, but only when you beat them yourself. When an ally officer beats one, no cutscene plays: they still retreat (Campaign) or fall (Free mode). Only you can defeat the enemy commander: allies can wear him down, but never below 1 HP. What happens depends on the mode:
 
 - **Campaign:** they retreat instead of dying, so they can come back in later chapters. The screen cuts to them reeling as they say a retreat line, then they turn and run off the field. "X has retreated!!" counts as a defeat for morale and your officer count. When the enemy commander retreats, you win.
 - **Free mode:** they're defeated. It cuts to them staggering, dropping to one knee for their last words, then collapsing. The enemy commander's defeat plays before VICTORY.
