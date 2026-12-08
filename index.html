@@ -343,11 +343,58 @@ function prep(gltf){
   for(const key in FIND){for(const n of FIND[key]){const o=root.getObjectByName(n);if(o){r[key]={o,p:o.position.clone(),r:o.rotation.clone()};break}}}
   return {root,rig:r};
 }
+/* energy swords for the officers who fight unarmed. Each blade comes out of the hand, along the forearm and tilted forward,
+   so it follows every swing. Primercer, being unpredictable, wields two that flicker and change length */
+const BLADES={
+  obsidnia:[{col:'#b46cff'}],
+  tyromairon:[{col:'#ff1a3a',core:'#120208'}],           /* Darkness: a black core with a crimson edge */
+  tyronihlus:[{col:'#2affe0',steady:true}],               /* Order: a steady blade */
+  tyrotaronus:[{col:'#d8f4ff'}],
+  apolinothanatus:[{col:'#ffe27a',core:'#fffbe8',glow:.8}],
+  taredesiba:[{col:'#38eaff'}],
+  primercer:[{col:'#46ff5a',wild:true},{col:'#ff3ad2',wild:true,left:true}]};
+function addBlades(id,root){
+  const L=BLADES[id];if(!L)return;
+  root.updateMatrixWorld(true);
+  const V=THREE.Vector3,wp=n=>{const o=root.getObjectByName(n);return o&&new THREE.Box3().setFromObject(o).getCenter(new V())};
+  for(const b of L){
+    const S=b.left?'L':'R',side=b.left?'Left':'Right';
+    let arm,hand,elbow;
+    const bone=root.getObjectByName('Hand_'+S);
+    if(bone){arm=bone;elbow=root.getObjectByName('LowerArm_'+S).getWorldPosition(new V());const w=bone.getWorldPosition(new V());hand=w.clone().add(w.clone().sub(elbow).setLength(.22))}
+    else{arm=root.getObjectByName(b.left?'leftArm':'rightArm');hand=wp(side+'_hand');elbow=wp(side+'_bracer_emitter_casing')}
+    if(!arm||!hand||!elbow)continue;
+    /* along the forearm, tilted 40 degrees towards the front (+z) */
+    const fa=hand.clone().sub(elbow).normalize(),fw=new V(0,0,1).sub(fa.clone().multiplyScalar(fa.z)).normalize();
+    const dir=fa.clone().multiplyScalar(Math.cos(.7)).add(fw.multiplyScalar(Math.sin(.7))).normalize();
+    const len=2.1,g=new THREE.Group(),col=new THREE.Color(b.col);
+    const hilt=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.32,10),new THREE.MeshPhongMaterial({color:0x2a2a32,specular:0x888899,shininess:60}));hilt.position.y=-.06;
+    const cg=new THREE.CylinderGeometry(.012,.045,len,8);cg.translate(0,len/2+.1,0);
+    const core=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:b.core?new THREE.Color(b.core):col.clone().lerp(new THREE.Color('#fff'),.7),fog:false}));
+    const gg=new THREE.CylinderGeometry(.035,.12,len*1.05,10);gg.translate(0,len*1.05/2+.08,0);
+    const gm=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.6*(b.glow?b.glow/.6:1),blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+    const glow=new THREE.Mesh(gg,gm);
+    const seed=Math.random()*9;
+    /* an energy hum: a soft pulse, steady for Tyronihlus, erratic for Primercer */
+    glow.onBeforeRender=()=>{const t=performance.now()/1000+seed;
+      if(b.wild){const j=Math.sin(t*23)*Math.sin(t*7.3+1)*.5+(Math.random()-.5)*.35;gm.opacity=.45+.3*Math.abs(j);const k=1+.18*Math.sin(t*5.1)*Math.sin(t*2.3);g.children[1].scale.y=k;glow.scale.set(1+j*.4,k,1+j*.4)}
+      else if(!b.steady)gm.opacity=(b.glow||.6)*(.85+.15*Math.sin(t*9))};
+    [hilt,core,glow].forEach(m=>{m.frustumCulled=false;m.userData.blade=true});
+    g.add(hilt,core,glow);g.name='energySword'+S;
+    /* into the arm's own space, so it moves with the arm */
+    arm.updateMatrixWorld(true);const aw=arm.matrixWorld,inv=aw.clone().invert();
+    g.position.copy(hand.clone().applyMatrix4(inv));
+    const ws=new V();aw.decompose(new V(),new THREE.Quaternion(),ws);g.scale.set(1/ws.x,1/ws.y,1/ws.z);
+    const aq=arm.getWorldQuaternion(new THREE.Quaternion());
+    g.quaternion.setFromUnitVectors(new V(0,1,0),dir.clone().applyQuaternion(aq.clone().invert()));
+    arm.add(g);
+  }
+}
 const b64buf=b64=>{const bin=atob(b64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);return buf.buffer};
 function getModel(o,cb){
   if(MODELS[o.id])return cb(MODELS[o.id]);
   const go=()=>{const b=o.id==='obsidnia'?window.OBSIDNIA_GLB:window.OBSIDNIA_MODELS[o.id];if(!b)return cb(null);
-    try{new GLTFLoader().parse(b64buf(b),'',g=>{MODELS[o.id]=prep(g);cb(MODELS[o.id])},e=>{console.error(e);cb(null)})}catch(e){console.error(e);cb(null)}};
+    try{new GLTFLoader().parse(b64buf(b),'',g=>{MODELS[o.id]=prep(g);try{addBlades(o.id,MODELS[o.id].root)}catch(e){console.error(e)}cb(MODELS[o.id])},e=>{console.error(e);cb(null)})}catch(e){console.error(e);cb(null)}};
   if(o.id==='obsidnia'||window.OBSIDNIA_MODELS[o.id])go();
   else{const sc=document.createElement('script');sc.src=o.file;sc.onload=go;sc.onerror=()=>cb(null);document.head.append(sc)}
 }
@@ -547,15 +594,15 @@ function freeStage(){
     priv:'Obsidnia leads the Legion\'s vanguard across the river. Hold the bridges and Lord Zark\'s advance will stall before it reaches the Sanctum.'};
 }
 const ROSTER=[
-  {id:'obsidnia',n:'Obsidnia',st:[['Life',72],['Vector',88,1],['Attack',80],['Defense',92],['Speed',60]],w:'Weapon: Bracer emitters'},
-  {id:'tyromairon',n:'Tyromairon',file:'models/tyromairon.js',st:[['Life',78],['Vector',74,1],['Attack',86],['Defense',80],['Speed',66]],w:'Weapon: Twin bracer emitters'},
+  {id:'obsidnia',n:'Obsidnia',st:[['Life',72],['Vector',88,1],['Attack',80],['Defense',92],['Speed',60]],w:'Weapon: Energy sword (bracer emitter)'},
+  {id:'tyromairon',n:'Tyromairon',file:'models/tyromairon.js',st:[['Life',78],['Vector',74,1],['Attack',86],['Defense',80],['Speed',66]],w:'Weapon: Dark energy sword (bracer emitter)'},
   {id:'archamus',n:'Archamus',file:'models/archamus.js',st:[['Life',84],['Vector',90,1],['Attack',76],['Defense',88],['Speed',52]],w:'Weapon: Solar gauntlets'},
   {id:'lordzark',n:'Lord Zark',file:'models/lordzark.js',st:[['Life',96],['Vector',82,1],['Attack',94],['Defense',70],['Speed',58]],w:'Weapon: Forearm blades'},
-  {id:'taredesiba',n:'Taredesiba I',file:'models/taredesiba.js',st:[['Life',70],['Vector',78,1],['Attack',72],['Defense',76],['Speed',90]],w:'Weapon: Inlaid gauntlets'},
-  {id:'tyronihlus',n:'Tyronihlus',file:'models/tyronihlus.js',st:[['Life',76],['Vector',70,1],['Attack',84],['Defense',78],['Speed',72]],w:'Weapon: Bracer emitters'},
-  {id:'tyrotaronus',n:'Tyrotaronus',file:'models/tyrotaronus.js',st:[['Life',82],['Vector',86,1],['Attack',74],['Defense',84],['Speed',62]],w:'Weapon: Bracer emitters'},
-  {id:'primercer',n:'Primercer',file:'models/primercer.js',st:[['Life',80],['Vector',84,1],['Attack',88],['Defense',72],['Speed',76]],w:'Weapon: Chaos spikes and bracer emitters'},
-  {id:'apolinothanatus',n:'Apolinothanatus',file:'models/apolinothanatus.js',st:[['Life',80],['Vector',92,1],['Attack',82],['Defense',74],['Speed',70]],w:'Weapon: Radiant bracer emitters'}
+  {id:'taredesiba',n:'Taredesiba I',file:'models/taredesiba.js',st:[['Life',70],['Vector',78,1],['Attack',72],['Defense',76],['Speed',90]],w:'Weapon: Energy sword and inlaid gauntlets'},
+  {id:'tyronihlus',n:'Tyronihlus',file:'models/tyronihlus.js',st:[['Life',76],['Vector',70,1],['Attack',84],['Defense',78],['Speed',72]],w:'Weapon: Energy sword (bracer emitter)'},
+  {id:'tyrotaronus',n:'Tyrotaronus',file:'models/tyrotaronus.js',st:[['Life',82],['Vector',86,1],['Attack',74],['Defense',84],['Speed',62]],w:'Weapon: Energy sword (bracer emitter)'},
+  {id:'primercer',n:'Primercer',file:'models/primercer.js',st:[['Life',80],['Vector',84,1],['Attack',88],['Defense',72],['Speed',76]],w:'Weapon: Twin energy swords and chaos spikes'},
+  {id:'apolinothanatus',n:'Apolinothanatus',file:'models/apolinothanatus.js',st:[['Life',80],['Vector',92,1],['Attack',82],['Defense',74],['Speed',70]],w:'Weapon: Radiant energy sword'}
 ];
 /* each army's colour, keyed by its leader: briefing boxes, troop uniforms, battle names */
 const FORCE={'Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80'};

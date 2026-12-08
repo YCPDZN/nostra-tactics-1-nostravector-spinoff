@@ -28,6 +28,26 @@ Keep `index.html`, `battle.js`, `three-bundle.js`, `fonts.css`, `model.js` and t
 
 Obsidnia, Tyromairon, Archamus, Lord Zark, Taredesiba I, Tyronihlus, Tyrotaronus, Apolinothanatus and Primercer. Each one's stats and weapon are in the `ROSTER` array in `index.html` (placeholder numbers). To add an officer, pack the `.glb` into `models/<id>.js` in the same format and add a `ROSTER` entry with `file:'models/<id>.js'`.
 
+### Movesets
+
+Every officer fights in a way that fits who they are. Each one has their own four-hit combo, charge attack and Vector attack pose (`MOVES` in `battle.js`). Enemy and allied officers use the same moves. Quicker moves hit lighter and slower ones harder, so no one is simply stronger.
+
+| Officer | Style | Combo (the fourth hit is the finisher) | Charge |
+|---|---|---|---|
+| Obsidnia | Destruction: brute force | Right and left hammer-fists, a double overhead smash, then a leap and ground-pound that hits all round | Shoulder charge |
+| Lord Zark | The Prime Evil: savage | Forearm-blade sweeps from each side, a cross-slash with wings flared, then a spinning wing-slash that hits twice | Winged pounce |
+| Primercer | Chaos: no pattern | Every blow is picked at random from spinning backfists, flailing double swings, a headbutt lunge, a jump kick and a wild hook, each at a random speed | Whirlwind that hits three times |
+| Tyromairon | Darkness: patient and sly | Low darting thrusts from each side, a feint to the side, then a long-reaching twin blast | Shadow dash |
+| Tyronihlus | Order: drilled and exact | Upright straight jabs in strict rhythm, then a stamp and two-arm drive | Marching triple thrust |
+| Tyrotaronus | Neutrality: balance | Mirrored sweeps, a double push, then an even full turn | Both arms raised and brought down, hitting all round |
+| Archamus | The Prime Good: righteous | Overhead hammer blow, wide hammer swing, uppercut, then a leaping judgment smash | Hammer thrust |
+| Apolinothanatus | Light: graceful | Flowing sweeps that lift him off his feet, a pirouette, then a rising full pirouette | Gliding dash |
+| Taredesiba I | The Emperor: the quickest fighter | Jab, cross, front kick (with his knee joints), then a spinning roundhouse | Flying knee |
+
+**Energy swords.** The officers who fight unarmed carry energy swords from their bracer emitters: Obsidnia (violet), Tyromairon (a black core with a crimson edge), Tyronihlus (a steady teal), Tyrotaronus (silver), Apolinothanatus (radiant gold), Taredesiba I (cyan), and Primercer, who is unpredictable, wields two at once (green and magenta) that flicker and change length. Lord Zark keeps his forearm blades and Archamus his hammer. The blades are added to the models when they load (`BLADES` and `addBlades` in `index.html`), so they appear in the menu, in battle and on the GAME OVER screen, and follow every swing.
+
+A press during a swing is held until the next blow can start, so mashing the attack button always chains the combo.
+
 ## Updating the model
 
 After changing Obsidnia's `.glb`, rebuild `model.js` (the files in `models/` use the same encoding, wrapped as `(window.OBSIDNIA_MODELS=window.OBSIDNIA_MODELS||{})["<id>"]="…"`):
