@@ -2,7 +2,7 @@
 
 Front end for Obsidnia, styled as a 2001 PS2 game after the Dynasty Warriors 2 menus. It runs in a fixed 4:3, 640×480 frame upscaled like a CRT.
 
-Screens: title, rotating-cube main menu (Campaign, Free mode, Codex, Options), stage and side select, officer select, and a battle briefing on a 3D terrain map with blue and red unit markers and movement arrows. The briefing has Background, Conditions, Allies, Enemies, Private and Fight options, like DW2.
+Screens: title, rotating-cube main menu (Campaign, Free mode, Codex, Options), stage and side select, officer select, and a battle briefing on a 3D terrain map with blue and red markers for leaders and officers only, and movement arrows for the officers. The briefing has Background, Conditions, Allies, Enemies, Private and Fight options, like DW2.
 
 ## Run it
 
@@ -112,7 +112,7 @@ Choosing Fight on the briefing loads a DW2-style battle laid out from the briefi
 - **Between the HQs**: sandstone mesas, temple ruins with standing and fallen columns, violet crystal clusters on high ground, boulders and craters.
 - **Around the field**: a ring of mountains on the horizon.
 
-The Sanctum is always around Archamus's HQ, whichever side you play. Units walk around rocks and mesas, and the wide map shows all of the above. Static scenery is merged into one mesh, and units past the fog aren't drawn. Every officer on the map is there with their own model and squad of troopers, and the loose troop blocks on the briefing map are squads that hold their ground. Allied and enemy officers fight each other, and the enemy gets reinforcements while its commander stands.
+The Sanctum is always around Archamus's HQ, whichever side you play. Units walk around rocks and mesas, and the wide map shows all of the above. Static scenery is merged into one mesh, and units past the fog aren't drawn. Every officer on the map is there with their own model and squad of troopers, and loose squads of troopers hold their ground around the field. Allied and enemy officers fight each other, and the enemy gets reinforcements while its commander stands.
 
 HUD: Morale bar, target and map at top right. Portrait, name, life and Vector gauge at bottom left. K.O. count at bottom right. Battle messages in the middle. "X has begun battle with Y!!" is announced once, between the two leaders, when the battle starts; officers fighting each other are not announced.
 
