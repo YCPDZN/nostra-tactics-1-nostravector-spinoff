@@ -179,7 +179,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <!-- codex -->
 <style>
 #xList{left:22px;top:84px;width:360px;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column}
-#xList .li{font-size:18px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;height:30px;line-height:30px}
+#xList .li{font-size:18px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;height:27px;line-height:27px}
 .xtext{left:22px;top:290px;width:330px;max-height:150px;padding:8px 12px;font:500 15px/1.32 'Archivo Narrow';text-shadow:1px 1px 0 #000;overflow:hidden}
 .xtext h4{margin:0 0 3px;font:700 17px 'Archivo Narrow'}
 .xtext p{margin:0}
@@ -460,6 +460,7 @@ function addChains(root){
 const b64buf=b64=>{const bin=atob(b64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);return buf.buffer};
 function getModel(o,cb){
   if(MODELS[o.id])return cb(MODELS[o.id]);
+  if(typeof BUILD!=='undefined'&&BUILD[o.id]){try{MODELS[o.id]=prep({scene:BUILD[o.id]()})}catch(e){console.error(e);return cb(null)}return cb(MODELS[o.id])}
   const go=()=>{const b=o.id==='obsidnia'?window.OBSIDNIA_GLB:window.OBSIDNIA_MODELS[o.id];if(!b)return cb(null);
     try{new GLTFLoader().parse(b64buf(b),'',g=>{MODELS[o.id]=prep(g);try{addBlades(o.id,MODELS[o.id].root);if(o.id==='primesecretary')addChains(MODELS[o.id].root)}catch(e){console.error(e)}cb(MODELS[o.id])},e=>{console.error(e);cb(null)})}catch(e){console.error(e);cb(null)}};
   if(o.id==='obsidnia'||window.OBSIDNIA_MODELS[o.id])go();
@@ -489,6 +490,128 @@ function mkChains(){
   g.scale.setScalar(.86);
   return {root:g,rig:{}};
 }
+/* Gor'er'garen'dur of the Conqrix Tribes, built from parts: a hunched, domed body in dark bronze with brass trim and
+   glowing purple cables, a great hammer on a long arm raised over his right side, a cannon on his left shoulder, two
+   lower arms each holding a long blade and a hooked claw, and short clawed legs. Rigged with the usual joint names
+   (body, head, rightArm = the hammer, leftArm = the left blade arm, leftLeg, rightLeg) so he moves like the others. */
+function mkGorer(){
+  const S=THREE,M=(c,o={})=>new S.MeshStandardMaterial(Object.assign({color:c,metalness:.55,roughness:.5},o));
+  const armor=M(0x6e5444,{metalness:.35,roughness:.65}),dark=M(0x3a3a40,{metalness:.45}),brass=M(0xb8904c,{metalness:.9,roughness:.35}),steel=M(0x9a9aa6,{metalness:.9,roughness:.3}),
+    bone=M(0x9a8a78,{metalness:.1,roughness:.7}),glow=M(0x9030ff,{emissive:0xa040ff,emissiveIntensity:1,metalness:0});
+  const mesh=(g,m,x=0,y=0,z=0,p)=>{const o=new S.Mesh(g,m);o.position.set(x,y,z);(p||root).add(o);return o};
+  const root=new S.Group();root.name="Gor'er'garen'dur";
+  const body=new S.Group();body.name='body';root.add(body);
+  /* the dome, its belly plate and brass bands */
+  const tS=[1.18,1.02,1];body.rotation.x=.16;const torso=mesh(new S.SphereGeometry(1.15,18,14),armor,0,1.72,0,body);torso.scale.set(...tS);
+  mesh(new S.SphereGeometry(.9,14,10),armor,0,1.02,.05,body).scale.set(1.05,.8,.95);
+  for(const x of [-.5,.5]){const b=mesh(new S.TorusGeometry(1.0,.08,6,28,Math.PI*1.1),brass,x,1.72,0,body);b.rotation.set(0,Math.PI/2,-Math.PI*.05);b.scale.set(1,tS[1]*1.02,tS[2]*1.05)}
+  {const b=mesh(new S.TorusGeometry(1.15,.08,6,32),brass,0,1.45,0,body);b.rotation.x=Math.PI/2;b.scale.set(tS[0],tS[2],1)}
+  for(let i=0;i<3;i++)mesh(new S.BoxGeometry(.06,.05,.2),dark,-.25+i*.12,2.45,.75,body).rotation.x=-.6;
+  for(const [x,z,h] of [[-.25,-.05,.5],[.3,-.25,.4]]){mesh(new S.CylinderGeometry(.11,.13,h,10),brass,x,2.95+h/2-.2,z,body)}
+  /* left shoulder: a pauldron with a cannon on top */
+  {const pa=mesh(new S.SphereGeometry(.62,12,10,0,Math.PI*2,0,Math.PI*.6),armor,1.0,2.15,0,body);pa.scale.set(1,.9,1.05);
+    const rim=mesh(new S.TorusGeometry(.6,.05,6,24),brass,1.0,1.98,0,body);rim.rotation.x=Math.PI/2;
+    const can=new S.Group();can.position.set(1.0,2.62,.05);body.add(can);
+    const brl=mesh(new S.CylinderGeometry(.26,.3,1.9,14),steel,0,0,.55,can);brl.rotation.x=Math.PI/2;
+    mesh(new S.BoxGeometry(.7,.62,.75),dark,0,0,-.25,can);mesh(new S.BoxGeometry(.66,.58,.4),dark,0,0,1.25,can);
+    for(const z of [.2,.7])mesh(new S.TorusGeometry(.29,.04,6,16),brass,0,0,z,can);
+    mesh(new S.TorusGeometry(.2,.04,6,12,Math.PI),glow,-.35,-.25,-.1,can).rotation.y=Math.PI/2}
+  /* head: a low armoured visor at the front with purple eyes and glowing tubes */
+  const head=new S.Group();head.name='head';head.position.set(0,1.6,.98);body.add(head);
+  mesh(new S.SphereGeometry(.4,14,10),armor,0,0,0,head).scale.set(1.15,.8,.9);
+  {const br=mesh(new S.TorusGeometry(.42,.05,6,16,Math.PI),brass,0,.06,.04,head);br.rotation.z=0}
+  for(const x of [-.15,.15])mesh(new S.SphereGeometry(.06,8,6),glow,x,.02,.33,head);
+  for(const [x,r] of [[-.32,.6],[.32,-.6]]){const t=mesh(new S.TorusGeometry(.17,.035,6,12,Math.PI*1.3),glow,x,-.22,.1,head);t.rotation.set(0,Math.PI/2,r)}
+  mesh(new S.CylinderGeometry(.08,.1,.3,8),brass,0,-.3,.25,head).rotation.x=.6;
+  /* purple cables round the neck and side */
+  for(const [x,y,z,ry] of [[-.55,1.25,.75,.4],[.6,1.3,.7,-.4],[-.9,1.9,.3,1.2],[.25,1.15,.9,0]]){const c=mesh(new S.TorusGeometry(.16,.035,6,12,Math.PI*1.4),glow,x,y,z,body);c.rotation.set(.3,ry,0)}
+  /* the hammer arm (right): a long shaft raised up and back over the shoulder, with a great blocky head */
+  const ham=new S.Group();ham.name='rightArm';ham.position.set(-.95,2.35,0);root.add(ham);
+  {const sh=new S.Group();sh.rotation.set(-.25,0,-1.0);ham.add(sh);
+    mesh(new S.SphereGeometry(.32,10,8),armor,0,0,0,sh);
+    mesh(new S.CylinderGeometry(.13,.13,2.3,10),steel,0,1.15,0,sh);
+    mesh(new S.BoxGeometry(.34,.7,.34),dark,0,.55,0,sh);mesh(new S.BoxGeometry(.3,.5,.3),dark,0,1.45,0,sh);
+    for(const y of [.95,1.85])mesh(new S.TorusGeometry(.15,.035,6,12),brass,0,y,0,sh).rotation.x=Math.PI/2;
+    const hd=new S.Group();hd.position.set(0,2.35,0);sh.add(hd);
+    mesh(new S.BoxGeometry(1.25,.62,.62),dark,0,0,0,hd);mesh(new S.BoxGeometry(.46,.72,.72),dark,-.5,0,0,hd);mesh(new S.BoxGeometry(.46,.72,.72),dark,.5,0,0,hd);
+    for(const x of [-.62,.62])for(const y of [-.18,.18])mesh(new S.CylinderGeometry(.05,.05,.06,8),brass,x*1.18,y,0,hd).rotation.z=Math.PI/2}
+  /* a lower arm: forearm, a long blade angled down and forward, and a hooked claw */
+  const bladeArm=(name,x)=>{const a=new S.Group();a.name=name;a.position.set(x,1.55,.35);root.add(a);const s=Math.sign(x);
+    mesh(new S.SphereGeometry(.24,10,8),armor,0,0,0,a);
+    const fa=mesh(new S.CylinderGeometry(.15,.18,.85,10),dark,s*.08,-.42,.1,a);fa.rotation.x=.25;
+    mesh(new S.TorusGeometry(.18,.04,6,12),brass,s*.08,-.25,.06,a).rotation.x=Math.PI/2;
+    const hand=new S.Group();hand.position.set(s*.1,-.85,.25);a.add(hand);
+    mesh(new S.BoxGeometry(.3,.22,.3),brass,0,0,0,hand);
+    const bl=new S.Group();bl.rotation.x=1.15;hand.add(bl);
+    mesh(new S.BoxGeometry(.06,1.9,.17),steel,0,.95,0,bl);mesh(new S.ConeGeometry(.09,.35,4),steel,0,2.07,0,bl).rotation.y=Math.PI/4;
+    for(const k of [0,1]){const c=mesh(new S.TorusGeometry(.32,.045,5,12,Math.PI*.75),steel,s*(.12+k*.1),-.05,.1+k*.05,hand);c.rotation.set(0,Math.PI/2,-.6-k*.25)}
+    return a};
+  bladeArm('leftArm',.95);bladeArm('rightLower',-.88);
+  /* legs: thick and short, with claws on each foot */
+  for(const [name,x] of [['leftLeg',.45],['rightLeg',-.45]]){const l=new S.Group();l.name=name;l.position.set(x,.72,0);root.add(l);
+    mesh(new S.CylinderGeometry(.26,.3,.5,10),armor,0,-.25,0,l);
+    mesh(new S.SphereGeometry(.34,10,8),dark,0,-.58,.08,l).scale.set(1,.5,1.25);
+    for(const k of [-1,0,1]){const c=mesh(new S.ConeGeometry(.07,.32,6),bone,k*.16,-.66,.45,l);c.rotation.x=Math.PI/2.4}
+    mesh(new S.ConeGeometry(.06,.25,6),bone,0,-.66,-.32,l).rotation.x=-Math.PI/2.4}
+  return root;
+}
+/* models built from parts rather than loaded from a file */
+/* Alenia, Empress of the Conqrix Empire, built from parts: a slender alien queen with pale lavender skin and large dark
+   eyes, a spiked crown of glowing purple crystal with a halo, a tall flared collar, glossy black armour with purple
+   panels and gold trim, flared pauldrons, a long dark purple cape, and a staff topped with a glowing crystal */
+function mkAlenia(){
+  const S=THREE,M=(c,o={})=>new S.MeshStandardMaterial(Object.assign({color:c,metalness:.4,roughness:.4},o));
+  const black=M(0x1a1822,{metalness:.55,roughness:.25}),purple=M(0x5a2c8c,{metalness:.35}),gold=M(0xc8a050,{metalness:.9,roughness:.3}),
+    skin=M(0xb2b0dc,{metalness:0,roughness:.6}),eye=M(0x140a20,{metalness:.2,roughness:.2}),cape=M(0x2e1650,{metalness:0,roughness:.9,side:S.DoubleSide}),
+    glow=M(0xb060ff,{emissive:0xb060ff,emissiveIntensity:1,metalness:0,transparent:true,opacity:.92});
+  const root=new S.Group();root.name='Alenia';
+  const mesh=(g,m,x=0,y=0,z=0,p=root)=>{const o=new S.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  const body=new S.Group();body.name='body';root.add(body);
+  /* torso: a narrow waist, chest plates, purple panels and gold bands */
+  mesh(new S.CylinderGeometry(.2,.17,.36,12),black,0,1.12,0,body);
+  mesh(new S.CylinderGeometry(.26,.2,.5,12),black,0,1.48,0,body);
+  for(const x of [-.1,.1])mesh(new S.SphereGeometry(.12,10,8),black,x,1.56,.13,body).scale.set(1,.9,.8);
+  mesh(new S.BoxGeometry(.16,.42,.05),purple,0,1.36,.19,body);
+  mesh(new S.OctahedronGeometry(.05,0),glow,0,1.62,.24,body);
+  for(const y of [1.2,1.27])mesh(new S.TorusGeometry(.2,.018,6,20),gold,0,y,0,body).rotation.x=Math.PI/2;
+  mesh(new S.CylinderGeometry(.24,.28,.22,12),purple,0,.98,0,body);
+  /* flared pauldrons and the tall collar behind the head */
+  for(const x of [-.32,.32]){const p=mesh(new S.SphereGeometry(.16,10,8,0,Math.PI*2,0,Math.PI*.55),purple,x,1.72,0,body);p.scale.set(1.3,.8,1.1);p.rotation.z=x>0?-.35:.35;
+    const r=mesh(new S.TorusGeometry(.17,.02,6,16),gold,x,1.68,0,body);r.rotation.set(Math.PI/2,x>0?.35:-.35,0);r.scale.set(1.3,1.1,1)}
+  {const col=mesh(new S.CylinderGeometry(.32,.15,.4,16,1,true,Math.PI*.4,Math.PI*1.2),purple,0,1.93,-.04,body);col.material=col.material.clone();col.material.side=S.DoubleSide;
+    const rim=mesh(new S.TorusGeometry(.32,.02,6,20,Math.PI*1.2),gold,0,2.13,-.04,body);rim.rotation.set(Math.PI/2,0,Math.PI*.9)}
+  /* the cape: from the shoulders to the floor, flaring out behind */
+  {const c=mesh(new S.CylinderGeometry(.3,.85,1.85,18,1,true,Math.PI*.6,Math.PI*.8),cape,0,.86,-.06,body);
+    const t=mesh(new S.TorusGeometry(.85,.015,4,20,Math.PI*.8),gold,0,-.06,-.06,body);t.rotation.set(Math.PI/2,0,Math.PI*1.1)}
+  /* head: elongated, pale, with large dark eyes, under a spiked crystal crown and a halo */
+  const head=new S.Group();head.name='head';head.position.set(0,1.98,.02);body.add(head);
+  mesh(new S.CylinderGeometry(.05,.06,.16,8),skin,0,-.1,0,head);
+  mesh(new S.SphereGeometry(.13,14,12),skin,0,.08,0,head).scale.set(.9,1.25,1);
+  for(const x of [-.05,.05]){const e=mesh(new S.SphereGeometry(.035,8,6),eye,x,.09,.105,head);e.scale.set(1.3,.8,.6);e.rotation.z=x>0?-.4:.4}
+  mesh(new S.TorusGeometry(.13,.018,6,16),gold,0,.18,0,head).rotation.x=Math.PI/2;
+  for(const [a,h] of [[0,.32],[.5,.24],[-.5,.24],[1,.2],[-1,.2],[1.5,.15],[-1.5,.15]]){const sp=mesh(new S.ConeGeometry(.028,h,5),glow,Math.sin(a)*.12,.2+h/2,Math.cos(a)*.1,head);sp.rotation.set(-Math.cos(a)*.25,0,-Math.sin(a)*.35)}
+  mesh(new S.OctahedronGeometry(.035,0),glow,0,.24,.13,head);
+  {const h=mesh(new S.TorusGeometry(.24,.012,6,28),glow,0,.22,-.08,head);h.rotation.x=-.15}
+  /* arms: slim, black with purple gauntlets and gold cuffs */
+  const arm=(name,x)=>{const a=new S.Group();a.name=name;a.position.set(x,1.66,0);root.add(a);
+    mesh(new S.CylinderGeometry(.055,.05,.42,8),black,0,-.22,0,a);mesh(new S.CylinderGeometry(.06,.05,.36,8),purple,0,-.6,.02,a);
+    mesh(new S.TorusGeometry(.06,.014,6,12),gold,0,-.44,.01,a).rotation.x=Math.PI/2;mesh(new S.SphereGeometry(.055,8,6),skin,0,-.82,.03,a).scale.set(.8,1.2,.9);return a};
+  const ra=arm('rightArm',-.3);arm('leftArm',.3);
+  /* the staff, in her right hand, standing to the floor with a glowing crystal head */
+  {const st=new S.Group();st.position.set(0,-.82,.08);ra.add(st);
+    mesh(new S.CylinderGeometry(.025,.025,1.7,8),purple,0,-.05,0,st);
+    for(const y of [.3,-.4])mesh(new S.TorusGeometry(.03,.01,5,10),gold,0,y,0,st).rotation.x=Math.PI/2;
+    mesh(new S.OctahedronGeometry(.08,0),glow,0,.9,0,st).scale.set(.8,1.6,.8);
+    for(const k of [-1,1]){const p=mesh(new S.ConeGeometry(.025,.2,4),purple,k*.07,.86,0,st);p.rotation.z=-k*.6}
+    mesh(new S.ConeGeometry(.025,.12,4),glow,0,-.95,0,st).rotation.x=Math.PI}
+  /* legs: black with purple glowing knees, boots */
+  for(const [name,x] of [['leftLeg',.11],['rightLeg',-.11]]){const l=new S.Group();l.name=name;l.position.set(x,.92,0);root.add(l);
+    mesh(new S.CylinderGeometry(.085,.065,.46,10),black,0,-.23,0,l);mesh(new S.CylinderGeometry(.065,.05,.42,10),black,0,-.66,0,l);
+    mesh(new S.BoxGeometry(.07,.08,.03),glow,0,-.46,.07,l);mesh(new S.BoxGeometry(.1,.1,.24),black,0,-.88,.05,l);
+    mesh(new S.TorusGeometry(.065,.012,5,12),gold,0,-.76,0,l).rotation.x=Math.PI/2}
+  return root;
+}
+const BUILD={gorer:mkGorer,alenia:mkAlenia};
 const PROC={chains:mkChains};
 /* a character you haven't opened yet is shown as a black silhouette. The model is shared with the battle,
    so its own materials are put back as soon as something else is shown */
@@ -584,7 +707,7 @@ function buildMap(st){
     return h;
   };
   /* texture */
-  const TW=256,TH=192,[c0,g0]=cvs(TW,TH),img=g0.createImageData(TW,TH),lo=[52,46,30],hi=[128,110,62];
+  const TW=256,TH=192,[c0,g0]=cvs(TW,TH),img=g0.createImageData(TW,TH),lo=st.land==='steca'?[20,34,70]:[52,46,30],hi=st.land==='steca'?[60,100,180]:[128,110,62];
   for(let py=0;py<TH;py++)for(let px=0;px<TW;px++){
     const x=(px+.5)/TW*40-20,z=(py+.5)/TH*30-15,t=clamp((H(x,z)+1.2)/7),j=(py*TW+px)*4,n=(Math.random()-.5)*6;
     img.data[j]=lerp(lo[0],hi[0],t)+n;img.data[j+1]=lerp(lo[1],hi[1],t)+n;img.data[j+2]=lerp(lo[2],hi[2],t)+n;img.data[j+3]=255;
@@ -596,7 +719,8 @@ function buildMap(st){
   const rect=([x,z],w,d)=>[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d],[x-w,z-d]];
   roads.forEach(r=>{stroke(r,20,'rgba(150,130,80,.35)');stroke(r,13,'rgba(36,28,14,.9)')});
   [rect(A,4,3),rect(E,4.5,3.5),...(TQ?[rect(TQ,3.5,2.8)]:[])].forEach(r=>{stroke(r,22,'rgba(150,130,80,.35)');stroke(r,15,'rgba(30,24,12,.95)')});
-  stroke(river,22,'rgba(20,40,120,.7)');stroke(river,14,'#2c5cff');stroke(river,5,'#9fd0ff');
+  if(st.land==='steca'){stroke(river,22,'rgba(90,10,20,.7)');stroke(river,14,'#e02828');stroke(river,5,'#ffa090')}
+  else{stroke(river,22,'rgba(20,40,120,.7)');stroke(river,14,'#2c5cff');stroke(river,5,'#9fd0ff')}
   const T=tex(c);T.anisotropy=4;
   const geo=new THREE.PlaneGeometry(40,30,72,54),pa=geo.attributes.position;
   for(let i=0;i<pa.count;i++)pa.setZ(i,H(pa.getX(i),-pa.getY(i)));
@@ -668,7 +792,9 @@ const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time
    Obsidnia's and Tyromairon's, and show as yellow T shapes on the briefing map. Away from the Sanctum (noSanctum) */
 /* Oilkoumene sub-officers: generic officers with names of their own. In battle they use the Oilkoumene model
    (a clone of Tyrotaronus's) tinted towards their army's colour, and fight like him. No encounter or defeat cutscenes */
-const SUBS=['Skotarion','Nyxaeon','Kaotheron','Ataxion','Dysnomar','Strobion'];
+const SUBS={Skotarion:{model:'tyrotaronus'},Nyxaeon:{model:'tyrotaronus'},Kaotheron:{model:'tyrotaronus'},Ataxion:{model:'tyrotaronus'},Dysnomar:{model:'tyrotaronus'},Strobion:{model:'tyrotaronus'},
+  /* Chapter 3: Gor'er'garen'dur's brother, on his model in a steel tint; Alenia on her own model, in her own colours (keep) */
+  "Trigor'garen'dur":{model:'gorer',tint:'#6a7890'},Alenia:{model:'alenia',keep:true}};
 const CHAPTER2={short:'Chapter 2',title:'Chapter 2: Exodus from Obra-Spira',seed:211,time:60,noSanctum:true,
   ally:["Obsidnia's",'Forces'],allyCmd:'Obsidnia',allyOff:[],
   enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:['Tyronihlus','Tyrotaronus','Skotarion','Nyxaeon'],
@@ -677,13 +803,22 @@ const CHAPTER2={short:'Chapter 2',title:'Chapter 2: Exodus from Obra-Spira',seed
   bg:'Obsidnia leads his own forces out of Obra-Spira. Tyromairon has set his forces across the way out, with his brothers Tyronihlus and Tyrotaronus at his side. And Primercer has come with forces of his own, answering to no one, ready to fall on whoever is nearest.',
   win:['Defeat Tyromairon'],lose:['{you} is defeated','Time runs out'],
   priv:'Primercer\'s forces are a third party. They will strike at Tyromairon\'s forces as readily as at yours. Let them wear each other down, but do not count on them.'};
+/* Chapter 3 of Obsidnia's campaign: the invasion of Steca, a world of blue land and red rivers (land:'steca') */
+const GOR="Gor'er'garen'dur";
+const CHAPTER3={short:'Chapter 3',title:'Chapter 3: Invasion of Steca',seed:307,time:60,noSanctum:true,land:'steca',
+  ally:["Obsidnia's",'Forces'],allyCmd:'Obsidnia',allyOff:[],
+  enemy:['Conqrix','Tribes'],enemyCmd:GOR,enemyOff:["Trigor'garen'dur",'Alenia'],
+  morale:[6,7],troops:[.7,.8],
+  bg:`Obsidnia has crossed to Steca, a world of blue plains cut by red rivers. The Conqrix Tribes hold it under ${GOR}, with his brother Trigor'garen'dur and Alenia at his side. Obsidnia has come to take it from them.`,
+  win:[`Defeat ${GOR}`],lose:['{you} is defeated','Time runs out'],
+  priv:`${GOR}'s hammer can flatten a whole squad in one blow, and his shoulder cannon reaches far. Keep moving, and strike when the hammer comes down.`};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
    need: the campaigns to finish before it opens ('all' = every other one). Until then it is listed as a silhouette,
    or not at all if hidden. A campaign with no chapters yet is open but can't be played: its missions come later. */
 const STORIES=[
-  {id:'obsidnia',chapters:[CAMPAIGN,CHAPTER2]},
+  {id:'obsidnia',chapters:[CAMPAIGN,CHAPTER2,CHAPTER3]},
   {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[]},
   {id:'archamus',need:['taredesiba'],chapters:[]},
   {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[]},
@@ -731,7 +866,13 @@ function obraFree(){
 }
 /* Free mode: every campaign battle you have reached. Chapter 1 of a campaign is always there; a later chapter appears
    once the one before it has been won (in this session, or in a save you have loaded) */
-const FREE=[{id:'apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree}];
+const STECA_SIDES=[{id:'obsidnia',label:"Obsidnia's Forces",sub:'Invade Steca'},{id:'conqrix',label:'Conqrix Tribes',sub:`Defend Steca under ${GOR}`}];
+function stecaFree(){const A=CHAPTER3,base={...A,short:'Invasion of Steca',title:'Invasion of Steca',free:true,intro:null};
+  if(sideSel===0)return {...base,bg:`Obsidnia's forces have landed on Steca, a world of blue plains cut by red rivers, held by the Conqrix Tribes under ${GOR}.`};
+  return {...base,ally:A.enemy,allyCmd:A.enemyCmd,allyOff:[...A.enemyOff],enemy:A.ally,enemyCmd:A.allyCmd,enemyOff:[...A.allyOff],morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],
+    bg:`Obsidnia has landed on Steca with his forces. The Conqrix Tribes will not give up their world: ${GOR}, his brother Trigor'garen'dur and Alenia march to meet him.`,
+    win:['Defeat Obsidnia'],lose:['{you} is defeated',`${GOR} is defeated`,'Time runs out'],priv:'Obsidnia has few troops and no officers. Surround him before he can break your lines.'}}
+const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',label:'Exodus from Obra-Spira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree},{id:'steca',label:'Invasion of Steca',ch:CHAPTER3,sides:STECA_SIDES,make:stecaFree}];
 const freeList=()=>FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i===0||(i>0&&(PROG.done[x.id]||0)>=i)}));
 const freeCur=()=>{const L=freeList();return L[Math.min(stSel,L.length-1)]||FREE[0]};
 function freeStage(){const F=freeCur();if(sideSel>=F.sides.length)sideSel=0;return F.make()}
@@ -745,11 +886,13 @@ const ROSTER=[
   {id:'tyrotaronus',n:'Tyrotaronus',file:'models/tyrotaronus.js',st:[['Life',82],['Vector',86,1],['Attack',74],['Defense',84],['Speed',62]],w:'Weapon: Energy sword (bracer emitter)'},
   {id:'primercer',n:'Primercer',file:'models/primercer.js',st:[['Life',80],['Vector',84,1],['Attack',88],['Defense',72],['Speed',76]],w:'Weapon: Twin energy swords and chaos spikes'},
   {id:'apolinothanatus',n:'Apolinothanatus',file:'models/apolinothanatus.js',st:[['Life',80],['Vector',92,1],['Attack',82],['Defense',74],['Speed',70]],w:'Weapon: Radiant energy sword'},
+  {id:'alenia',n:'Alenia',st:[['Life',74],['Vector',94,1],['Attack',78],['Defense',70],['Speed',80]],w:'Weapon: Crystal staff'},
+  {id:'gorer',n:GOR,st:[['Life',94],['Vector',72,1],['Attack',96],['Defense',90],['Speed',44]],w:'Weapon: War hammer, twin blades and shoulder cannon'},
   /* campaign only, and only once every other campaign is done: not offered in Free mode */
   {id:'primesecretary',n:'Josiah Richards',file:'models/primesecretary.js',secret:true,st:[['Life',98],['Vector',99,1],['Attack',92],['Defense',94],['Speed',64]],w:'Weapon: Golden chains'}
 ];
 /* each army's colour, keyed by its leader: briefing boxes, troop uniforms, battle names */
-const FORCE={'Josiah Richards':'#d9a72e','Primercer':'#3cc048','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80'};
+const FORCE={[GOR]:'#b07a30','Josiah Richards':'#d9a72e','Primercer':'#3cc048','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80'};
 const forceCol=(leader,ally)=>FORCE[leader]||(ally?'#3a66ff':'#e03030');
 /* briefing box in the army's colour: a dark fill with a lighter border */
 const forceBox=hex=>{const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255],f=Math.max(...c)<150?.62:.4;
@@ -765,16 +908,21 @@ const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'mu
 const CODEX=[
   /* alt: what the entry becomes once every other campaign is done and his own opens */
   {t:'The Prime Secretary',id:'chains',sub:'Father of Zark and Archamus',al:'Lawful Evil',
-    alt:{t:'Josiah Richards',id:'primesecretary',sub:'The Prime Secretary',p:['The Prime Secretary\'s real name is Josiah Richards. He reset reality back to the Big Bang, and Lord Zark and Archamus were born in that reset.','He works from somewhere called the BC Government Complex in Hendon, a place unknown to this reality. Now he takes the field himself.']},p:['An entity with no name, only a title. Where he appears at all, he appears as golden chains.','He reset reality back to the Big Bang, and two sons were born in that reset: Lord Zark, the Prime Evil, and Archamus, the Prime Good.']},
+    alt:{when:()=>storyOpen('primesecretary'),t:'Josiah Richards',id:'primesecretary',sub:'The Prime Secretary',p:['The Prime Secretary\'s real name is Josiah Richards. He reset reality back to the Big Bang, and Lord Zark and Archamus were born in that reset.','He works from somewhere called the BC Government Complex in Hendon, a place unknown to this reality. Now he takes the field himself.']},p:['An entity with no name, only a title. Where he appears at all, he appears as golden chains.','He reset reality back to the Big Bang, and two sons were born in that reset: Lord Zark, the Prime Evil, and Archamus, the Prime Good.']},
   {t:'Lord Zark',id:'lordzark',sub:'Infernal Legion',v:'The Prime Evil',al:'Chaotic Evil',p:['Born when his father, the Prime Secretary, reset reality back to the Big Bang. Archamus is his brother.','Father of the Oilkoumene and leader of the Infernal Legion, which he has sent into the Solar Sanctum to stop the Apotheosis.']},
   {t:'Archamus',id:'archamus',sub:'Order of Archamus',v:'The Prime Good',al:'Lawful Good',p:['Because Lord Zark is the Prime Evil, Archamus is his counterpart and his brother: both are sons of the Prime Secretary.','Leader of the Order of Archamus. In the Solar Sanctum he has begun the Apotheosis, a rite to rise beyond flesh.']},
   {t:'The Oilkoumene',sub:'The species of the sons of Zark',p:['The Oilkoumene is the species that all of the sons of Lord Zark belong to: Obsidnia, Tyromairon, Tyrotaronus, Tyronihlus, Primercer and Apolinothanatus.','They are biological brothers, and each of them is a Vector. Their father is the Prime Evil, and their uncle is the Prime Good.']},
-  {t:'Obsidnia',id:'obsidnia',sub:'Oilkoumene · Infernal Legion',v:'Vector of Destruction',al:'Chaotic Evil',p:['An Oilkoumene and a son of Lord Zark. He is his father\'s right hand, and the only one of Zark\'s sons that Zark is said to trust.','Fights in the Infernal Legion under Lord Zark.']},
+  /* after Obsidnia's campaign reaches the end of Chapter 3, he is Emperor of the Conqrix Empire */
+  {t:'Obsidnia',id:'obsidnia',sub:'Oilkoumene · Infernal Legion',v:'Vector of Destruction',al:'Chaotic Evil',
+    alt:{when:()=>(PROG.done.obsidnia||0)>=3,sub:'Oilkoumene · Emperor of the Conqrix Empire',p:['An Oilkoumene and a son of Lord Zark, and the only one of Zark\'s sons that Zark is said to trust.','After the invasion of Steca he rules the Conqrix Empire as its Emperor, with Alenia as his Empress and wife-to-be.']},p:['An Oilkoumene and a son of Lord Zark. He is his father\'s right hand, and the only one of Zark\'s sons that Zark is said to trust.','Fights in the Infernal Legion under Lord Zark.']},
   {t:'Primercer',id:'primercer',sub:'Oilkoumene · Infernal Legion',v:'Vector of Chaos',al:'Chaotic Neutral',p:['An Oilkoumene and a son of Lord Zark. He keeps no law and wants no throne. He breaks whatever is standing still.','Tyromairon is his arch-enemy, but in the Apotheosis both fight for their father. He serves in the Infernal Legion.']},
   {t:'Tyromairon',id:'tyromairon',sub:'Oilkoumene · Leader of his own forces',v:'Vector of Darkness',al:'Neutral Evil',p:['An Oilkoumene and one of the first sons of Lord Zark. He serves no cause but his own advantage.','Leads his own forces, with his brothers Tyrotaronus and Tyronihlus as officers, beside Lord Zark\'s Legion.']},
   {t:'Tyronihlus',id:'tyronihlus',sub:'Oilkoumene · Tyromairon\'s forces',v:'Vector of Order',al:'Lawful Evil',p:['An Oilkoumene and a son of Lord Zark. To him, order means obedience to whoever is strongest.','Serves as an officer under his older brother Tyromairon, and carries out his will without question.']},
   {t:'Tyrotaronus',id:'tyrotaronus',sub:'Oilkoumene · Tyromairon\'s forces',v:'Vector of Neutrality',al:'True Neutral',p:['An Oilkoumene and a son of Lord Zark. He cares only for balance, not for good or evil.','In the Apotheosis he fights as an officer under his brother Tyromairon.']},
   {t:'Apolinothanatus',id:'apolinothanatus',sub:'Oilkoumene · Order of Archamus',v:'Vector of Light',al:'Neutral Good',p:['An Oilkoumene and a son of Lord Zark. He was once the Vector of Despair (Neutral Evil), until he turned from his father.','The only son of Zark who serves Archamus, his uncle. He stands guard at the Sanctum gate.']},
+  {t:'Alenia',id:'alenia',sub:'Empress of the Conqrix Empire',p:['Empress of the Conqrix Empire. On Steca she stands at Gor\'er\'garen\'dur\'s side when Obsidnia\'s forces invade.','She fights with a crystal staff. Her crown of living crystal glows with the same purple light as the staff.'],
+    alt:{when:()=>(PROG.done.obsidnia||0)>=3,p:['Empress of the Conqrix Empire. After the invasion of Steca she rules it beside its new Emperor, Obsidnia.','She is to be Obsidnia\'s wife. She fights with a crystal staff, and her crown of living crystal glows with the same purple light.']}},
+  {t:GOR,id:'gorer',sub:'Leader of the Conqrix Tribes',p:['Leader of the Conqrix Tribes, who hold the planet Steca, a world of blue plains and red rivers.','He fights with a great hammer, two long blades and a cannon on his shoulder. His brother Trigor\'garen\'dur and Alenia fight at his side.']},
   {t:'Taredesiba I',id:'taredesiba',sub:'Taredesiban Empire',p:['Ruler of the Taredesiban Empire.','The Empire\'s forces are coming to the battlefield in a later chapter.']}
 ];
 const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'],BMENU3=['Background','Conditions','Allies','Enemies','Third Party','Private','Fight'];
@@ -795,7 +943,7 @@ function renderStages(){
   $('#stAsk').hidden=!stPick;
   const L=freeList();stSel=Math.min(stSel,L.length-1);
   $('#stList').innerHTML=stPick?freeCur().sides.map((x,i)=>`<button class="li two${i===sideSel?' sel':''}" data-hover="st" data-i="${i}"><span>${x.label}</span><small>${x.sub}</small></button>`).join('')
-    :L.map((f,i)=>`<button class="li${i===stSel?' sel':''}" data-hover="st" data-i="${i}"><span>${f.make===apotheosisFree?'The Apotheosis':'Exodus from Obra-Spira'}</span></button>`).join('');
+    :L.map((f,i)=>`<button class="li${i===stSel?' sel':''}" data-hover="st" data-i="${i}"><span>${f.label}</span></button>`).join('');
   $('#stTitle').textContent=s.title;$('#stDiff').textContent=S.diff;$('#stTime').textContent=s.time+' Minutes';
 }
 function renderChars(){
@@ -877,9 +1025,9 @@ function toBrief(){show('brief');bSel=0;bView=null;buildMap(curStage());renderBr
 function toOptions(){show('options');oSel=0;renderOptions()}
 function toCodex(){show('codex');heroTX=1.2;renderCodex()}
 function renderCodex(){
-  $('#xList').style.gridTemplateRows=`repeat(${Math.ceil(CODEX.length/2)},32px)`;
-  $('#xList').innerHTML=CODEX.map((c,i)=>`<button class="li${i===xSel?' sel':''}" data-hover="cx" data-i="${i}"><span>${c.alt&&storyOpen('primesecretary')&&c.alt.t||c.t}</span></button>`).join('');
-  const c0=CODEX[xSel],c=c0.alt&&storyOpen('primesecretary')?{...c0,...c0.alt}:c0;$('#xName').textContent=c.t;$('#xSub').textContent=c.sub||'';
+  $('#xList').style.gridTemplateRows=`repeat(${Math.ceil(CODEX.length/2)},${CODEX.length>12?28:32}px)`;
+  $('#xList').innerHTML=CODEX.map((c,i)=>`<button class="li${i===xSel?' sel':''}" data-hover="cx" data-i="${i}"><span>${c.alt&&c.alt.when()&&c.alt.t||c.t}</span></button>`).join('');
+  const c0=CODEX[xSel],c=c0.alt&&c0.alt.when()?{...c0,...c0.alt}:c0;$('#xName').textContent=c.t;$('#xSub').textContent=c.sub||'';
   const fx=[c.v,c.al].filter(Boolean).join(' · ');
   $('#xText').innerHTML=(fx?`<p class="xf">${fx}</p>`:'')+c.p.map(x=>`<p>${x}</p>`).join('<p style="height:5px"></p>');
   if(c.id){hero.visible=true;showModel(c.id)}else{want=null;hero.visible=false}

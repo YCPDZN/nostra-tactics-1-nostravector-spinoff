@@ -107,7 +107,9 @@ $('#ui').append(R);
 
 /* ---------------- world ---------------- */
 const scene=new THREE.Scene();
-{const [c,g]=C.cvs(16,256),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#4a6cc0');gr.addColorStop(.5,'#9cb4e0');gr.addColorStop(1,'#d8e0ec');g.fillStyle=gr;g.fillRect(0,0,16,256);scene.background=C.tex(c)}
+/* the sky: the usual one, or an alien world's (a chapter with land:'steca') */
+const TH0={map:'#2c5cff'};const SKY={};for(const [k,a,b,c2,fog] of [['',"#4a6cc0","#9cb4e0","#d8e0ec",0xc8d2e4],['steca',"#2a1850","#8a4a8c","#e0a0a8",0xb890b4]]){const [c,g]=C.cvs(16,256),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,a);gr.addColorStop(.5,b);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,16,256);SKY[k]={tex:C.tex(c),fog}}
+scene.background=SKY[''].tex;
 scene.fog=new THREE.Fog(0xc8d2e4,40,240);
 scene.add(new THREE.HemisphereLight(0xe4ecff,0x6a5434,1.5));
 const sun=new THREE.DirectionalLight(0xfff0d8,2.1);sun.position.set(-60,120,40);scene.add(sun);
@@ -199,7 +201,7 @@ function renderMsgs(){msgsEl.innerHTML=B.msgs.slice(-2).map(m=>`<div style="opac
 
 function needed(){
   const M=C.M(),names=[...M.allies,...M.enemies,...(M.thirds||[])].map(u=>u.name).concat(C.me().n);
-  return [...new Set(names.map(n=>C.ROSTER.find(r=>r.n===(C.SUBS?.includes(n)?'Tyrotaronus':n))).filter(Boolean))];
+  return [...new Set(names.map(n=>{const sb=C.SUBS?.[n];return sb?sb.model&&C.ROSTER.find(r=>r.id===sb.model):C.ROSTER.find(r=>r.n===n)}).filter(Boolean))];
 }
 function prepare(done){
   const list=needed();let left=list.length;if(!left)return done();
@@ -221,11 +223,20 @@ function portrait(){
   }catch(e){$('#bPort').style.backgroundImage=''}
 }
 
-function disposeWorld(){world.traverse(o=>{if(o.userData.own){o.geometry.dispose();if(o.material.map&&o.material.map!==sandTex)o.material.map.dispose();o.material.dispose()}});world.clear()}
+/* Steca's ground: a neutral grain the blue tint shows through (the sand's tan has almost no blue in it to tint) */
+const stecaTex=(()=>{const [c,g]=C.cvs(128,128),im=g.createImageData(128,128);for(let i=0;i<128*128;i++){const n=Math.random()*30-15,j=i*4;im.data[j]=im.data[j+1]=im.data[j+2]=205+n;im.data[j+3]=255}g.putImageData(im,0,0);const t=C.tex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
+function disposeWorld(){world.traverse(o=>{if(o.userData.own){o.geometry.dispose();if(o.material.map&&o.material.map!==sandTex&&o.material.map!==stecaTex)o.material.map.dispose();o.material.dispose()}});world.clear()}
 function start(snap){
   const st=C.curStage(),M=C.M(),me=C.me(),N=C.mkNoise(st.seed+5),N2=C.mkNoise(st.seed+9),rnd=C.mulberry(st.seed*13+3);
   portrait();
   disposeWorld();
+  /* Steca: blue land and red rivers, under a violet sky. Its rivers glow, and it has none of Zark's scorched ground */
+  const land=st.land||'',ST=land==='steca';
+  const TH=ST?{river:['rgba(70,20,50,.55)','rgba(210,36,40,.95)','rgba(255,150,120,.6)'],glow:'#801010',map:'#e02828',mapHi:'rgba(255,170,150,.8)',
+      base:[.2,.4,1],meadow:[.14,.52,.86],fol:[0x24408c,0x3058b0,0x3a62c0],trunk:0x3a2a48,rock:0x4a5a80,strata:[[.36,.44,.7],[.44,.52,.8],[.3,.36,.6],[.5,.6,.88]],mtn:[0x9a86c8,0x7a68a8],road:['rgba(30,40,90,.4)','rgba(24,30,70,.75)']}
+    :{river:['rgba(60,92,40,.5)','rgba(44,92,200,.92)','rgba(170,210,255,.55)'],glow:null,map:'#2c5cff',mapHi:'rgba(160,208,255,.8)',
+      base:null,meadow:[.46,.66,.26],fol:[0x2c5a24,0x3c7a2c,0x467f30],trunk:0x4a3020,rock:0x7a6a52,strata:[[.62,.46,.32],[.74,.58,.4],[.55,.38,.27],[.8,.66,.48]],mtn:[0xb8c2d4,0xa0acc2],road:['rgba(120,92,52,.4)','rgba(86,62,34,.72)']};
+  scene.background=SKY[land]?.tex||SKY[''].tex;scene.fog.color.setHex(SKY[land]?.fog||SKY[''].fog);
   /* briefing map -> field coordinates */
   const sc=([x,z])=>[x*SC,z*SC];
   const river=M.river.map(sc),roads=M.roads.map(r=>r.map(sc)),HA=sc(M.A),HE=sc(M.E),HT=M.T?sc(M.T):null,noS=!!st.noSanctum;
@@ -241,18 +252,18 @@ function start(snap){
     const [ax,az]=river[j],[bx,bz]=river[j+1];bridges.push([(ax+bx)/2,(az+bz)/2,Math.atan2(-(bz-az),bx-ax)])}
   const hB=(x,z)=>{let dip=C.sm(26,6,segD(x,z,river))*1.6;if(dip>0)for(const b of bridges)dip*=1-C.sm(20,11,Math.hypot(x-b[0],z-b[1]));return (N(x/120+3,z/120+3)-.5)*7+(N2(x/26,z/26)-.5)*1.2-dip};
   /* zones: 0..1 weights for sanctum, scorched, riverside and meadow */
-  const zone=(x,z)=>{const s=C.sm(250,100,Math.hypot(x-SH[0],z-SH[1])),f=C.sm(260,100,Math.hypot(x-IH[0],z-IH[1]))*(.75+.5*N4(x/40,z/40)),w=C.sm(70,12,segD(x,z,river));
+  const zone=(x,z)=>{const s=C.sm(250,100,Math.hypot(x-SH[0],z-SH[1])),f=ST?0:C.sm(260,100,Math.hypot(x-IH[0],z-IH[1]))*(.75+.5*N4(x/40,z/40)),w=C.sm(70,12,segD(x,z,river));
     return {s,f:clamp(f),w,m:C.sm(.5,.68,N3(x/80,z/80))*(1-clamp(f))*(1-s*.8)}};
-  const groundCol=(x,z)=>{const q=zone(x,z),n=N4(x/14,z/14)*.25+.88;let c=[n,n*.98,n*.95];
+  const groundCol=(x,z)=>{const q=zone(x,z),n=N4(x/14,z/14)*.25+.88;let c=TH.base?TH.base.map(v=>v*n):[n,n*.98,n*.95];
     const mix=(t,k)=>{c=c.map((v,i)=>lerp(v,k[i],t))};
-    mix(Math.max(q.w*.85,q.m*.9),[.46,.66,.26]);mix(q.s*.75,[1.16,1.08,.86]);mix(q.f,[.3,.17,.14]);return c};
+    mix(Math.max(q.w*.85,q.m*.9),TH.meadow);mix(q.s*.75,[1.16,1.08,.86]);mix(q.f,[.3,.17,.14]);return c};
   const own=m=>{m.userData.own=true;world.add(m);return m};
   const E=M.enemies[0].pos,A=M.allies[0].pos,toE=new THREE.Vector2(E.x-A.x,E.z-A.z).normalize();
   /* ground: 5-unit grid, the painted layer uses the same grid so it sits flush */
   const GW=2*W+240,GD=2*D+240;
   const shape=(geo,lift,col)=>{const pa=geo.attributes.position,cl=col&&new Float32Array(pa.count*3);for(let i=0;i<pa.count;i++){const x=pa.getX(i),z=-pa.getY(i);pa.setZ(i,hB(x,z)+lift);if(cl)cl.set(groundCol(x,z),i*3)}if(cl)geo.setAttribute('color',new THREE.BufferAttribute(cl,3));geo.computeVertexNormals();return geo};
-  sandTex.repeat.set(GW/11,GD/11);
-  const ground=new THREE.Mesh(shape(new THREE.PlaneGeometry(GW,GD,GW/5,GD/5),0,true),new THREE.MeshLambertMaterial({map:sandTex,vertexColors:true}));ground.rotation.x=-Math.PI/2;own(ground);
+  sandTex.repeat.set(GW/11,GD/11);stecaTex.repeat.set(GW/11,GD/11);
+  const ground=new THREE.Mesh(shape(new THREE.PlaneGeometry(GW,GD,GW/5,GD/5),0,true),new THREE.MeshLambertMaterial({map:ST?stecaTex:sandTex,vertexColors:true}));ground.rotation.x=-Math.PI/2;own(ground);
   /* painted layer: roads, river, plaza, lava cracks (the glow goes in a second canvas used as the emissive map) */
   const [oc,og]=C.cvs(1024,768),[ec,eg]=C.cvs(1024,768),ox=1024/(2*W),OP=([x,z])=>[(x+W)*ox,(z+D)*ox];
   eg.fillStyle='#000';eg.fillRect(0,0,1024,768);
@@ -261,19 +272,19 @@ function start(snap){
   const camps=[{x:HA[0],z:HA[1],hw:80,hd:60},{x:HE[0],z:HE[1],hw:90,hd:70}];if(HT)camps.push({x:HT[0],z:HT[1],hw:70,hd:55});
   const SC_=camps.find(c=>c.x===SH[0]&&c.z===SH[1])||null,IC=camps.find(c=>c.x===IH[0]&&c.z===IH[1]);
   /* scorched blotches and craters */
-  for(let i=0;i<70;i++){const a=rnd()*7,r=rnd()*230,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r];dot(og,p,6+rnd()*16,`rgba(20,8,6,${.18+rnd()*.25})`)}
+  if(!ST)for(let i=0;i<70;i++){const a=rnd()*7,r=rnd()*230,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r];dot(og,p,6+rnd()*16,`rgba(20,8,6,${.18+rnd()*.25})`)}
   for(let i=0;i<26;i++){const p=[(rnd()-.5)*W*1.7,(rnd()-.5)*D*1.7],r=4+rnd()*7;dot(og,p,r+2.5,'rgba(70,52,30,.35)');dot(og,p,r,'rgba(28,20,12,.4)')}
   /* lava cracks around Zark's ground */
   og.lineCap=eg.lineCap='round';
   const crack=(x,z,a,len,w,depth)=>{const pts=[[x,z]];for(let s=0;s<len;s+=6){a+=(rnd()-.5)*.9;x+=Math.sin(a)*6;z+=Math.cos(a)*6;pts.push([x,z]);if(depth<2&&rnd()<.12)crack(x,z,a+(rnd()<.5?1:-1)*(.6+rnd()*.6),len*.45,w*.6,depth+1)}
     line(og,OP,pts,w*2.4*ox,'rgba(18,6,2,.85)');eg.shadowColor='#ff3a00';eg.shadowBlur=6;line(eg,OP,pts,w*ox,'#ff6418');eg.shadowBlur=0;line(og,OP,pts,w*ox,'#ff7a28')};
-  for(let i=0;i<26;i++){const a=rnd()*7,r=40+rnd()*150;crack(IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r,rnd()*7,40+rnd()*90,1.6+rnd()*1.2,0)}
-  const pools=[];for(let n=0,i=0;n<7&&i<200;i++){const a=rnd()*7,r=110+rnd()*120,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r],rr=6+rnd()*7;if(Math.abs(p[0])>W-20||Math.abs(p[1])>D-20||segD(p[0],p[1],river)<30||roads.some(q=>segD(p[0],p[1],q)<rr+10))continue;
+  if(!ST)for(let i=0;i<26;i++){const a=rnd()*7,r=40+rnd()*150;crack(IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r,rnd()*7,40+rnd()*90,1.6+rnd()*1.2,0)}
+  const pools=[];if(!ST)for(let n=0,i=0;n<7&&i<200;i++){const a=rnd()*7,r=110+rnd()*120,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r],rr=6+rnd()*7;if(Math.abs(p[0])>W-20||Math.abs(p[1])>D-20||segD(p[0],p[1],river)<30||roads.some(q=>segD(p[0],p[1],q)<rr+10))continue;
     dot(og,p,rr+3,'rgba(30,10,4,.9)');dot(og,p,rr,'#ff6a1a');dot(eg,p,rr,'#ff7a20');dot(eg,p,rr*.55,'#ffd060');pools.push({x:p[0],z:p[1],r:rr});n++}
   /* infernal sigil inside Zark's fort */
-  {const [a,b]=OP([IC.x,IC.z]),R=24*ox;[og,eg].forEach((g,k)=>{g.strokeStyle=k?'#ff3010':'#a01808';g.lineWidth=2.4*ox;g.beginPath();g.arc(a,b,R,0,7);g.stroke();g.beginPath();g.arc(a,b,R*.72,0,7);g.stroke();g.beginPath();for(let i=0;i<=5;i++){const t=i*Math.PI*4/5-Math.PI/2;g[i?'lineTo':'moveTo'](a+Math.cos(t)*R*.72,b+Math.sin(t)*R*.72)}g.stroke()})}
+  if(!ST){const [a,b]=OP([IC.x,IC.z]),R=24*ox;[og,eg].forEach((g,k)=>{g.strokeStyle=k?'#ff3010':'#a01808';g.lineWidth=2.4*ox;g.beginPath();g.arc(a,b,R,0,7);g.stroke();g.beginPath();g.arc(a,b,R*.72,0,7);g.stroke();g.beginPath();for(let i=0;i<=5;i++){const t=i*Math.PI*4/5-Math.PI/2;g[i?'lineTo':'moveTo'](a+Math.cos(t)*R*.72,b+Math.sin(t)*R*.72)}g.stroke()})}
   /* roads: dirt, paved near the Sanctum */
-  roads.forEach(r=>{line(og,OP,r,16*ox,'rgba(120,92,52,.4)');line(og,OP,r,10*ox,'rgba(86,62,34,.72)')});
+  roads.forEach(r=>{line(og,OP,r,16*ox,TH.road[0]);line(og,OP,r,10*ox,TH.road[1])});
   og.save();og.beginPath();{const [a,b]=OP(SH);og.arc(a,b,190*ox,0,7)}og.clip();
   roads.forEach(r=>{line(og,OP,r,15*ox,'rgba(240,232,210,.95)');line(og,OP,r,1*ox,'rgba(150,130,90,.6)')});og.restore();
   /* the Sanctum plaza: marble tiles and a golden sun */
@@ -281,7 +292,7 @@ function start(snap){
     for(let x=0;x<=w;x+=7*ox){og.beginPath();og.moveTo(a+x,b);og.lineTo(a+x,b+h);og.stroke()}for(let y=0;y<=h;y+=7*ox){og.beginPath();og.moveTo(a,b+y);og.lineTo(a+w,b+y);og.stroke()}
     const [sx,sy]=OP([c.x,c.z]);[og,eg].forEach((g,k)=>{g.fillStyle=k?'#5a4008':'#e0b030';g.strokeStyle=k?'#806010':'#c89018';g.lineWidth=2*ox;g.beginPath();g.arc(sx,sy,14*ox,0,7);g.fill();for(let i=0;i<16;i++){const t=i/16*Math.PI*2;g.beginPath();g.moveTo(sx+Math.cos(t)*16*ox,sy+Math.sin(t)*16*ox);g.lineTo(sx+Math.cos(t)*(i%2?24:30)*ox,sy+Math.sin(t)*(i%2?24:30)*ox);g.stroke()}})}
   /* river with reedy banks, bridge decks painted over it */
-  line(og,OP,river,30*ox,'rgba(60,92,40,.5)');line(og,OP,river,13*ox,'rgba(44,92,200,.92)');line(og,OP,river,4*ox,'rgba(170,210,255,.55)');
+  line(og,OP,river,30*ox,TH.river[0]);line(og,OP,river,13*ox,TH.river[1]);line(og,OP,river,4*ox,TH.river[2]);if(TH.glow){eg.shadowColor='#ff2010';eg.shadowBlur=8;line(eg,OP,river,12*ox,TH.glow);eg.shadowBlur=0}
   for(const [x,z,a] of bridges){og.save();const [px,py]=OP([x,z]);og.translate(px,py);og.rotate(-a);og.fillStyle='#6a4a2a';og.fillRect(-6*ox,-17*ox,12*ox,34*ox);og.strokeStyle='rgba(30,18,8,.7)';og.lineWidth=1;for(let y=-17;y<=17;y+=2.2){og.beginPath();og.moveTo(-6*ox,y*ox);og.lineTo(6*ox,y*ox);og.stroke()}og.restore()}
   const ot=C.tex(oc),et=C.tex(ec);ot.anisotropy=4;
   const overMat=new THREE.MeshLambertMaterial({map:ot,emissive:0xffffff,emissiveMap:et,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});
@@ -289,7 +300,7 @@ function start(snap){
   over.userData.own=true;overMat.userData.extra=et;
   /* ---- props ---- */
   const LM=(c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
-  const stone=LM(0x8a8478),marble=LM(0xeee6d2),gold=LM(0xe0b438,{emissive:0x3a2600}),basalt=LM(0x3a3230),dark=LM(0x4a4640),glow=new THREE.MeshBasicMaterial({color:0xa060ff}),rock=LM(0x7a6a52,{flatShading:true});
+  const stone=LM(0x8a8478),marble=LM(0xeee6d2),gold=LM(0xe0b438,{emissive:0x3a2600}),basalt=LM(0x3a3230),dark=LM(0x4a4640),glow=new THREE.MeshBasicMaterial({color:0xa060ff}),rock=LM(TH.rock,{flatShading:true});
   const blockers=[],boxes=[],marks=pools.map(p=>({x:p.x,z:p.z,r:p.r,c:'rgba(255,110,30,.95)'})),fx=[];
   const block=(x,z,r,mk)=>{blockers.push({x,z,r});if(mk)marks.push({x,z,r:mk.r??r,c:mk.c})};
   /* keep the ground clear where units start, inside forts, on roads and in the river */
@@ -335,7 +346,7 @@ function start(snap){
       for(const s of[-1,1]){const x=px+nx*s*11,z=pz+nz*s*11;if(segD(x,z,river)<14)continue;obs.push({x,y:hB(x,z)-.3,z,s:1});block(x,z,1.5,{r:1.4,c:'rgba(255,230,150,.95)'})}}}});
 
   /* mesas: big layered rock plateaus */
-  const strata=[[.62,.46,.32],[.74,.58,.4],[.55,.38,.27],[.8,.66,.48]].map(c=>c.map(v=>v*v));
+  const strata=TH.strata.map(c=>c.map(v=>v*v));
   for(let n=0;n<8;n++){const p=spot((x,z)=>clear(x,z,30)&&Math.hypot(x-SH[0],z-SH[1])>150);if(!p)break;const [x,z]=p,r=16+rnd()*14,h=10+rnd()*16;
     const g=new THREE.CylinderGeometry(r*.78,r,h,11,4),pa=g.attributes.position,col=new Float32Array(pa.count*3),f1=rnd()*6,f2=rnd()*6;
     for(let i=0;i<pa.count;i++){const vx=pa.getX(i),vy=pa.getY(i),vz=pa.getZ(i),an=Math.atan2(vz,vx),k=1+.14*Math.sin(3*an+f1)+.09*Math.sin(5*an+f2)+.05*Math.sin(9*an+vy);pa.setXYZ(i,vx*k,vy,vz*k);col.set(strata[Math.max(0,Math.floor((vy/h+.5)*7))%4],i*3)}
@@ -362,21 +373,21 @@ function start(snap){
   {const pg=new THREE.CylinderGeometry(.16,.18,1.4,5);pg.translate(0,.7,0);const pm=inst(pg,LM(0x5a3a1e),posts);bridgeParts.forEach(bp=>bp.posts=pm)}
   /* a destroyed bridge: the river painted back where its deck was */
   const paintGap=(x,z,a)=>{og.save();const [px,py]=OP([x,z]);og.translate(px,py);og.rotate(-a);og.beginPath();og.rect(-7.5*ox,-19*ox,15*ox,38*ox);og.restore();og.save();og.clip();
-    og.clearRect(0,0,1024,768);roads.forEach(r=>{line(og,OP,r,16*ox,'rgba(120,92,52,.4)');line(og,OP,r,10*ox,'rgba(86,62,34,.72)')});
-    line(og,OP,river,30*ox,'rgba(60,92,40,.5)');line(og,OP,river,13*ox,'rgba(44,92,200,.92)');line(og,OP,river,4*ox,'rgba(170,210,255,.55)');og.restore();
+    og.clearRect(0,0,1024,768);roads.forEach(r=>{line(og,OP,r,16*ox,TH.road[0]);line(og,OP,r,10*ox,TH.road[1])});
+    line(og,OP,river,30*ox,TH.river[0]);line(og,OP,river,13*ox,TH.river[1]);line(og,OP,river,4*ox,TH.river[2]);og.restore();
     ot.needsUpdate=true};
   inst(colGeo,LM(0xe6dfcc),cols);inst(obeliskGeo,marble.clone(),obs);inst(capGeo,gold.clone(),obs);inst(colGeo.clone(),LM(0xd6cfbb),drums);
   /* trees: cypress and broadleaf by the water and in the meadows, dead trees on Zark's ground */
   const part=(g,hex)=>{g=g.index?g.toNonIndexed():g;const c=new THREE.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([c.r,c.g,c.b],i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};
   const merge=parts=>{let n=0;parts.forEach(g=>n+=g.attributes.position.count);const out=new THREE.BufferGeometry();['position','normal','color'].forEach(k=>{const a=new Float32Array(n*3);let o=0;parts.forEach(g=>{a.set(g.attributes[k].array,o);o+=g.attributes[k].array.length});out.setAttribute(k,new THREE.BufferAttribute(a,3))});return out};
   const T=(g,x,y,z,rx=0,rz=0)=>{g.rotateX(rx);g.rotateZ(rz);g.translate(x,y,z);return g};
-  const cypress=merge([part(T(new THREE.CylinderGeometry(.22,.32,2,5),0,1,0),0x4a3020),part(T(new THREE.ConeGeometry(1.5,8,7),0,6,0),0x2c5a24)]);
-  const broad=merge([part(T(new THREE.CylinderGeometry(.3,.45,3.4,6),0,1.7,0),0x5a3c24),part(T(new THREE.IcosahedronGeometry(2.6,0),0,5,0),0x3c7a2c),part(T(new THREE.IcosahedronGeometry(1.8,0),1.4,4.2,.6),0x467f30)]);
+  const cypress=merge([part(T(new THREE.CylinderGeometry(.22,.32,2,5),0,1,0),TH.trunk),part(T(new THREE.ConeGeometry(1.5,8,7),0,6,0),TH.fol[0])]);
+  const broad=merge([part(T(new THREE.CylinderGeometry(.3,.45,3.4,6),0,1.7,0),TH.trunk),part(T(new THREE.IcosahedronGeometry(2.6,0),0,5,0),TH.fol[1]),part(T(new THREE.IcosahedronGeometry(1.8,0),1.4,4.2,.6),TH.fol[2])]);
   const deadT=merge([part(T(new THREE.CylinderGeometry(.18,.42,6,5),0,3,0),0x221a16),part(T(new THREE.CylinderGeometry(.08,.16,3,4),.9,5.2,0,0,-.8),0x221a16),part(T(new THREE.CylinderGeometry(.07,.14,2.6,4),-.8,4.4,.3,.3,.9),0x221a16),part(T(new THREE.CylinderGeometry(.06,.1,2,4),.2,6.4,-.5,-.7,0),0x221a16)]);
   const treeMat=LM(0xffffff,{vertexColors:true,flatShading:true});
   const trees={c:[],b:[],d:[]};
   for(let i=0;i<5000&&trees.c.length+trees.b.length+trees.d.length<420;i++){const x=(rnd()-.5)*W*1.96,z=(rnd()-.5)*D*1.96;if(!clear(x,z,-6))continue;const q=zone(x,z);
-    if(q.f>.55){if(rnd()<.35){trees.d.push({x,y:hB(x,z)-.2,z,s:.8+rnd()*.6,ry:rnd()*6});block(x,z,.8,{r:1.4,c:'rgba(20,14,10,.8)'})}continue}
+    if(q.f>.55&&!ST){if(rnd()<.35){trees.d.push({x,y:hB(x,z)-.2,z,s:.8+rnd()*.6,ry:rnd()*6});block(x,z,.8,{r:1.4,c:'rgba(20,14,10,.8)'})}continue}
     const g=Math.max(q.w,q.m)*(1-q.s);if(rnd()>g*.9)continue;const t=rnd()<.45?'c':'b';trees[t].push({x,y:hB(x,z)-.2,z,s:.75+rnd()*.7,ry:rnd()*6});block(x,z,.9,{r:2.4,c:'rgba(40,90,30,.9)'})}
   const tint=()=>{const k=.8+rnd()*.4;return [k,k*(.92+rnd()*.16),k*(.85+rnd()*.2)]};
   inst(cypress,treeMat,trees.c,tint);inst(broad,treeMat.clone(),trees.b,tint);inst(deadT,treeMat.clone(),trees.d);
@@ -384,9 +395,9 @@ function start(snap){
   const tuft=(()=>{const parts=[];for(let i=0;i<3;i++){const g=new THREE.BufferGeometry(),a=i*Math.PI/3,c=Math.cos(a)*.55,s=Math.sin(a)*.55;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-c,0,-s,c,0,s,0,1.1,0]),3));g.computeVertexNormals();parts.push(part(g,0xffffff))}
     const m=merge(parts),n=m.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,0,1,0);return m})();
   const tufts=[];for(let i=0;i<9000&&tufts.length<2600;i++){const x=(rnd()-.5)*W*1.98,z=(rnd()-.5)*D*1.98,q=zone(x,z),g=Math.max(q.w,q.m)*(1-q.f)*(1-q.s*.7);if(rnd()>g||segD(x,z,river)<8||inCamp(x,z,0))continue;tufts.push({x,y:hB(x,z)-.05,z,s:.7+rnd()*.9,ry:rnd()*6})}
-  inst(tuft,LM(0xffffff,{side:THREE.DoubleSide}),tufts,()=>{const r=rnd();return r<.06?[1,.85,.2]:r<.1?[.95,.95,.9]:r<.13?[.85,.3,.5]:[.3+rnd()*.15,.55+rnd()*.2,.16+rnd()*.08]});
+  inst(tuft,LM(0xffffff,{side:THREE.DoubleSide}),tufts,()=>{const r=rnd();return r<.06?[1,.85,.2]:r<.1?[.95,.95,.9]:r<.13?[.85,.3,.5]:(ST?[.16+rnd()*.1,.4+rnd()*.2,.8+rnd()*.2]:[.3+rnd()*.15,.55+rnd()*.2,.16+rnd()*.08])});
   /* obsidian spikes on Zark's ground, violet crystals on the high ground */
-  const spikes=[];for(let n=0,i=0;n<34&&i<800;i++){const a=rnd()*7,r=60+rnd()*200,x=IH[0]+Math.cos(a)*r,z=IH[1]+Math.sin(a)*r;if(!clear(x,z,2))continue;n++;
+  const spikes=[];if(!ST)for(let n=0,i=0;n<34&&i<800;i++){const a=rnd()*7,r=60+rnd()*200,x=IH[0]+Math.cos(a)*r,z=IH[1]+Math.sin(a)*r;if(!clear(x,z,2))continue;n++;
     for(let k=0;k<4+rnd()*4;k++){const sx=x+(rnd()-.5)*7,sz=z+(rnd()-.5)*7,h=2+rnd()*6;spikes.push({x:sx,y:hB(sx,sz)-.3,z:sz,s:1,sx:.5+rnd()*.5,sy:h,rx:(rnd()-.5)*.5,rz:(rnd()-.5)*.5})}block(x,z,4.5,{r:4,c:'rgba(10,6,8,.9)'})}
   const spikeGeo=new THREE.ConeGeometry(1,1,5);spikeGeo.translate(0,.5,0);
   inst(spikeGeo,LM(0x16121a,{emissive:0x300404,flatShading:true}),spikes);
@@ -406,7 +417,7 @@ function start(snap){
   for(let i=-9;i<=9;i++){wall(i*42,-(D+30),40,0);wall(i*42,D+30,40,0)}for(let i=-7;i<=7;i++){wall(-(W+30),i*44,42,Math.PI/2);wall(W+30,i*44,42,Math.PI/2)}
   /* mountains on the horizon: a ring that travels with the camera */
   {const parts=[];for(let L=0;L<2;L++)for(let i=0;i<34;i++){const a=i/34*Math.PI*2+rnd()*.12+L*.09,r=L?560:470,h=(L?110:60)+rnd()*(L?90:60);
-      const g=new THREE.ConeGeometry(h*(.9+rnd()*.5),h,5+Math.floor(rnd()*3));g.rotateY(rnd()*6);g.translate(Math.cos(a)*r,h/2-18,Math.sin(a)*r);parts.push(part(g,L?0xb8c2d4:0xa0acc2))}
+      const g=new THREE.ConeGeometry(h*(.9+rnd()*.5),h,5+Math.floor(rnd()*3));g.rotateY(rnd()*6);g.translate(Math.cos(a)*r,h/2-18,Math.sin(a)*r);parts.push(part(g,TH.mtn[L?0:1]))}
     const ring=own(new THREE.Mesh(merge(parts),new THREE.MeshBasicMaterial({vertexColors:true,fog:false})));ring.userData.keep=true;fx.push(()=>ring.position.set(cam.position.x,0,cam.position.z))}
   flagGeo.dispose();
   {const parts=[],drop=[];world.updateMatrixWorld(true);
@@ -425,11 +436,11 @@ function start(snap){
   const forces=[...M.allyForces.map(F=>({side:'ally',name:F.leader,fac:F.fac,col:F.col,mor:F.morale})),...M.enemyForces.map(F=>({side:'enemy',name:F.leader,fac:F.fac,col:F.col,mor:F.morale})),...(M.thirdForces||[]).map(F=>({side:'third',name:F.leader,fac:F.fac,col:F.col,mor:F.morale}))];
   const forceOf=(side,k)=>forces.filter(f=>f.side===side)[k||0];
   const allyCol=forces[0].col,enemyCol=forceOf('enemy').col;
-  B={st,hB,groundCol,near,fx,plaza:SC_,bridges,bridgeParts,paintGap,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,forces,vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
+  B={st,th:TH,hB,groundCol,near,fx,plaza:SC_,bridges,bridgeParts,paintGap,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,forces,vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
   const add=o=>{
     o.force=o.force||forceOf(o.faction);o.col=o.force.col;o.army=o.force.name;
-    if(o.kind==='officer'&&C.SUBS?.includes(o.name)){o.sub=true;o.model='tyrotaronus'}
-    const vis=(o.model&&modelUnit(o.model,o.sub&&o.col))||makeGrunt(o.col,o.kind!=='grunt');
+    const sb=o.kind==='officer'&&C.SUBS?.[o.name];if(sb){o.sub=true;o.model=sb.model||undefined}
+    const vis=(o.model&&modelUnit(o.model,o.sub&&!sb.keep&&(sb.tint||o.col)))||makeGrunt(o.col,o.kind!=='grunt');
     vis.root.rotation.order='YXZ';world.add(vis.root);
     const u=Object.assign({pos:new THREE.Vector3(o.x,hB(o.x,o.z),o.z),yaw:o.faction==='ally'?Math.atan2(toE.x,toE.y):o.faction==='third'?Math.atan2(-o.x,-o.z):Math.atan2(-toE.x,-toE.y),kb:new THREE.Vector2(),cd:Math.random()*1.5,atkT:0,atkD:.42,ph:Math.random()*6,think:Math.random()*.4,dead:false,deadT:0,moving:0,home:new THREE.Vector2(o.x,o.z),off:new THREE.Vector2((rnd()-.5)*9,(rnd()-.5)*9)},o,{root:vis.root,rig:vis.rig,max:o.hp});
     B.units.push(u);return u;
@@ -516,7 +527,7 @@ function mapBg(){
   const line=(pts,lw,col)=>{g.strokeStyle=col;g.lineWidth=lw;g.lineJoin='round';g.lineCap='round';g.beginPath();pts.forEach((p,i)=>{const [a,b]=P(p);i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke()};
   if(B.plaza){const c=B.plaza,[a,d]=P([c.x-c.hw,c.z-c.hd]);g.fillStyle='rgba(240,232,210,.85)';g.fillRect(a,d,c.hw*2*k,c.hd*2*k)}
   B.roads.forEach(r=>line(r,10*k+1,'rgba(52,38,20,.8)'));
-  line(B.river,13*k+2,'#2c5cff');line(B.river,3,'rgba(160,208,255,.8)');
+  line(B.river,13*k+2,B.th.map);line(B.river,3,B.th.mapHi);
   g.fillStyle='rgba(230,220,190,.85)';for(const b of B.boxes){const [a,d]=P([b.x-b.hw,b.z-b.hd]);g.fillRect(a,d,Math.max(2,b.hw*2*k),Math.max(2,b.hd*2*k))}
   for(const m of B.marks){const [a,d]=P([m.x,m.z]);g.fillStyle=m.c;g.beginPath();g.arc(a,d,Math.max(1.1,m.r*k),0,7);g.fill()}
   return c;
@@ -635,7 +646,7 @@ function end(win,why){
 }
 /* the GAME OVER picture: the character you played, kneeling in defeat in their army's colour, over embers and a fallen standard */
 /* each character's own colour for their GAME OVER screen */
-const GO_COL={'Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4'};
+const GO_COL={'Alenia':'#a050f0',"Gor'er'garen'dur":'#c08a3a','Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4'};
 const mixHex=(h,w)=>{const n=parseInt(h.slice(1),16),f=c=>Math.round(c+(255-c)*w);return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`};
 function goFigure(id,col){
   const u=modelUnit(id);if(!u)return null;
@@ -808,6 +819,24 @@ const MOVES={
     {d:.66,h:.72,dm:2.5,arc:Math.PI,rng:4.3,kb:13,st:1,rA:[[0,0],[.45,-3.1],[.72,-.2],[1,0]],lA:[[0,0],[.45,-3.1],[.72,-.2],[1,0]],y:[[0,0],[.45,1.1],[.72,0],[1,0]],ln:[[0,0],[.45,-.2],[.72,.5],[1,0]],rL:[[0,0],[.45,-.6],[.72,0]],lL:[[0,0],[.45,-.6],[.72,0]]}],
     c:{d:.6,h:.55,dm:1.7,arc:1.2,rng:3.8,kb:15,st:14,ln:[[0,0],[.2,.55],[.8,.55],[1,0]],rA:[[0,0],[.2,.6],[.8,.6],[1,0]],lA:[[0,0],[.2,.6],[.8,.6],[1,0]]},
     v:{rA:-3,lA:-3,ln:-.1}},
+  /* Gor'er'garen'dur of the Conqrix Tribes: slow and crushing. A hammer blow, a blade slash, hammer and blades
+     together, then a leap that brings the hammer down on everyone around him; his charge is a blades-first rush */
+  gorer:{n:[
+    {d:.52,h:.64,dm:1.5,arc:1,rng:4.4,st:1.5,rA:[[0,0],[.42,-3],[.64,-.4],[1,0]],ln:[[0,0],[.42,-.15],[.64,.35],[1,0]]},
+    {d:.36,h:.55,dm:1.05,arc:1.5,rng:3.6,st:2.5,lA:[[0,0],[.3,-1.9],[.55,-.5],[1,0]],tw:[[0,.35],[.55,-.5],[1,0]]},
+    {d:.56,h:[.45,.66],dm:1.1,arc:1.2,rng:4.2,st:1.5,rA:[[0,0],[.45,-3],[.66,-.4],[1,0]],lA:[[0,0],[.3,-1.8],[.45,-.4],[1,0]],ln:[[0,0],[.45,-.1],[.66,.35],[1,0]]},
+    {d:.8,h:.74,dm:2.8,arc:Math.PI,rng:5.2,kb:15,st:1,rA:[[0,0],[.5,-3.2],[.74,-.3],[1,0]],lA:[[0,0],[.5,-2],[.74,-.3],[1,0]],y:[[0,0],[.5,1.2],[.74,0]],ln:[[0,0],[.5,-.25],[.74,.5],[1,0]]}],
+    c:{d:.66,h:.55,dm:1.8,arc:1.1,rng:4,kb:15,st:13,ln:[[0,0],[.2,.5],[.8,.5],[1,0]],lA:[[0,0],[.2,-1.4],[.8,-1.4],[1,0]],rA:[[0,0],[.2,-2.6],[.8,-2.6],[1,0]]},
+    v:{rA:-3,lA:-1.8,ln:-.1}},
+  /* Alenia, Empress of the Conqrix: poised and precise. Staff sweeps from each side, a thrust, then the crystal
+     raised for a burst of light all round her; her charge is a gliding thrust */
+  alenia:{n:[
+    {d:.32,h:.55,dm:1,arc:1.5,rng:3.8,st:2.5,rA:[[0,0],[.3,-2.2],[.6,-.8],[1,0]],tw:[[0,.4],[.6,-.5],[1,0]]},
+    {d:.32,h:.55,dm:1,arc:1.5,rng:3.8,st:2.5,rA:[[0,-.8],[.3,-1.6],[.6,-.4],[1,0]],tw:[[0,-.4],[.6,.5],[1,0]]},
+    {d:.36,h:.55,dm:1.2,arc:.8,rng:4.4,st:4,rA:[[0,0],[.3,.4],[.55,-1.6],[1,0]],ln:[[0,0],[.55,.3],[1,0]]},
+    {d:.62,h:.7,dm:2.2,arc:Math.PI,rng:4.8,kb:12,st:0,rA:[[0,0],[.5,-3],[.75,-3],[1,0]],lA:[[0,0],[.5,-2.4],[.75,-2.4],[1,0]],y:[[0,0],[.55,.45],[1,0]]}],
+    c:{d:.55,h:.55,dm:1.6,arc:1,rng:4.2,kb:12,st:14,rA:[[0,0],[.3,-1.6],[.85,-1.6],[1,0]],ln:[[0,0],[.3,.3],[.85,.3],[1,0]],y:[[0,0],[.3,.2],[.85,.2],[1,0]]},
+    v:{rA:-3,lA:-2.4,y:.3}},
   /* Josiah Richards, the Prime Secretary: unhurried and exact. Long lashes of his golden chains that strike from well out of reach,
      a double overhead slam, a spinning sweep that catches everyone around him, and a forward throw that drags enemies in */
   primesecretary:{n:[
@@ -922,6 +951,7 @@ const LINES={ /* three per officer, one picked at random; the same in every chap
   'Tyromairon':['You never saw me coming. No one ever does.','Every debt is collected in the end. Yours is due.','Darkness is patient. I have waited long enough for this.'],
   'Tyronihlus':['My brother wills your end. I obey.','Order demands obedience. You have shown none.','My brother\'s will is law, and you are breaking it.'],
   'Tyrotaronus':['I take no side but balance. Today, balance demands your fall.','Good, evil… they matter little to me. Only the scales.','Do not take it personally. The balance must be kept.'],
+  "Gor'er'garen'dur":['Steca belongs to the Conqrix Tribes. You will leave it in pieces.','Another invader. My hammer has flattened better than you.','You have come far to die, outsider.'],
   'Josiah Richards':['I reset reality once. I can do it again.','My sons have had their wars. Now you answer to me.','You stand before the Prime Secretary. Kneel.'],
   'Taredesiba I':['By the light of Archamus, I will not fall to you!','My people remember whose light saved them. So do I!','The Taredesiban Empire bows to no darkness!']};
 const DEFEAT_LINES={ /* last words, three per officer */
@@ -933,6 +963,7 @@ const DEFEAT_LINES={ /* last words, three per officer */
   'Tyromairon':['The darkness… was not deep enough.','Every debt comes due… even mine.','You will regret… that I am gone.'],
   'Tyronihlus':['Brother… I have failed you.','Order… broken…','My orders… were to win…'],
   'Tyrotaronus':['So the scales… tip against me.','Balance… restored, I suppose.','It matters little… now.'],
+  "Gor'er'garen'dur":['The Tribes… will remember…','Brother… hold Steca…','Steca… was ours…'],
   'Josiah Richards':['Impossible… I set the rules of this reality…','My sons… finish what I started…','Even fallen… the chains remain.'],
   'Taredesiba I':['Archamus… I go to your light.','My people… will remember…','My Empire… carry on without me…']};
 const RETREAT_LINES={ /* falling back, three per officer */
@@ -944,6 +975,7 @@ const RETREAT_LINES={ /* falling back, three per officer */
   'Tyromairon':['A wise man knows when to step into the shadows.','I will collect on this debt later.','Withdraw. Darkness can wait.'],
   'Tyronihlus':['Brother, I must withdraw. Forgive me.','Falling back, as ordered.','Retreat is also a kind of order.'],
   'Tyrotaronus':['The balance does not require my death today.','I will step aside. For now.','Neither victory nor defeat. I simply leave.'],
+  "Gor'er'garen'dur":['Fall back to the red rivers! We are not finished!','The Tribes will gather again. Steca is not yours.','Enough! We go, but we will return!'],
   'Josiah Richards':['This reality can wait. I have all the time there is.','I will withdraw. For now.','Every chain can be forged again.'],
   'Taredesiba I':['I must regroup! By Archamus\'s light, I will return!','Fall back! The Empire must survive!','This is not the end of the Taredesibans!']};
 const pick=(T,n,d)=>{const l=T[n]||[d];return l[Math.floor(Math.random()*l.length)]};
@@ -1219,7 +1251,7 @@ function drawRadar(){
   g.fillStyle='rgba(255,240,180,.18)';
   for(const b of B.blockers){if(b.r<1.4||Math.abs(b.x-P.pos.x)>110||Math.abs(b.z-P.pos.z)>110)continue;const x=c+(b.x-P.pos.x)*k,y=c+(b.z-P.pos.z)*k;g.beginPath();g.arc(x,y,Math.max(1,b.r*k),0,7);g.fill()}
   for(const b of B.boxes){const x=c+(b.x-P.pos.x)*k,y=c+(b.z-P.pos.z)*k;g.fillRect(x-b.hw*k,y-b.hd*k,Math.max(1.5,b.hw*2*k),Math.max(1.5,b.hd*2*k))}
-  g.strokeStyle='rgba(60,110,255,.7)';g.lineWidth=13*k;g.lineCap='round';g.lineJoin='round';g.beginPath();B.river.forEach(([x,z],i)=>{const a=c+(x-P.pos.x)*k,b=c+(z-P.pos.z)*k;i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke();
+  g.strokeStyle=B.th.map===TH0.map?'rgba(60,110,255,.7)':'rgba(230,50,50,.7)';g.lineWidth=13*k;g.lineCap='round';g.lineJoin='round';g.beginPath();B.river.forEach(([x,z],i)=>{const a=c+(x-P.pos.x)*k,b=c+(z-P.pos.z)*k;i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke();
   for(const u of B.units){if(u.dead||u===P)continue;const x=c+(u.pos.x-P.pos.x)*k,y=c+(u.pos.z-P.pos.z)*k;if(x<0||x>128||y<0||y>128)continue;
     g.fillStyle=FCOL[u.faction]||'#ff2a2a';
     if(u.kind==='grunt')g.fillRect(x-2,y-2,4,4);else{if(u.faction==='third')tMark(g,x,y,4);else g.fillRect(x-4,y-4,8,8);g.strokeStyle=u.cmd?'#ffe040':'#fff';g.lineWidth=1.5;g.beginPath();g.arc(x,y,7,0,7);g.stroke()}}
