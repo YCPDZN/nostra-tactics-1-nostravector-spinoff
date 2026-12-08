@@ -538,7 +538,7 @@ const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time
 const SIDES=[{id:'order',label:'Order of Archamus',sub:'Start under Archamus'},{id:'infernal',label:'Infernal Legion',sub:'Start under Lord Zark'}];
 let sideSel=0,stPick=false;
 function freeStage(){
-  const A=CAMPAIGN,base={...A,short:'The Apotheosis',title:'The Apotheosis',playable:null};
+  const A=CAMPAIGN,base={...A,short:'The Apotheosis',title:'The Apotheosis',playable:null,free:true};
   if(SIDES[sideSel].id==='infernal')return base;
   return {...base,ally:A.enemy,allyCmd:A.enemyCmd,enemy:A.ally,enemyCmd:A.allyCmd,morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],
     allyOff:A.enemyOff,enemyOff:A.allyOff,allyForces:A.enemyForces,enemyForces:A.allyForces,timeWin:true,bridgeCut:false,

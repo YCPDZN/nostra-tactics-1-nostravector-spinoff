@@ -455,14 +455,18 @@ function damage(u,dmg,src,kbF){
     u.atkT=0;u.combo=0;u.stun=.32;u.iframe=.2;u.hits=(u.hitsT>0?u.hits:0)+1;u.hitsT=1.4;
     if(u.hits>=5){u.hits=0;u.stun=0;u.down=.9;u.iframe=1.25;u.kb.x+=dx/l*4;u.kb.y+=dz/l*4;C.blip(120,50,.25,'sawtooth',.1)}}
   if(src===B.P){B.vec=Math.min(100,B.vec+1.6);C.blip(900+Math.random()*200,300,.05,'square',.05)}
-  /* a wounded enemy officer may fall back instead of fighting to the end */
-  if(u.hp>0&&u.kind==='officer'&&!u.cmd&&!u.rChk&&u.hp<u.max*.3&&cutFor(u,src)){u.rChk=true;if(Math.random()<.5){u.leaving=true;startCut(u,'retreat',src);return}}
+  /* in the campaign, enemy officers live to fight another chapter: beaten, they retreat. In free mode they fall */
+  if(u.hp<=0&&!B.st.free&&u.faction==='enemy'&&u.kind==='officer'&&u.model){u.hp=1;u.leaving=true;
+    const win=u===B.enemyCmd?()=>end(true):null;
+    if(cutFor(u,src)){const c=startCut(u,'retreat',src);if(win){if(c)c.after=win;else B.cutQ.at(-1).push(win)}}
+    else{retreatOfficer(u,src);if(win)win()}
+    return}
   if(u.hp<=0)kill(u,src);
 }
 const stars=f=>clamp(Math.ceil(f.mor-1e-6),0,8),starTxt=f=>'★'.repeat(stars(f)),nmF=f=>`<span class="${f.side==='ally'?'a':'e'}">${esc(f.name)}</span>`;
 function kill(u,src){
   u.dead=true;u.deadT=0;u.hp=0;
-  const dc=cutFor(u,src)?startCut(u,'defeat',src)||true:null;
+  const dc=B.st.free&&cutFor(u,src)?startCut(u,'defeat',src)||true:null;
   if(src===B.P){B.ko++;$('#bKO').textContent=B.ko}
   /* morale stars: every trooper lost chips at the leader's morale (10 troopers = 1 star);
      an officer lost costs their side a star and gives the victor's side one, 0 to 8 stars */
@@ -668,7 +672,7 @@ const RETREAT_LINES={ /* falling back, three per officer */
   'Taredesiba I':['I must regroup! By Archamus\'s light, I will return!','Fall back! The Empire must survive!','This is not the end of the Taredesibans!']};
 const pick=(T,n,d)=>{const l=T[n]||[d];return l[Math.floor(Math.random()*l.length)]};
 const CUT={fadeIn:.45,hold:.35,show:4.2,fadeOut:.4,back:.3},SHOW={meet:4.2,defeat:4.3,retreat:4.6};
-/* officer cutscenes: meeting them (meet), falling back (retreat) and their defeat (defeat). One at a time; others wait their turn */
+/* officer cutscenes: meeting them (meet), falling back when beaten in the campaign (retreat) and their defeat in free mode (defeat). One at a time; others wait their turn */
 function startCut(u,kind='meet',src=null){
   u.met=true;
   if(B.cut){if(kind!=='meet')(B.cutQ=B.cutQ||[]).push([u,kind,src]);return null}
