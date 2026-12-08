@@ -49,6 +49,18 @@ const css=`
 .res p{margin:10px 0 0;text-align:center;font:italic 700 18px 'Archivo Narrow';animation:blink 1.4s steps(2,jump-none) infinite}
 .bhelp{position:absolute;left:0;right:0;top:288px;text-align:center;font:700 14px 'Archivo Narrow';color:#fff;text-shadow:1px 1px 0 #000,0 0 4px #000;transition:opacity 1s}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.cut{position:absolute;inset:0;display:none;pointer-events:none}
+.cut.on{display:block}
+#s-battle.cutting>:not(.cut){visibility:hidden}
+.cut .lb{position:absolute;left:0;right:0;height:58px;background:#000}.cut .lb.t{top:0}.cut .lb.b{bottom:0}
+.cut .cl{position:absolute;left:34px;top:262px;font:italic 700 20px/1 'Archivo Narrow';letter-spacing:1px;text-transform:uppercase;white-space:nowrap;text-shadow:2px 2px 0 #000;opacity:0;transform:translateX(-30px);transition:opacity .4s,transform .4s}
+.cut .cn{position:absolute;left:30px;top:284px;font-size:44px!important;white-space:nowrap;opacity:0;transform:translateX(-40px);transition:opacity .4s .1s,transform .4s .1s}
+.cut .cl.on,.cut .cn.on{opacity:1;transform:none}
+.cut .cl.dk{-webkit-text-stroke:.6px rgba(255,236,255,.8);text-shadow:2px 2px 0 #000,0 0 4px rgba(255,255,255,.45)}
+.cut .cq{position:absolute;left:30px;right:30px;bottom:70px;text-align:center;font:500 18px/1.3 'Archivo Narrow';color:#fff;text-shadow:2px 2px 0 #000,0 0 6px #000;opacity:0;transition:opacity .4s}
+.cut .cq.on{opacity:1}
+.cut .ck{position:absolute;right:16px;bottom:20px;font:700 13px 'Archivo Narrow';color:#bbb;text-shadow:1px 1px 0 #000}
+.cut .cb{position:absolute;inset:0;background:#000;opacity:0}
 .inbattle .mute{display:none!important}
 .pause{position:absolute;inset:0;background:rgba(0,0,20,.86);display:none}
 .pause.on{display:block}
@@ -78,6 +90,7 @@ R.innerHTML=`<div class="btime chrome" id="bT">60:00</div>
 <div class="plate"><div class="port" id="bPort"></div><div class="plead" id="bPLd"></div><div class="pname cteal" id="bPN"></div><div class="life" id="bLife"><i></i></div><div class="vec" id="bVec"><i></i></div></div>
 <div class="ko"><b class="n" id="bKO">0</b><span>K.O.<em>COUNT</em></span></div>
 <div class="flash" id="bFlash"></div>
+<div class="cut" id="bCut"><i class="lb t"></i><i class="lb b"></i><div class="cl" id="bCL"></div><div class="cn cteal" id="bCN"></div><div class="cq" id="bCQ"></div><div class="ck">Enter · Skip</div><div class="cb" id="bCB"></div></div>
 <div class="big cgold" id="bBig"></div>
 <div class="panel res" id="bRes"></div>
 <div class="pause" id="bPause"><h3 class="chrome">PAUSE</h3><canvas id="pmap" width="768" height="576"></canvas><div class="pk" id="bPK"></div><div class="pcol"><div id="bPF"></div><div class="panel list pl" id="bPL"></div></div></div>`;
@@ -461,6 +474,7 @@ function press(k){
   if(!B)return;
   C.audioOn();
   if(B.over){if(B.resShown&&(k==='Enter'||k==='Escape'||k==='j'||k===' ')){C.sfx.back();finish()}return}
+  if(B.cut){if(k==='Enter'||k==='j'||k===' '||k==='Escape')skipCut();return}
   if(B.paused){
     if(k==='ArrowUp'||k==='ArrowDown'||k==='w'||k==='s'){B.pSel=1-B.pSel;C.sfx.move();renderPause()}
     else if(k==='Enter'||k==='j'||k===' '){C.sfx.ok();B.pSel?finish():togglePause()}
@@ -588,9 +602,76 @@ function anim(u,dt){
   if(R.leftWing){R.leftWing.o.rotation.y=R.leftWing.r.y+Math.sin(u.ph*.4)*.2;R.rightWing.o.rotation.y=R.rightWing.r.y-Math.sin(u.ph*.4)*.2}
   root.position.set(u.pos.x,u.pos.y+(u.hitT>0?.08:0),u.pos.z);root.rotation.y=u.yaw;root.rotation.x=u.hitT>0?-.18:0;
 }
+/* ---------------- encounter cutscenes (DW2: fade to black, the officer you're about to fight, back to battle) ---------------- */
+const LINES={
+  'Archamus':'The Apotheosis has begun. Kneel, or be swept aside by the light!',
+  'Apolinothanatus':'I walked in despair longer than you can imagine. Turn back, while you still can.',
+  'Lord Zark':'My brother\'s light ends here. Come, let me show you what lies beneath it!',
+  'Obsidnia':'Everything you have built will break. I will see to it myself!',
+  'Primercer':'Order, light, thrones… I break them all. You\'re next!',
+  'Tyromairon':'You never saw me coming. No one ever does.',
+  'Tyronihlus':'My brother wills your end. I obey.',
+  'Tyrotaronus':'I take no side but balance. Today, balance demands your fall.',
+  'Taredesiba I':'By the light of Archamus, I will not fall to you!'};
+const CUT={fadeIn:.45,hold:.35,show:4.2,fadeOut:.4,back:.3};
+function startCut(u){
+  u.met=true;
+  B.cut={u,t:0,ph:0,len:CUT.fadeIn+CUT.hold+CUT.show+CUT.fadeOut+CUT.back,padPrev:{}};
+  $('#bCut').classList.add('on');$('#bCB').style.opacity=0;['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'));
+  C.blip(220,90,.45,'sawtooth',.07);
+}
+function skipCut(){const c=B.cut;if(!c)return;const out=CUT.fadeIn+CUT.hold+CUT.show;
+  /* jump to the fade back to battle, at the same darkness the screen has now */
+  if(c.t<CUT.fadeIn)c.t=out+c.t/CUT.fadeIn*CUT.fadeOut;else if(c.t<out)c.t=out;else return;C.sfx.move()}
+function cutFrame(dt){
+  const c=B.cut,u=c.u,P=B.P;c.t+=dt;
+  /* gamepad: A, X or Start skips */
+  try{const p=[...(navigator.getGamepads?.()||[])].find(Boolean);if(p){const b=p.buttons||[],now=!!(b[0]?.pressed||b[2]?.pressed||b[9]?.pressed);if(now&&!c.padPrev.s)skipCut();c.padPrev.s=now}}catch(e){}
+  const t1=CUT.fadeIn,t2=t1+CUT.hold,t3=t2+CUT.show,t4=t3+CUT.fadeOut,t5=t4+CUT.back,t=c.t;
+  let blk;
+  if(t<t1)blk=t/t1;
+  else if(t<t2)blk=1;
+  else if(t<t3)blk=1-clamp((t-t2)/.35);
+  else if(t<t4)blk=(t-t3)/CUT.fadeOut;
+  else blk=1-clamp((t-t4)/CUT.back);
+  $('#bCB').style.opacity=blk;
+  const inShot=t>=t1+CUT.hold*.5&&t<t4;
+  if(inShot&&c.ph===0){
+    c.ph=1;$('#s-battle').classList.add('cutting');
+    u.yaw=Math.atan2(P.pos.x-u.pos.x,P.pos.z-u.pos.z);u.atkT=0;u.kb.set(0,0);
+    const col=u.force.col;const cl=$('#bCL');cl.innerHTML=esc(u.army);cl.style.color=col;cl.classList.toggle('dk',C.isDark(col));
+    $('#bCN').textContent=u.name;$('#bCQ').textContent=C.S.subs==='Off'?'':'"'+(LINES[u.name]||'You will go no further!')+'"';
+    for(const v of B.units)if(!v.gone)v.root.visible=v.pos.distanceTo(u.pos)<120;
+  }
+  if(c.ph===1&&t>=t2+.45){c.ph=2;$('#bCL').classList.add('on');$('#bCN').classList.add('on');C.sfx.ok();spark(u.pos,true)}
+  if(c.ph===2&&t>=t2+1.1){c.ph=3;$('#bCQ').classList.add('on')}
+  if(c.ph<9&&t>=t4){c.ph=9;const H=u.rig.head;if(H)H.o.rotation.x=H.r.x;$('#s-battle').classList.remove('cutting');['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'));B.snap=true}
+  if(t>=t5){B.cut=null;$('#bCut').classList.remove('on');$('#bCB').style.opacity=0;C.renderer.render(scene,cam);return}
+  if(c.ph>=1&&c.ph<9){
+    /* the shot: low and in front of the officer, slowly closing in and swinging round as they strike a pose */
+    const k=clamp((t-t2)/CUT.show),f=[Math.sin(u.yaw),Math.cos(u.yaw)],sd=[f[1],-f[0]],a=lerp(-.55,.35,k),dist=lerp(4.6,3.3,k);
+    const cx=u.pos.x+(f[0]*Math.cos(a)+sd[0]*Math.sin(a))*dist,cz=u.pos.z+(f[1]*Math.cos(a)+sd[1]*Math.sin(a))*dist;
+    cam.position.set(cx,u.pos.y+lerp(.7,1.15,k),cz);
+    /* frame the officer right of centre, leaving the left for their name */
+    {const dx=u.pos.x-cx,dz=u.pos.z-cz,l=Math.hypot(dx,dz)||1,rx=-dz/l,rz=dx/l,o=.95;cam.lookAt(u.pos.x-rx*o,u.pos.y+lerp(1.55,1.4,k),u.pos.z-rz*o);
+      /* nobody stands between the camera and the officer */
+      for(const v of B.units){if(v===u||v.gone)continue;const px=v.pos.x-cx,pz=v.pos.z-cz,along=(px*dx+pz*dz)/l,side=Math.abs(px*dz-pz*dx)/l;
+        v.root.visible=v.pos.distanceTo(u.pos)<120&&!(along>-1.5&&along<l+.6&&side<1.6)&&Math.hypot(px,pz)>2.2}}
+    const R=u.rig,set=(n,x)=>{const q=R[n];if(q)q.o.rotation.x=q.r.x+x};
+    const raise=clamp((t-t2)/.5),strike=clamp((t-t2-.5)/.25);
+    set('rightArm',lerp(lerp(0,-2.8,raise),-1.45,strike));set('leftArm',lerp(0,-.5,raise));set('leftLeg',-.18*raise);set('rightLeg',.22*raise);
+    if(R.head)R.head.o.rotation.x=R.head.r.x-.12*raise;
+    if(R.tail)R.tail.o.rotation.y=R.tail.r.y+Math.sin(t*2.4)*.25;
+    if(R.leftWing){R.leftWing.o.rotation.y=R.leftWing.r.y+Math.sin(t*1.6)*.25;R.rightWing.o.rotation.y=R.rightWing.r.y-Math.sin(t*1.6)*.25}
+    u.root.position.set(u.pos.x,u.pos.y,u.pos.z);u.root.rotation.set(0,u.yaw,0);
+  }
+  for(const k of sparks){if(!k.s.visible)continue;k.t-=dt;const sc=(k.big?2.2:1.3)*Math.max(0,k.t)/(k.big?.32:.2);k.s.scale.setScalar(.2+sc);if(k.t<=0)k.s.visible=false}
+  C.renderer.render(scene,cam);
+}
 function frame(dt,t){
   if(!B)return;
   if(B.paused){C.renderer.render(scene,cam);return}
+  if(B.cut){cutFrame(dt);return}
   B.t+=dt;
   if(!B.over){B.time-=dt;if(B.time<=0){B.time=0;B.st.timeWin?end(true,'The Apotheosis is complete!!'):end(false,'Time is up…')}}
   const m=Math.floor(B.time/60),s=Math.floor(B.time%60);$('#bT').textContent=`${m}:${String(s).padStart(2,'0')}`;
@@ -625,10 +706,12 @@ function frame(dt,t){
   if(B.units.length>260){B.units=B.units.filter(u=>!(u.gone&&(world.remove(u.root),true)))}
   /* sparks */
   for(const k of sparks){if(!k.s.visible)continue;k.t-=dt;const s=(k.big?2.2:1.3)*Math.max(0,k.t)/(k.big?.32:.2);k.s.scale.setScalar(.2+s);if(k.t<=0)k.s.visible=false}
+  /* the first time you come up against a playable enemy officer, cut to them */
+  if(!B.over&&alive(B.P)&&B.t>2.5)for(const u of us)if(u.faction==='enemy'&&u.kind==='officer'&&u.model&&!u.met&&alive(u)&&u.pos.distanceTo(B.P.pos)<24){startCut(u);break}
   /* camera */
   const P=B.P,fx=Math.sin(B.cy),fz=Math.cos(B.cy);
   const cp=new THREE.Vector3(P.pos.x-fx*8.6,P.pos.y+3.7,P.pos.z-fz*8.6);
-  cam.position.lerp(cp,B.t<.1?1:1-Math.exp(-dt*8));cam.lookAt(P.pos.x+fx*2.5,P.pos.y+1.4,P.pos.z+fz*2.5);
+  cam.position.lerp(cp,B.t<.1||B.snap?1:1-Math.exp(-dt*8));B.snap=false;cam.lookAt(P.pos.x+fx*2.5,P.pos.y+1.4,P.pos.z+fz*2.5);
   for(const f of B.fx)f(B.t);
   hud(dt);
   C.renderer.render(scene,cam);
