@@ -799,7 +799,9 @@ function nextMove(u,i){const S=MOVES[u.model];if(!S)return null;
   return S.n[i%4]}
 function anim(u,dt){
   const R=u.rig,root=u.root;
-  if(u.dead){u.deadT+=dt;root.rotation.x=-Math.min(1,u.deadT*3)*Math.PI/2;if(u.deadT>1.4)root.position.y=u.pos.y-(u.deadT-1.4)*1.5;if(u.deadT>2.6){u.gone=true;root.visible=false}return}
+  if(u.dead){u.deadT+=dt;/* legs and knees ease back to straight, so nobody falls with a foot frozen in the air mid-stride */
+    {const f=Math.max(0,1-dt*12);for(const k of ['leftLeg','rightLeg','leftKnee','rightKnee']){const r=R[k];if(r)r.o.rotation.x=r.r.x+(r.o.rotation.x-r.r.x)*f}}
+    root.rotation.x=-Math.min(1,u.deadT*3)*Math.PI/2;if(u.deadT>1.4)root.position.y=u.pos.y-(u.deadT-1.4)*1.5;if(u.deadT>2.6){u.gone=true;root.visible=false}return}
   u.ph+=dt*(3+u.moving*1.05);
   const sw=Math.min(1,u.moving/4)*.7*Math.sin(u.ph);
   const set=(k,x)=>{const r=R[k];if(r)r.o.rotation.x=r.r.x+x};
@@ -884,8 +886,10 @@ function officerPose(u,c,s,dt){
     root.position.set(u.pos.x,u.pos.y-.42*kneel*(1-fall)+.12*fall,u.pos.z);root.rotation.set(lerp(-.12+sway,.22,kneel)*(1-fall)-fall*Math.PI/2,c.yaw0,0);
     set('leftArm',lerp(-.25,-.6,kneel));set('rightArm',lerp(-.15,.1,kneel));
     /* rigs with knees kneel properly; one-piece legs lunge so the body still drops */
-    if(R.leftKnee){set('leftLeg',-1.4*kneel);set('leftKnee',1.5*kneel);set('rightLeg',.1*kneel);set('rightKnee',1.55*kneel)}
-    else{set('leftLeg',lerp(.1,-1.45,kneel));set('rightLeg',lerp(-.1,.95,kneel))}
+    /* as they fall the legs straighten out, so they lie flat instead of with a foot in the air */
+    const kl=kneel*(1-fall),st=1-fall;
+    if(R.leftKnee){set('leftLeg',-1.4*kl);set('leftKnee',1.5*kl);set('rightLeg',.1*kl);set('rightKnee',1.55*kl)}
+    else{set('leftLeg',lerp(.1,-1.45,kneel)*st);set('rightLeg',lerp(-.1,.95,kneel)*st)}
     if(H)H.o.rotation.x=H.r.x+lerp(-.15,.45,kneel);
     if(s<.05)spark(u.pos,true);
   }else{
