@@ -43,11 +43,11 @@ Chapter 1: The Apotheosis, the Infernal Legion against the Order of Archamus.
 - Infernal Legion: Lord Zark (leader, 6★) with officers Obsidnia, Tyromairon, Tyronihlus and Tyrotaronus.
 - Order of Archamus: Archamus (leader, 7★) with officer Apolinothanatus.
 
-On the briefing's Allies and Enemies pages only the leader is shown, with morale stars and troops. Officers are listed under the leader without stars.
+On the briefing's Allies and Enemies pages only the leader is shown, with yellow morale stars and troops. Officers are listed under the leader without stars.
 
 ### Army colours
 
-Each army takes its leader's colour, set in `FORCE` in `index.html`. It colours the morale stars, the troops' uniforms in battle and the leader's name on the target display.
+Each army takes its leader's colour, set in `FORCE` in `index.html`. It colours the leader and officer boxes on the briefing's Allies and Enemies pages, the troops' uniforms in battle and the leader's name on the target display. Morale stars stay yellow for every army.
 
 | Leader | Colour |
 | --- | --- |
