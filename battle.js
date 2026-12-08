@@ -520,12 +520,17 @@ function press(k){
   if((k==='l'||k===' ')&&P.down>0)return;
   if(k==='j'||k==='Enter'){
     if(B.vecT>0)return;
-    if(P.atkT<=0||(P.akind==='n'&&P.atkT<.15&&P.combo<4)){P.combo=P.atkT>0||P.comboT>0?P.combo+1:1;if(P.combo>4)P.combo=1;P.akind='n';P.atkD=P.atkT=P.combo===4?.42:.32;faceNearest(4.8);P.hitDone=false;P.comboT=.45;C.blip(300,520,.05,'triangle',.05)}
+    P.buf=.4;comboStep(P);/* a press during a swing is held until the next blow can start */
   }else if(k==='k'){
-    if(P.atkT<=0&&B.vecT<=0){P.akind='c';P.atkD=P.atkT=.55;P.hitDone=false;C.blip(200,600,.12,'sawtooth',.06)}
+    if(P.atkT<=0&&B.vecT<=0){P.akind='c';P.mv=MOVES[P.model]?.c||null;P.atkD=P.atkT=P.mv?P.mv.d:.55;P.hitDone=false;P.hitN=0;C.blip(200,600,.12,'sawtooth',.06)}
   }else if(k==='l'||k===' '){
     if(B.vec>=100&&B.vecT<=0){B.vecT=2.6;P.stun=0;B.vec=0;B.vecTick=0;P.atkT=0;C.sfx.ok();C.blip(110,880,.6,'sawtooth',.09);const f=$('#bFlash');f.style.transition='none';f.style.opacity=.85;requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0})}
   }
+}
+function comboStep(P){
+  if(!(P.buf>0)||B.vecT>0||P.stun>0||P.down>0||P.guard)return;
+  if(P.atkT<=0||(P.akind==='n'&&P.atkT<Math.max(.15,P.atkD*.3)&&P.combo<4)){P.buf=0;P.combo=P.atkT>0||P.comboT>0?P.combo+1:1;if(P.combo>4)P.combo=1;P.akind='n';
+    P.mv=nextMove(P,P.combo-1);P.atkD=P.atkT=P.mv?P.mv.d:P.combo===4?.42:.32;faceNearest(4.8);P.hitDone=false;P.hitN=0;P.comboT=P.atkD+.25;C.blip(300,520,.05,'triangle',.05)}
 }
 function togglePause(){B.paused=!B.paused;B.pSel=0;$('#bPause').className='pause'+(B.paused?' on':'');renderPause();C.sfx.move();
   if(B.paused){drawMap($('#pmap').getContext('2d'),768,576,true);forceBoxes();$('#bPK').innerHTML=`<span style="color:#6f8cff">■</span> ${esc(B.st.ally.join(' '))} &nbsp; <span style="color:#ff4a4a">■</span> ${esc(B.st.enemy.join(' '))} &nbsp; <span style="color:#40ff40">▲</span> You`}}
@@ -651,7 +656,7 @@ function ai(u,dt){
     else if(u.atkT<=0)moveTo(u,T.pos.x,T.pos.z,u.speed,dt,u.reach*.85);
     else u.yaw+=angD(Math.atan2(T.pos.x-u.pos.x,T.pos.z-u.pos.z),u.yaw)*Math.min(1,dt*6);
     const wait=onP&&P.down>0;
-    if(d<=u.reach+(onP?.25:0)&&u.cd<=0&&u.atkT<=0&&!wait){u.atkD=u.atkT=onP?.38:.42;u.hitDone=false;u.cd=onP?.7+Math.random()*.9:(u.kind==='grunt'?1.7:1.05)+Math.random()*(u.kind==='grunt'?1.4:.6)}
+    if(d<=u.reach+(onP?.25:0)&&u.cd<=0&&u.atkT<=0&&!wait){u.mv=u.kind==='grunt'?null:nextMove(u,u.mvI=(u.mvI||0)+1);u.atkD=u.atkT=u.mv?u.mv.d*1.1:onP?.38:.42;u.hitDone=false;u.cd=onP?.7+Math.random()*.9:(u.kind==='grunt'?1.7:1.05)+Math.random()*(u.kind==='grunt'?1.4:.6)}
   }else if(u.kind==='grunt'){
     const l=alive(u.leader)?u.leader:null;
     if(l)moveTo(u,l.pos.x+u.off.x,l.pos.z+u.off.y,u.speed*.8,dt,1.2);
@@ -659,7 +664,7 @@ function ai(u,dt){
     let goal=null,bd=1e9;for(const v of B.units)if(v.faction==='enemy'&&v.kind==='officer'&&alive(v)){const d=v.pos.distanceTo(u.pos);if(d<bd){bd=d;goal=v}}
     if(goal)moveTo(u,goal.pos.x,goal.pos.z,u.speed*.75,dt,8);
   }else moveTo(u,u.home.x,u.home.y,u.speed*.5,dt,2);
-  if(u.atkT>0){u.atkT-=dt;if(!u.hitDone&&u.atkT<u.atkD*.5){u.hitDone=true;if(T&&Math.hypot(T.pos.x-u.pos.x,T.pos.z-u.pos.z)<u.reach+.7&&!(T===P&&P.down>0))damage(T,u.dmg*(peon&&T===P?2.5:1),u)}/* troopers hit you much harder than they hit each other */}
+  if(u.atkT>0){u.atkT-=dt;if(!u.hitDone&&u.atkT<u.atkD*(u.mv?1-hitsOf(u.mv)[0]:.5)){u.hitDone=true;if(T&&Math.hypot(T.pos.x-u.pos.x,T.pos.z-u.pos.z)<u.reach+.7&&!(T===P&&P.down>0))damage(T,u.dmg*(peon&&T===P?2.5:1),u)}/* troopers hit you much harder than they hit each other */}
 }
 let padPrev={};
 function player(dt){
@@ -674,7 +679,7 @@ function player(dt){
   P.guard=held&&P.stun<=0&&P.down<=0&&P.atkT<=0&&B.vecT<=0;
   if(P.stun>0||P.down>0){ix=0;iz=0}
   const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
-  P.iframe=(P.iframe||0)-dt;P.comboT=(P.comboT||0)-dt;if(P.comboT<=0&&P.atkT<=0)P.combo=0;
+  P.iframe=(P.iframe||0)-dt;P.comboT=(P.comboT||0)-dt;P.buf=(P.buf||0)-dt;comboStep(P);if(P.comboT<=0&&P.atkT<=0)P.combo=0;
   const fx=Math.sin(B.cy),fz=Math.cos(B.cy),rx=-Math.cos(B.cy),rz=Math.sin(B.cy);
   if(B.vecT>0){
     B.vecT-=dt;B.vecTick-=dt;P.yaw+=dt*16;
@@ -690,12 +695,108 @@ function player(dt){
   }
   if(P.atkT>0){
     P.atkT-=dt;
-    if(P.akind==='n'&&P.atkT>P.atkD*.5){P.pos.x+=Math.sin(P.yaw)*3*dt;P.pos.z+=Math.cos(P.yaw)*3*dt}
-    if(!P.hitDone&&P.atkT<P.atkD*.5){P.hitDone=true;
-      if(P.akind==='n')hitArc(P.reach,1.15,P.dmg*(P.combo===4?1.9:1),P.combo===4?11:5);
-      else hitArc(4.4,Math.PI,P.dmg*1.5,13);}
+    const m=P.mv;
+    if(m){/* this character's own move: carry forward until it lands, then each hit at its moment */
+      const p=1-P.atkT/P.atkD,H=hitsOf(m);
+      if(p<H[H.length-1]&&m.st){P.pos.x+=Math.sin(P.yaw)*m.st*dt;P.pos.z+=Math.cos(P.yaw)*m.st*dt;if(m.st>6)P.moving=m.st}
+      while(P.hitN<H.length&&p>=H[P.hitN]){P.hitN++;hitArc(m.rng||P.reach,m.arc||1.15,P.dmg*(m.dm||1),m.kb||5);if(P.hitN>1||H.length===1&&(m.dm||1)>1.6)C.blip(160,90,.08,'square',.04)}
+    }else{
+      if(P.akind==='n'&&P.atkT>P.atkD*.5){P.pos.x+=Math.sin(P.yaw)*3*dt;P.pos.z+=Math.cos(P.yaw)*3*dt}
+      if(!P.hitDone&&P.atkT<P.atkD*.5){P.hitDone=true;
+        if(P.akind==='n')hitArc(P.reach,1.15,P.dmg*(P.combo===4?1.9:1),P.combo===4?11:5);
+        else hitArc(4.4,Math.PI,P.dmg*1.5,13);}
+    }
   }
 }
+/* ---------------- movesets: every officer fights the way they are ----------------
+   A move: d its length (s); h when it lands (0-1, or a list for several hits); rng/arc/dm/kb the hit
+   (reach, half-angle, damage x, knockback); st how fast it carries you forward; then keyframes [[t,v],...]
+   over the move for the right/left arm (rA,lA: - raises forward/up), legs (rL,lL: - kicks forward),
+   knees (rK,lK, rigs that have them), body twist (tw, radians), lean (ln: + forward), hop (y) and wings (wg).
+   n: the four-hit combo (the fourth is the finisher); c: the charge attack; v: the pose during the Vector attack.
+   Quicker moves hit lighter and slower ones harder, so no one is simply stronger. */
+const T2=Math.PI*2;
+const MOVES={
+  /* Obsidnia, Vector of Destruction: brute force. Slow, crushing hammer-fists, and a leap that ends in a ground-pound */
+  obsidnia:{n:[
+    {d:.42,h:.55,dm:1.25,arc:1,st:2.5,rA:[[0,0],[.35,-2.9],[.58,-.15],[1,0]],ln:[[0,0],[.35,-.12],[.58,.32],[1,0]],tw:[[0,-.15],[.58,.2],[1,0]]},
+    {d:.42,h:.55,dm:1.25,arc:1,st:2.5,lA:[[0,0],[.35,-2.9],[.58,-.15],[1,0]],ln:[[0,0],[.35,-.12],[.58,.32],[1,0]],tw:[[0,.15],[.58,-.2],[1,0]]},
+    {d:.48,h:.58,dm:1.45,arc:1.25,st:2,rA:[[0,0],[.4,-3.1],[.6,-.1],[1,0]],lA:[[0,0],[.4,-3.1],[.6,-.1],[1,0]],ln:[[0,0],[.4,-.2],[.6,.45],[1,0]]},
+    {d:.66,h:.72,dm:2.5,arc:Math.PI,rng:4.3,kb:13,st:1,rA:[[0,0],[.45,-3.1],[.72,-.2],[1,0]],lA:[[0,0],[.45,-3.1],[.72,-.2],[1,0]],y:[[0,0],[.45,1.1],[.72,0],[1,0]],ln:[[0,0],[.45,-.2],[.72,.5],[1,0]],rL:[[0,0],[.45,-.6],[.72,0]],lL:[[0,0],[.45,-.6],[.72,0]]}],
+    c:{d:.6,h:.55,dm:1.7,arc:1.2,rng:3.8,kb:15,st:14,ln:[[0,0],[.2,.55],[.8,.55],[1,0]],rA:[[0,0],[.2,.6],[.8,.6],[1,0]],lA:[[0,0],[.2,.6],[.8,.6],[1,0]]},
+    v:{rA:-3,lA:-3,ln:-.1}},
+  /* Lord Zark, the Prime Evil: savage blade sweeps from both forearms, a spinning wing-slash and a winged pounce */
+  lordzark:{n:[
+    {d:.3,h:.5,dm:.95,arc:1.6,st:3.5,rA:[[0,0],[.3,-2.3],[.6,-.7],[1,0]],tw:[[0,0],[.3,.75],[.6,-.75],[1,0]]},
+    {d:.3,h:.5,dm:.95,arc:1.6,st:3.5,lA:[[0,0],[.3,-2.3],[.6,-.7],[1,0]],tw:[[0,0],[.3,-.75],[.6,.75],[1,0]]},
+    {d:.36,h:.55,dm:1.15,arc:1.3,st:3,rA:[[0,0],[.35,-2.6],[.6,-.5],[1,0]],lA:[[0,0],[.35,-2.6],[.6,-.5],[1,0]],ln:[[0,0],[.35,-.15],[.6,.25],[1,0]],wg:[[0,0],[.35,.5],[1,0]]},
+    {d:.52,h:[.4,.7],dm:1.1,arc:Math.PI,rng:4,kb:11,st:1.5,rA:[[0,0],[.15,-1.6],[.9,-1.6],[1,0]],lA:[[0,0],[.15,-1.6],[.9,-1.6],[1,0]],tw:[[0,0],[.15,0],[.9,T2]],wg:[[0,0],[.15,.7],[.9,.7],[1,0]]}],
+    c:{d:.58,h:.62,dm:1.8,arc:1.3,rng:4,kb:13,st:12,y:[[0,0],[.35,1.3],[.62,0]],rA:[[0,0],[.35,-3],[.62,-.4],[1,0]],lA:[[0,0],[.35,-3],[.62,-.4],[1,0]],wg:[[0,0],[.3,.9],[.62,-.3],[1,0]],ln:[[0,0],[.35,-.2],[.62,.4],[1,0]]},
+    v:{rA:-1.6,lA:-1.6,wg:.8}},
+  /* Primercer, Vector of Chaos: no pattern at all. Each blow is picked at random, at a random speed */
+  primercer:{rnd:true,n:[
+    {d:.34,h:.55,dm:1,arc:Math.PI,rng:3.4,st:2,rA:[[0,0],[.2,-1.5],[.8,-1.5],[1,0]],tw:[[0,0],[.85,T2*.75],[1,T2]]},
+    {d:.32,h:[.35,.7],dm:.6,arc:1.2,st:4,rA:[[0,0],[.2,-2.6],[.4,-.3],[.6,-2.4],[.8,-.3],[1,0]],lA:[[0,0],[.2,-.3],[.4,-2.6],[.6,-.3],[.8,-2.4],[1,0]],tw:[[0,0],[.3,.4],[.6,-.4],[1,0]]},
+    {d:.34,h:.55,dm:1.1,arc:.9,st:9,ln:[[0,0],[.3,-.3],[.55,.75],[1,0]],rA:[[0,0],[.55,.7],[1,0]],lA:[[0,0],[.55,.7],[1,0]]},
+    {d:.38,h:.55,dm:1.1,arc:1,st:5,y:[[0,0],[.4,.8],[.7,0]],rL:[[0,0],[.3,.4],[.55,-1.7],[.8,0]],lL:[[0,0],[.4,.5],[.8,0]],ln:[[0,0],[.55,-.3],[1,0]]},
+    {d:.32,h:.5,dm:.95,arc:1.4,st:3,lA:[[0,0],[.3,-2.4],[.55,-.5],[1,0]],tw:[[0,0],[.3,-1],[.55,.6],[1,0]],ln:[[0,0],[.3,.2],[1,0]]}],
+    c:{d:.78,h:[.3,.55,.8],dm:.75,arc:Math.PI,rng:3.8,kb:9,st:5,rA:[[0,0],[.1,-1.5],[.9,-1.5],[1,0]],lA:[[0,0],[.1,-1.5],[.9,-1.5],[1,0]],tw:[[0,0],[.1,0],[.95,T2*2]],y:[[0,0],[.5,.35],[1,0]]},
+    v:{rA:-2.6,lA:-.6,ln:.2}},
+  /* Tyromairon, Vector of Darkness: patient and sly. Low, darting thrusts, a feint to the side, and a twin blast at the end */
+  tyromairon:{n:[
+    {d:.28,h:.55,dm:.9,arc:.9,rng:3.7,st:7,ln:[[0,.1],[.3,.45],[1,0]],rA:[[0,.3],[.3,.5],[.55,-1.6],[1,0]],rL:[[0,0],[.55,-.5],[1,0]],lL:[[0,0],[.55,.4],[1,0]]},
+    {d:.28,h:.55,dm:.9,arc:.9,rng:3.7,st:7,ln:[[0,.1],[.3,.45],[1,0]],lA:[[0,.3],[.3,.5],[.55,-1.6],[1,0]],lL:[[0,0],[.55,-.5],[1,0]],rL:[[0,0],[.55,.4],[1,0]]},
+    {d:.36,h:.6,dm:1.2,arc:1.3,st:2,tw:[[0,0],[.35,-1.1],[.6,.5],[1,0]],rA:[[0,0],[.35,-.5],[.6,-1.8],[1,0]],ln:[[0,0],[.35,.35],[1,0]]},
+    {d:.5,h:.65,dm:2.3,arc:.75,rng:4.6,kb:14,st:0,ln:[[0,0],[.45,.5],[.65,-.05],[1,0]],rA:[[0,0],[.45,.6],[.65,-1.65],[1,0]],lA:[[0,0],[.45,.6],[.65,-1.65],[1,0]]}],
+    c:{d:.44,h:.62,dm:1.7,arc:1,rng:3.8,kb:12,st:18,ln:[[0,0],[.15,.6],[.6,.6],[1,0]],rA:[[0,0],[.3,.9],[.62,-1.6],[1,0]],lA:[[0,0],[.3,.9],[.62,-1.6],[1,0]],y:[[0,0],[.3,-.25],[.62,0]]},
+    v:{rA:-1.6,lA:-1.6,ln:.35}},
+  /* Tyronihlus, Vector of Order: drilled and exact. Upright, straight jabs in strict rhythm, then a stamp and drive */
+  tyronihlus:{n:[
+    {d:.3,h:.5,dm:.95,arc:.85,rng:3.6,st:3,rA:[[0,0],[.25,.4],[.5,-1.6],[1,0]]},
+    {d:.3,h:.5,dm:.95,arc:.85,rng:3.6,st:3,lA:[[0,0],[.25,.4],[.5,-1.6],[1,0]]},
+    {d:.3,h:.5,dm:.95,arc:.85,rng:3.6,st:3,rA:[[0,0],[.25,.4],[.5,-1.6],[1,0]]},
+    {d:.46,h:.6,dm:2.1,arc:.95,rng:4.1,kb:12,st:4,lL:[[0,0],[.35,-.9],[.6,0]],rA:[[0,0],[.35,.4],[.6,-1.6],[1,0]],lA:[[0,0],[.35,.4],[.6,-1.6],[1,0]]}],
+    c:{d:.7,h:[.3,.55,.8],dm:.8,arc:.9,rng:3.8,kb:8,st:5,rA:[[0,0],[.3,-1.6],[.42,0],[.8,-1.6],[1,0]],lA:[[0,0],[.3,0],[.55,-1.6],[.67,0],[1,0]],lL:[[0,0],[.3,-.4],[.42,0],[.55,-.4],[.67,0],[.8,-.4],[1,0]]},
+    v:{rA:-3,lA:0}},
+  /* Tyrotaronus, Vector of Neutrality: every move balanced by its mirror. Calm, even sweeps and a measured turn */
+  tyrotaronus:{n:[
+    {d:.34,h:.55,dm:1.05,arc:1.4,st:2.5,rA:[[0,0],[.3,-1.6],[.7,-1.6],[1,0]],tw:[[0,0],[.3,.7],[.7,-.7],[1,0]]},
+    {d:.34,h:.55,dm:1.05,arc:1.4,st:2.5,lA:[[0,0],[.3,-1.6],[.7,-1.6],[1,0]],tw:[[0,0],[.3,-.7],[.7,.7],[1,0]]},
+    {d:.38,h:.6,dm:1.15,arc:1,st:2.5,rA:[[0,0],[.35,.5],[.6,-1.6],[1,0]],lA:[[0,0],[.35,.5],[.6,-1.6],[1,0]]},
+    {d:.56,h:.6,dm:2.1,arc:Math.PI,rng:4,kb:11,st:0,rA:[[0,0],[.15,-1.6],[.9,-1.6],[1,0]],lA:[[0,0],[.15,-1.6],[.9,-1.6],[1,0]],tw:[[0,0],[.15,0],[.9,T2]]}],
+    c:{d:.62,h:.65,dm:1.6,arc:Math.PI,rng:4.4,kb:12,st:0,rA:[[0,0],[.45,-3],[.65,-.6],[1,0]],lA:[[0,0],[.45,-3],[.65,-.6],[1,0]],y:[[0,0],[.45,.3],[.65,0]]},
+    v:{rA:-1.6,lA:-1.6}},
+  /* Archamus, the Prime Good: righteous and deliberate. Heavy hammer blows, and a leaping judgment smash */
+  archamus:{n:[
+    {d:.44,h:.6,dm:1.3,arc:1,st:2,rA:[[0,0],[.4,-3],[.6,-.2],[1,0]],ln:[[0,0],[.4,-.12],[.6,.3],[1,0]]},
+    {d:.44,h:.6,dm:1.3,arc:1.7,st:2,rA:[[0,0],[.3,-1.5],[.85,-1.5],[1,0]],tw:[[0,0],[.35,1],[.65,-.9],[1,0]]},
+    {d:.42,h:.6,dm:1.25,arc:1.1,st:2,rA:[[0,.3],[.35,.9],[.6,-2.7],[1,0]],ln:[[0,0],[.35,.25],[.6,-.15],[1,0]]},
+    {d:.7,h:.72,dm:2.7,arc:Math.PI,rng:4.6,kb:14,st:1.5,rA:[[0,0],[.5,-3.1],[.72,-.2],[1,0]],lA:[[0,0],[.5,-3.1],[.72,-.2],[1,0]],y:[[0,0],[.5,.8],[.72,0]],ln:[[0,0],[.5,-.2],[.72,.45],[1,0]]}],
+    c:{d:.6,h:.6,dm:1.7,arc:1.1,rng:4.2,kb:14,st:12,rA:[[0,0],[.25,.5],[.6,-1.6],[1,0]],lA:[[0,0],[.25,.5],[.6,-1.6],[1,0]],ln:[[0,0],[.6,.35],[1,0]]},
+    v:{rA:-3,lA:-2.2}},
+  /* Apolinothanatus, Vector of Light: graceful and flowing. Sweeping arcs, a rising pirouette, and a gliding dash */
+  apolinothanatus:{n:[
+    {d:.34,h:.55,dm:1,arc:1.5,st:3,rA:[[0,0],[.3,-2],[.7,-1],[1,0]],tw:[[0,0],[.3,.8],[.75,-.8],[1,0]],y:[[0,0],[.5,.18],[1,0]]},
+    {d:.34,h:.55,dm:1,arc:1.5,st:3,lA:[[0,0],[.3,-2],[.7,-1],[1,0]],tw:[[0,0],[.3,-.8],[.75,.8],[1,0]],y:[[0,0],[.5,.18],[1,0]]},
+    {d:.4,h:.6,dm:1.15,arc:Math.PI,rng:3.4,st:2,rA:[[0,-.5],[.6,-2.3],[1,0]],lA:[[0,-.5],[.6,-2.3],[1,0]],tw:[[0,0],[.9,T2]],y:[[0,0],[.6,.35],[1,0]]},
+    {d:.6,h:.7,dm:2.1,arc:Math.PI,rng:4.3,kb:12,st:1,rA:[[0,0],[.5,-2.8],[.85,-1.4],[1,0]],lA:[[0,0],[.5,-2.8],[.85,-1.4],[1,0]],tw:[[0,0],[.9,T2]],y:[[0,0],[.55,.65],[1,0]]}],
+    c:{d:.55,h:.6,dm:1.6,arc:1.3,rng:4,kb:12,st:14,y:[[0,0],[.2,.4],[.8,.4],[1,0]],rA:[[0,0],[.3,.8],[.6,-1.9],[1,0]],lA:[[0,0],[.3,.8],[.6,-1.9],[1,0]],ln:[[0,0],[.3,.3],[.6,0]]},
+    v:{rA:-2.7,lA:-2.7,y:.4}},
+  /* Taredesiba I, the Emperor: the quickest fighter on the field. A trained martial artist's jab, cross, front kick and roundhouse */
+  taredesiba:{n:[
+    {d:.22,h:.5,dm:.7,arc:.9,st:4,rA:[[0,0],[.45,-1.6],[1,0]],lA:[[0,-.55],[1,-.55]],tw:[[0,0],[.45,-.25],[1,0]]},
+    {d:.22,h:.5,dm:.7,arc:.9,st:4,lA:[[0,-.55],[.45,-1.6],[1,0]],rA:[[0,-.55],[1,-.55]],tw:[[0,0],[.45,.3],[1,0]]},
+    {d:.3,h:.55,dm:.95,arc:.9,rng:3.8,st:3,rL:[[0,0],[.3,-1.2],[.55,-1.55],[.8,0]],rK:[[0,0],[.3,1.5],[.55,0],[.8,0]],rA:[[0,-.55],[1,-.55]],lA:[[0,-.55],[1,-.55]],ln:[[0,0],[.55,-.15],[1,0]]},
+    {d:.42,h:.6,dm:1.7,arc:Math.PI,rng:3.9,kb:12,st:1.5,lL:[[0,0],[.3,-1.4],[.8,-1.4],[1,0]],tw:[[0,0],[.2,0],[.9,T2]],y:[[0,0],[.5,.25],[1,0]],rA:[[0,-.55],[1,-.55]],lA:[[0,-.55],[1,-.55]]}],
+    c:{d:.46,h:.6,dm:1.6,arc:1.1,rng:3.8,kb:13,st:15,y:[[0,0],[.35,.7],[.7,0]],rL:[[0,0],[.35,-1.4],[.8,0]],rK:[[0,0],[.35,1.7],[.8,0]],rA:[[0,0],[.35,.6],[1,0]],lA:[[0,0],[.35,.6],[1,0]]},
+    v:{rA:-1.6,lA:-1.6,ln:-.1}}
+};
+const kf=(K,p)=>{if(!K)return 0;if(p<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(p<=K[i][0]){const a=K[i-1],b=K[i],t=(p-a[0])/Math.max(1e-6,b[0]-a[0]),e=t*t*(3-2*t);return a[1]+(b[1]-a[1])*e}return K[K.length-1][1]};
+const hitsOf=m=>Array.isArray(m.h)?m.h:[m.h];
+/* the next combo move for a unit; Primercer's are random, in order and speed */
+function nextMove(u,i){const S=MOVES[u.model];if(!S)return null;
+  if(S.rnd){const m=S.n[Math.floor(Math.random()*S.n.length)],f=.8+Math.random()*.45;return {...m,d:m.d*f,dm:(m.dm||1)*(i===3?1.8:1)*f,arc:i===3?Math.PI:m.arc,kb:i===3?12:m.kb}}
+  return S.n[i%4]}
 function anim(u,dt){
   const R=u.rig,root=u.root;
   if(u.dead){u.deadT+=dt;root.rotation.x=-Math.min(1,u.deadT*3)*Math.PI/2;if(u.deadT>1.4)root.position.y=u.pos.y-(u.deadT-1.4)*1.5;if(u.deadT>2.6){u.gone=true;root.visible=false}return}
@@ -705,13 +806,17 @@ function anim(u,dt){
   set('leftLeg',sw);set('rightLeg',-sw);set('leftArm',-sw*.6);
   const vec=u===B.P&&B.vecT>0;
   if(u.down>0){/* knocked flat, then back up */const k=u.down>.35?1:u.down/.35;root.position.set(u.pos.x,u.pos.y+.15*k,u.pos.z);root.rotation.y=u.yaw;root.rotation.x=-1.35*Math.min(1,(.9-u.down)*8)*k;set('leftArm',-.4*k);set('rightArm',-.4*k);return}
+  let tw=0,ln=0,hy=0,wg=0;
   if(u.guard){set('leftArm',-1.5);set('rightArm',-1.3)}
-  else if(vec){set('leftArm',-2.7);set('rightArm',-2.7)}
+  else if(vec){const v=MOVES[u.model]?.v||{rA:-2.7,lA:-2.7};set('leftArm',v.lA||0);set('rightArm',v.rA||0);ln=v.ln||0;hy=(v.y||0)+Math.sin(B.t*6)*.05;wg=v.wg||0}
+  else if(u.atkT>0&&u.mv){/* this character's own move */const m=u.mv,p=clamp(1-u.atkT/u.atkD);
+    set('rightArm',kf(m.rA,p));set('leftArm',kf(m.lA,p));set('rightLeg',kf(m.rL,p));set('leftLeg',kf(m.lL,p));set('rightKnee',kf(m.rK,p));set('leftKnee',kf(m.lK,p));
+    tw=kf(m.tw,p);ln=kf(m.ln,p);hy=kf(m.y,p);wg=kf(m.wg,p)}
   else if(u.atkT>0){const p=1-u.atkT/u.atkD;set('rightArm',u.akind==='c'?-1.6:lerp(-2.7,-.3,clamp(p*1.6)));if(u.akind==='c')set('leftArm',-1.6)}
   else if(!u.guard)set('rightArm',sw*.6);
   if(R.tail)R.tail.o.rotation.y=R.tail.r.y+Math.sin(u.ph*.5)*.25;
-  if(R.leftWing){R.leftWing.o.rotation.y=R.leftWing.r.y+Math.sin(u.ph*.4)*.2;R.rightWing.o.rotation.y=R.rightWing.r.y-Math.sin(u.ph*.4)*.2}
-  root.position.set(u.pos.x,u.pos.y+(u.hitT>0?.08:0),u.pos.z);root.rotation.y=u.yaw;root.rotation.x=u.hitT>0||u.stun>0?-.18:0;
+  if(R.leftWing){R.leftWing.o.rotation.y=R.leftWing.r.y+Math.sin(u.ph*.4)*.2+wg;R.rightWing.o.rotation.y=R.rightWing.r.y-Math.sin(u.ph*.4)*.2-wg}
+  root.position.set(u.pos.x,u.pos.y+(u.hitT>0?.08:0)+hy,u.pos.z);root.rotation.y=u.yaw+tw;root.rotation.x=u.hitT>0||u.stun>0?-.18:ln;
 }
 /* ---------------- encounter cutscenes (DW2: fade to black, the officer you're about to fight, back to battle) ---------------- */
 const LINES={ /* three per officer, one picked at random; the same in every chapter and in free mode */
