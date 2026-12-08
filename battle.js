@@ -144,7 +144,7 @@ function makeGrunt(col,officer){
   const z=()=>new THREE.Euler();
   return {root:g,rig:{leftLeg:{o:lp,r:z()},rightLeg:{o:rp,r:z()},leftArm:{o:la,r:z()},rightArm:{o:ra,r:z()}}};
 }
-const FIND={leftLeg:['leftLeg','UpperLeg_L'],rightLeg:['rightLeg','UpperLeg_R'],leftArm:['leftArm','UpperArm_L'],rightArm:['rightArm','UpperArm_R'],head:['head','Head'],tail:['tail'],leftWing:['leftWing'],rightWing:['rightWing']};
+const FIND={leftLeg:['leftLeg','UpperLeg_L'],rightLeg:['rightLeg','UpperLeg_R'],leftArm:['leftArm','UpperArm_L'],rightArm:['rightArm','UpperArm_R'],head:['head','Head'],leftKnee:['LowerLeg_L'],rightKnee:['LowerLeg_R'],tail:['tail'],leftWing:['leftWing'],rightWing:['rightWing']};
 function modelUnit(id){
   const m=C.MODELS[id];if(!m)return null;
   const c=C.skelClone(m.root),w=new THREE.Group();w.add(c);
@@ -556,11 +556,18 @@ const GO_COL={'Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','
 const mixHex=(h,w)=>{const n=parseInt(h.slice(1),16),f=c=>Math.round(c+(255-c)*w);return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`};
 function goFigure(id,col){
   const u=modelUnit(id);if(!u)return null;
-  const W=480,H=600,sc=new THREE.Scene(),root=u.root,R=u.rig,set=(n,x)=>{const q=R[n];if(q)q.o.rotation.x=q.r.x+x};
+  const W=480,H=600,sc=new THREE.Scene(),root=u.root,R=u.rig;
+  /* bend a limb about the model's own side-to-side axis, whatever way its bone is oriented
+     (skinned rigs such as Taredesiba I's have bones with their own local axes) */
+  const qr=new THREE.Quaternion(),qp=new THREE.Quaternion(),set=(n,x)=>{const q=R[n];if(!q)return;const o=q.o;
+    root.updateMatrixWorld(true);root.getWorldQuaternion(qr);o.parent.getWorldQuaternion(qp);
+    const ax=new THREE.Vector3(1,0,0).applyQuaternion(qr).applyQuaternion(qp.invert());
+    o.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(ax.normalize(),x))};
   /* the kneel from the defeat cutscene: one knee down, arms hanging, head bowed */
-  root.rotation.order='YXZ';root.rotation.set(.22,.5,0);root.position.y=-.42;
-  set('leftArm',-.6);set('rightArm',.1);set('leftLeg',-1.45);set('rightLeg',.95);if(R.head)R.head.o.rotation.x=R.head.r.x+.5;
-  sc.add(root);root.updateMatrixWorld(true);
+  sc.add(root);
+  set('leftArm',-.6);set('rightArm',.1);set('head',.5);
+  if(R.leftKnee){set('leftLeg',-1.4);set('leftKnee',1.5);set('rightLeg',.1);set('rightKnee',1.55)}else{set('leftLeg',-1.45);set('rightLeg',.95)}
+  root.rotation.order='YXZ';root.rotation.set(.22,.5,0);root.position.y=-.42;root.updateMatrixWorld(true);
   const b=new THREE.Box3().setFromObject(root),cy=(b.min.y+b.max.y)/2,h=Math.max(b.max.y-b.min.y,(b.max.x-b.min.x)*H/W,.5);
   const cam=new THREE.PerspectiveCamera(26,W/H,.1,200),d=h*.5/Math.tan(13*Math.PI/180)*1.02;
   cam.position.set((b.min.x+b.max.x)/2,cy+h*.12,d+b.max.z);cam.lookAt((b.min.x+b.max.x)/2,cy,0);
@@ -770,7 +777,10 @@ function officerPose(u,c,s,dt){
   if(c.kind==='defeat'){
     const kneel=clamp((s-.9)/.4),fall=clamp((s-2.9)/.55),sway=Math.sin(s*5)*.06*(1-kneel);
     root.position.set(u.pos.x,u.pos.y-.42*kneel*(1-fall)+.12*fall,u.pos.z);root.rotation.set(lerp(-.12+sway,.22,kneel)*(1-fall)-fall*Math.PI/2,c.yaw0,0);
-    set('leftArm',lerp(-.25,-.6,kneel));set('rightArm',lerp(-.15,.1,kneel));set('leftLeg',lerp(.1,-1.45,kneel));set('rightLeg',lerp(-.1,.95,kneel));
+    set('leftArm',lerp(-.25,-.6,kneel));set('rightArm',lerp(-.15,.1,kneel));
+    /* rigs with knees kneel properly; one-piece legs lunge so the body still drops */
+    if(R.leftKnee){set('leftLeg',-1.4*kneel);set('leftKnee',1.5*kneel);set('rightLeg',.1*kneel);set('rightKnee',1.55*kneel)}
+    else{set('leftLeg',lerp(.1,-1.45,kneel));set('rightLeg',lerp(-.1,.95,kneel))}
     if(H)H.o.rotation.x=H.r.x+lerp(-.15,.45,kneel);
     if(s<.05)spark(u.pos,true);
   }else{
