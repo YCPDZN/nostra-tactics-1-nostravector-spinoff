@@ -526,7 +526,7 @@ function focus(u){if(!u){camTT.set(0,-1,-2.5);camPT.set(0,16,28)}else{camTT.copy
    ========================================================= */
 const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time:60,
   ally:['Infernal','Legion'],allyCmd:'Lord Zark',enemy:['Order of','Archamus'],enemyCmd:'Archamus',morale:[6,7],troops:[.8,.65],
-  allyOff:['Obsidnia','Primercer'],enemyOff:['Apolinothanatus'],
+  allyOff:['Obsidnia','Primercer'],enemyOff:['Apolinothanatus'],bridgeCut:true,
   /* allied forces fighting on the same side under their own leader */
   allyForces:[{cmd:'Tyromairon',off:['Tyrotaronus','Tyronihlus'],name:["Tyromairon's",'Forces'],morale:5,troops:.6}],
   playable:['lordzark','obsidnia','primercer','tyromairon','tyronihlus','tyrotaronus'],
@@ -541,7 +541,7 @@ function freeStage(){
   const A=CAMPAIGN,base={...A,short:'The Apotheosis',title:'The Apotheosis',playable:null};
   if(SIDES[sideSel].id==='infernal')return base;
   return {...base,ally:A.enemy,allyCmd:A.enemyCmd,enemy:A.ally,enemyCmd:A.allyCmd,morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],
-    allyOff:A.enemyOff,enemyOff:A.allyOff,allyForces:A.enemyForces,enemyForces:A.allyForces,timeWin:true,
+    allyOff:A.enemyOff,enemyOff:A.allyOff,allyForces:A.enemyForces,enemyForces:A.allyForces,timeWin:true,bridgeCut:false,
     bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, the rite that will lift him beyond flesh and make his Order untouchable. Lord Zark, the Prime Evil, has unleashed the Infernal Legion on the Sanctum with Obsidnia and Primercer at its head, and Tyromairon has brought his own forces and his brothers Tyrotaronus and Tyronihlus. The Order must hold until the rite is complete.',
     win:['Defeat Lord Zark','Protect Archamus until the Apotheosis is complete'],lose:['Archamus is defeated','{you} is defeated'],
     priv:'Obsidnia leads the Legion\'s vanguard across the river. Hold the bridges and Lord Zark\'s advance will stall before it reaches the Sanctum.'};

@@ -314,11 +314,18 @@ function start(){
     items.forEach((it,i)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(it.rx||0,it.ry||0,it.rz||0);o.scale.set(it.s*(it.sx||1),it.s*(it.sy||1),it.s*(it.sx||1));o.updateMatrix();m.setMatrixAt(i,o.matrix);if(colors)m.setColorAt(i,c.setRGB(...colors(it,i)))});
     m.frustumCulled=false;own(m);return m};
   /* bridges: plank deck, posts and rails */
-  const posts=[];
-  for(const [x,z,a] of bridges){const y=hB(x,z),deck=own(new THREE.Mesh(new THREE.BoxGeometry(12,.5,36),LM(0x8a6238)));deck.position.set(x,y+.12,z);deck.rotation.y=a;
-    for(const s of[-1,1]){const px=x+Math.cos(a)*s*5.6,pz=z-Math.sin(a)*s*5.6,r=own(new THREE.Mesh(new THREE.BoxGeometry(.22,.22,36),LM(0x6a4628)));r.position.set(px,y+1.25,pz);r.rotation.y=a;
-      for(let d=-17;d<=17;d+=4.25)posts.push({x:px+Math.sin(a)*d,y:y,z:pz+Math.cos(a)*d,s:1})}}
-  {const pg=new THREE.CylinderGeometry(.16,.18,1.4,5);pg.translate(0,.7,0);inst(pg,LM(0x5a3a1e),posts)}
+  const posts=[],bridgeParts=[];
+  for(const [x,z,a] of bridges){const y=hB(x,z),deck=own(new THREE.Mesh(new THREE.BoxGeometry(12,.5,36),LM(0x8a6238)));deck.position.set(x,y+.12,z);deck.rotation.y=a;deck.userData.keep=true;
+    const bp={deck,rails:[],p0:posts.length,y};bridgeParts.push(bp);
+    for(const s of[-1,1]){const px=x+Math.cos(a)*s*5.6,pz=z-Math.sin(a)*s*5.6,r=own(new THREE.Mesh(new THREE.BoxGeometry(.22,.22,36),LM(0x6a4628)));r.position.set(px,y+1.25,pz);r.rotation.y=a;r.userData.keep=true;bp.rails.push(r);
+      for(let d=-17;d<=17;d+=4.25)posts.push({x:px+Math.sin(a)*d,y:y,z:pz+Math.cos(a)*d,s:1})}
+    bp.p1=posts.length}
+  {const pg=new THREE.CylinderGeometry(.16,.18,1.4,5);pg.translate(0,.7,0);const pm=inst(pg,LM(0x5a3a1e),posts);bridgeParts.forEach(bp=>bp.posts=pm)}
+  /* a destroyed bridge: the river painted back where its deck was */
+  const paintGap=(x,z,a)=>{og.save();const [px,py]=OP([x,z]);og.translate(px,py);og.rotate(-a);og.beginPath();og.rect(-7.5*ox,-19*ox,15*ox,38*ox);og.restore();og.save();og.clip();
+    og.clearRect(0,0,1024,768);roads.forEach(r=>{line(og,OP,r,16*ox,'rgba(120,92,52,.4)');line(og,OP,r,10*ox,'rgba(86,62,34,.72)')});
+    line(og,OP,river,30*ox,'rgba(60,92,40,.5)');line(og,OP,river,13*ox,'rgba(44,92,200,.92)');line(og,OP,river,4*ox,'rgba(170,210,255,.55)');og.restore();
+    ot.needsUpdate=true};
   inst(colGeo,LM(0xe6dfcc),cols);inst(obeliskGeo,marble.clone(),obs);inst(capGeo,gold.clone(),obs);inst(colGeo.clone(),LM(0xd6cfbb),drums);
   /* trees: cypress and broadleaf by the water and in the meadows, dead trees on Zark's ground */
   const part=(g,hex)=>{g=g.index?g.toNonIndexed():g;const c=new THREE.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([c.r,c.g,c.b],i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};
@@ -379,7 +386,7 @@ function start(){
   const forces=[...M.allyForces.map(F=>({side:'ally',name:F.leader,fac:F.fac,col:F.col,mor:F.morale})),...M.enemyForces.map(F=>({side:'enemy',name:F.leader,fac:F.fac,col:F.col,mor:F.morale}))];
   const forceOf=(side,k)=>forces.filter(f=>f.side===side)[k||0];
   const allyCol=forces[0].col,enemyCol=forceOf('enemy').col;
-  B={st,hB,groundCol,near,fx,plaza:SC_,bridges,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,forces,vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
+  B={st,hB,groundCol,near,fx,plaza:SC_,bridges,bridgeParts,paintGap,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,forces,vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
   const add=o=>{
     o.force=o.force||forceOf(o.faction);o.col=o.force.col;o.army=o.force.name;
     const vis=(o.model&&modelUnit(o.model))||makeGrunt(o.col,o.kind!=='grunt');
@@ -620,7 +627,8 @@ function startCut(u){
   $('#bCut').classList.add('on');$('#bCB').style.opacity=0;['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'));
   C.blip(220,90,.45,'sawtooth',.07);
 }
-function skipCut(){const c=B.cut;if(!c)return;const out=CUT.fadeIn+CUT.hold+CUT.show;
+function skipCut(){const c=B.cut;if(!c)return;const out=c.kind==='bridge'?c.out:CUT.fadeIn+CUT.hold+CUT.show,fin=c.kind==='bridge'?.45:CUT.fadeIn;
+  if(c.kind==='bridge'){if(c.t<fin)c.t=out+c.t/fin*.45;else if(c.t<out)c.t=out;else return;C.sfx.move();return}
   /* jump to the fade back to battle, at the same darkness the screen has now */
   if(c.t<CUT.fadeIn)c.t=out+c.t/CUT.fadeIn*CUT.fadeOut;else if(c.t<out)c.t=out;else return;C.sfx.move()}
 function cutFrame(dt){
@@ -668,10 +676,99 @@ function cutFrame(dt){
   for(const k of sparks){if(!k.s.visible)continue;k.t-=dt;const sc=(k.big?2.2:1.3)*Math.max(0,k.t)/(k.big?.32:.2);k.s.scale.setScalar(.2+sc);if(k.t<=0)k.s.visible=false}
   C.renderer.render(scene,cam);
 }
+/* ---------------- Chapter 1: Archamus destroys the bridge ---------------- */
+const BRIDGE_LINE='None of you will set foot in the Sanctum!';
+function startBridgeCut(i){
+  B.bridgeDone=true;
+  const [x,z,a]=B.bridges[i],bp=B.bridgeParts[i],P=B.P,ax=Math.sin(a),az=Math.cos(a);
+  /* the end of the bridge on the player's side, and the camera on that bank */
+  const sgn=(P.pos.x-x)*ax+(P.pos.z-z)*az>0?1:-1,sx=az,sz=-ax;
+  const shotB={pos:new THREE.Vector3(x+ax*sgn*46+sx*16,bp.y+13,z+az*sgn*46+sz*16),look:new THREE.Vector3(x,bp.y+1,z)};
+  /* the beam of light and the glow around Archamus's hands */
+  const gold=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.5,1,16,1,true),gold(0xffd860));beam.geometry.translate(0,.5,0);beam.userData.own=true;world.add(beam);
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,1,12,1,true),gold(0xfffbe0));core.geometry.translate(0,.5,0);core.userData.own=true;world.add(core);
+  const orb=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkMat.map,color:0xffe080,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:0}));world.add(orb);
+  const light=new THREE.PointLight(0xffd070,0,60,1.2);world.add(light);
+  B.cut={kind:'bridge',i,x,z,a,bp,shotB,beam,core,orb,light,t:0,ph:0,debris:[],padPrev:{},out:7.15,len:7.9};
+  $('#bCut').classList.add('on');$('#bCB').style.opacity=0;['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'));
+  C.blip(160,60,.6,'sawtooth',.07);
+}
+function hideBridge(c){if(c.hidden)return;c.hidden=true;const bp=c.bp;
+  bp.deck.visible=false;bp.rails.forEach(r=>r.visible=false);
+  const zero=new THREE.Matrix4().makeScale(0,0,0);for(let k=bp.p0;k<bp.p1;k++)bp.posts.setMatrixAt(k,zero);bp.posts.instanceMatrix.needsUpdate=true}
+function shatterBridge(c){
+  const {bp,x,z,a}=c,M=new THREE.MeshLambertMaterial({color:0x8a6238}),R=new THREE.MeshLambertMaterial({color:0x6a4628});c.mats=[M,R];
+  hideBridge(c);c.painted=true;B.paintGap(x,z,a);
+  for(let k=0;k<22;k++){const d=(Math.random()-.5)*34,w=(Math.random()-.5)*10,rail=k>17,m=new THREE.Mesh(rail?new THREE.BoxGeometry(.25,.25,4+Math.random()*4):new THREE.BoxGeometry(2+Math.random()*3,.45,1.2+Math.random()*2.5),rail?R:M);
+    m.position.set(x+Math.sin(a)*d+Math.cos(a)*w,bp.y+.3,z+Math.cos(a)*d-Math.sin(a)*w);m.rotation.y=a;m.userData.own=true;world.add(m);
+    const out=Math.max(.2,1-Math.abs(d)/20);c.debris.push({m,v:new THREE.Vector3((Math.random()-.5)*10,14+Math.random()*16*out,(Math.random()-.5)*10),s:new THREE.Vector3(Math.random()*8-4,Math.random()*8-4,Math.random()*8-4)})}
+  for(let k=0;k<8;k++){const p=new THREE.Vector3(x+(Math.random()-.5)*12,bp.y,z+(Math.random()-.5)*26);const sp=sparks[sparkI++%sparks.length];sp.s.position.set(p.x,p.y+1+Math.random()*3,p.z);sp.t=.5+Math.random()*.3;sp.big=true;sp.s.visible=true}
+  const f=$('#bFlash');f.style.transition='none';f.style.opacity=.9;requestAnimationFrame(()=>{f.style.transition='opacity .7s';f.style.opacity=0});
+  C.blip(90,30,.8,'square',.1);C.blip(400,40,.5,'sawtooth',.06);
+}
+function endBridge(c){
+  if(c.done)return;c.done=true;
+  hideBridge(c);
+  c.debris.forEach(d=>{world.remove(d.m);d.m.geometry.dispose()});c.debris.length=0;(c.mats||[]).forEach(m=>m.dispose());
+  [c.beam,c.core].forEach(m=>{world.remove(m);m.geometry.dispose();m.material.dispose()});world.remove(c.orb);c.orb.material.dispose();world.remove(c.light);
+  if(!c.painted)B.paintGap(c.x,c.z,c.a);
+  const i=B.bridges.findIndex(b=>b[0]===c.x&&b[1]===c.z);if(i>=0){B.bridges.splice(i,1);B.bridgeParts.splice(i,1)}
+}
+function bridgeFrame(dt){
+  const c=B.cut,A=B.enemyCmd,P=B.P;c.t+=dt;
+  try{const p=[...(navigator.getGamepads?.()||[])].find(Boolean);if(p){const b=p.buttons||[],now=!!(b[0]?.pressed||b[2]?.pressed||b[9]?.pressed);if(now&&!c.padPrev.s)skipCut();c.padPrev.s=now}}catch(e){}
+  const t=c.t,t1=.45,t2=.75,t3=3.55,t4=c.out,t5=t4+.45,t6=c.len;
+  let blk;if(t<t1)blk=t/t1;else if(t<t2)blk=1;else if(t<t4)blk=1-clamp((t-t2)/.35);else if(t<t5)blk=(t-t4)/.45;else blk=1-clamp((t-t5)/.3);
+  $('#bCB').style.opacity=blk;
+  if(c.ph===0&&t>=t1+.15){c.ph=1;$('#s-battle').classList.add('cutting');A.atkT=0;
+    /* he faces out of the Sanctum, so the camera stands in the open with the spire behind him */
+    {const S=B.plaza,dx=A.pos.x-S.x,dz=A.pos.z-S.z;A.yaw=Math.hypot(dx,dz)>1&&Math.hypot(dx,dz)<40?Math.atan2(dx,dz):Math.atan2(c.x-A.pos.x,c.z-A.pos.z)}
+    const cl=$('#bCL');cl.innerHTML=esc(A.army);cl.style.color=A.force.col;cl.classList.toggle('dk',C.isDark(A.force.col));$('#bCN').textContent=A.name;$('#bCQ').textContent=C.S.subs==='Off'?'':'"'+BRIDGE_LINE+'"'}
+  if(c.ph===1&&t>=t2+.4){c.ph=2;$('#bCL').classList.add('on');$('#bCN').classList.add('on');C.blip(200,900,1.4,'triangle',.05)}
+  if(c.ph===2&&t>=t2+1){c.ph=3;$('#bCQ').classList.add('on')}
+  if(c.ph>=1&&c.ph<4&&t>=t3){c.ph=4;['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'))}
+  if(c.ph===4&&t>=t3+.95){c.ph=5;shatterBridge(c)}
+  if(c.ph<9&&t>=t4+.45){c.ph=9;$('#s-battle').classList.remove('cutting');['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'));endBridge(c);B.snap=true;
+    const H=A.rig.head;if(H)H.o.rotation.x=H.r.x}
+  if(t>=t6){B.cut=null;$('#bCut').classList.remove('on');$('#bCB').style.opacity=0;say(`${nm(A)} has destroyed the bridge!!`);C.renderer.render(scene,cam);return}
+  const R=A.rig,set=(n,x)=>{const q=R[n];if(q)q.o.rotation.x=q.r.x+x};
+  if(c.ph>=1&&c.ph<4){
+    /* shot A: Archamus calls down the light */
+    /* pick an angle round him where no wall or rock is in the way */
+    if(c.aOff===undefined){const clear=(px,pz)=>!B.boxes.some(b=>Math.abs(px-b.x)<b.hw+1.2&&Math.abs(pz-b.z)<b.hd+1.2)&&!B.near(px,pz).some(q=>Math.hypot(px-q.x,pz-q.z)<q.r+1);
+      c.aOff=[0,.7,-.7,1.4,-1.4,2.2,-2.2,Math.PI].find(o=>[[.5,5.8],[-.2,4.9],[.15,5.3]].every(([an,d])=>{const y=A.yaw+o+an;return clear(A.pos.x+Math.sin(y)*d,A.pos.z+Math.cos(y)*d)&&clear(A.pos.x+Math.sin(y)*d*.5,A.pos.z+Math.cos(y)*d*.5)}))??0}
+    const yw=A.yaw+c.aOff,k=clamp((t-t2)/(t3-t2)),f=[Math.sin(yw),Math.cos(yw)],sd=[f[1],-f[0]],an=lerp(.5,-.2,k),dist=lerp(5.8,4.9,k);
+    const cx=A.pos.x+(f[0]*Math.cos(an)+sd[0]*Math.sin(an))*dist,cz=A.pos.z+(f[1]*Math.cos(an)+sd[1]*Math.sin(an))*dist;
+    cam.position.set(cx,A.pos.y+lerp(1.1,1.3,k),cz);
+    {const dx=A.pos.x-cx,dz=A.pos.z-cz,l=Math.hypot(dx,dz)||1;cam.lookAt(A.pos.x+dz/l*1.2,A.pos.y+lerp(1.5,1.6,k),A.pos.z-dx/l*1.2);
+      for(const v of B.units){if(v===A||v.gone)continue;const px=v.pos.x-cx,pz=v.pos.z-cz,along=(px*dx+pz*dz)/l,side=Math.abs(px*dz-pz*dx)/l;v.root.visible=v.pos.distanceTo(A.pos)<120&&!(along>-1.5&&along<l+.6&&side<1.6)&&Math.hypot(px,pz)>2.2}}
+    const up=clamp((t-t2)/.7);set('leftArm',-2.9*up);set('rightArm',-2.9*up);set('leftLeg',0);set('rightLeg',0);if(R.head)R.head.o.rotation.x=R.head.r.x-.3*up;
+    A.root.visible=true;A.root.position.set(A.pos.x,A.pos.y,A.pos.z);A.root.rotation.set(0,A.yaw,0);
+    const g=clamp((t-t2-.5)/1.2),pulse=1+Math.sin(t*14)*.08;c.orb.position.set(A.pos.x,A.pos.y+2.9,A.pos.z);c.orb.scale.setScalar((.6+g*1.3)*pulse);c.orb.material.opacity=g*.85;
+    c.light.position.set(A.pos.x,A.pos.y+3,A.pos.z);c.light.intensity=g*6;
+    /* the light rises from his hands into the sky */
+    const rise=clamp((t-t2-1.4)/.8);c.core.position.set(A.pos.x,A.pos.y+3,A.pos.z);c.core.scale.set(.5,1+rise*160,.5);c.core.material.opacity=rise*.8;
+  }else if(c.ph>=4&&c.ph<9){
+    /* shot B: the light falls on the bridge */
+    c.orb.material.opacity=0;c.light.position.set(c.x,c.bp.y+6,c.z);
+    const s=c.shotB,k=t-t3,hit=.95,shake=k>hit?Math.max(0,1-(k-hit)/1.2)*.9:0;
+    cam.position.set(s.pos.x+(Math.random()-.5)*shake,s.pos.y+(Math.random()-.5)*shake,s.pos.z+(Math.random()-.5)*shake);cam.lookAt(s.look);
+    for(const v of B.units)if(!v.gone)v.root.visible=v.pos.distanceTo(s.look)<150;
+    const fall=clamp(k/hit),top=c.bp.y+170*(1-fall*fall);
+    const fade=k<hit?1:Math.max(0,1-(k-hit)/1.6),w=k<hit?1:1+(k-hit)*2.5;
+    c.beam.position.set(c.x,top,c.z);c.beam.scale.set(w,c.bp.y+200-top,w);c.beam.material.opacity=.55*fade;
+    c.core.position.set(c.x,top,c.z);c.core.scale.set(w,c.bp.y+200-top,w);c.core.material.opacity=.9*fade;
+    c.light.intensity=(k<hit?fall:fade)*9;
+    for(const d of c.debris){d.v.y-=32*dt;d.m.position.addScaledVector(d.v,dt);d.m.rotation.x+=d.s.x*dt;d.m.rotation.y+=d.s.y*dt;d.m.rotation.z+=d.s.z*dt;if(d.m.position.y<c.bp.y-3)d.m.visible=false}
+  }
+  for(const k of sparks){if(!k.s.visible)continue;k.t-=dt;const sc=(k.big?2.2:1.3)*Math.max(0,k.t)/(k.big?.32:.2)*(c.ph>=4?3:1);k.s.scale.setScalar(.2+sc);if(k.t<=0)k.s.visible=false}
+  C.renderer.render(scene,cam);
+}
 function frame(dt,t){
   if(!B)return;
   if(B.paused){C.renderer.render(scene,cam);return}
-  if(B.cut){cutFrame(dt);return}
+  if(B.cut){B.cut.kind==='bridge'?bridgeFrame(dt):cutFrame(dt);return}
   B.t+=dt;
   if(!B.over){B.time-=dt;if(B.time<=0){B.time=0;B.st.timeWin?end(true,'The Apotheosis is complete!!'):end(false,'Time is up…')}}
   const m=Math.floor(B.time/60),s=Math.floor(B.time%60);$('#bT').textContent=`${m}:${String(s).padStart(2,'0')}`;
@@ -694,7 +791,7 @@ function frame(dt,t){
     const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,r=a.rad+b.rad;if(Math.abs(dx)>r||Math.abs(dz)>r)continue;const d=Math.hypot(dx,dz)||.01;if(d<r){const p=(r-d)/2/d;
       const wa=a===B.P?.25:1,wb=b===B.P?.25:1;a.pos.x-=dx*p*wa;a.pos.z-=dz*p*wa;b.pos.x+=dx*p*wb;b.pos.z+=dz*p*wb}}}
   for(const u of us){if(u.dead)continue;u.pos.x=clamp(u.pos.x,-W,W);u.pos.z=clamp(u.pos.z,-D,D);
-    for(const k of B.near(u.pos.x,u.pos.z)){const dx=u.pos.x-k.x,dz=u.pos.z-k.z;if(Math.abs(dx)>k.r||Math.abs(dz)>k.r)continue;const d=Math.hypot(dx,dz)||1;if(d<k.r){const nx=dx/d,nz=dz/d;u.pos.x=k.x+nx*k.r;u.pos.z=k.z+nz*k.r;
+    for(const k of B.near(u.pos.x,u.pos.z)){const dx=u.pos.x-k.x,dz=u.pos.z-k.z;if(Math.abs(dx)>k.r||Math.abs(dz)>k.r)continue;const d=Math.hypot(dx,dz);if(d<k.r){const nx=d>1e-3?dx/d:1,nz=d>1e-3?dz/d:0;u.pos.x=k.x+nx*k.r;u.pos.z=k.z+nz*k.r;
       /* walk round big obstacles instead of sticking to them */
       if(k.r>3&&u.mv&&u!==B.P){let tx=-nz,tz=nx;if(tx*u.mv[0]+tz*u.mv[1]<0){tx=-tx;tz=-tz}u.pos.x+=tx*u.speed*dt*.9;u.pos.z+=tz*u.speed*dt*.9}}}
     for(const b of B.boxes){const r=u.rad,dx=u.pos.x-b.x,dz=u.pos.z-b.z,px=b.hw+r-Math.abs(dx),pz=b.hd+r-Math.abs(dz);if(px>0&&pz>0){if(px<pz)u.pos.x+=Math.sign(dx||1)*px;else u.pos.z+=Math.sign(dz||1)*pz}}
@@ -706,6 +803,10 @@ function frame(dt,t){
   if(B.units.length>260){B.units=B.units.filter(u=>!(u.gone&&(world.remove(u.root),true)))}
   /* sparks */
   for(const k of sparks){if(!k.s.visible)continue;k.t-=dt;const s=(k.big?2.2:1.3)*Math.max(0,k.t)/(k.big?.32:.2);k.s.scale.setScalar(.2+s);if(k.t<=0)k.s.visible=false}
+  /* Chapter 1 on Zark's side: the first bridge you come near, Archamus brings down */
+  if(B.st.bridgeCut&&!B.bridgeDone&&!B.over&&alive(B.P)&&alive(B.enemyCmd)&&B.t>2.5&&B.P.faction==='ally'){
+    for(let i=0;i<B.bridges.length;i++){const [bx,bz]=B.bridges[i];if(Math.hypot(B.P.pos.x-bx,B.P.pos.z-bz)<44){startBridgeCut(i);break}}}
+  if(B.cut){C.renderer.render(scene,cam);return}
   /* the first time you come up against a playable enemy officer, cut to them */
   if(!B.over&&alive(B.P)&&B.t>2.5)for(const u of us)if(u.faction==='enemy'&&u.kind==='officer'&&u.model&&!u.met&&alive(u)&&u.pos.distanceTo(B.P.pos)<24){startCut(u);break}
   /* camera */
