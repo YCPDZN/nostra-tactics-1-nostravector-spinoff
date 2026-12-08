@@ -49,13 +49,14 @@ const css=`
 .res p{margin:10px 0 0;text-align:center;font:italic 700 18px 'Archivo Narrow';animation:blink 1.4s steps(2,jump-none) infinite}
 .bhelp{position:absolute;left:0;right:0;top:288px;text-align:center;font:700 14px 'Archivo Narrow';color:#fff;text-shadow:1px 1px 0 #000,0 0 4px #000;transition:opacity 1s}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
-.gover{position:absolute;inset:0;display:none;opacity:0;transition:opacity 1.2s;overflow:hidden;background:radial-gradient(ellipse at 50% 58%,#3a0808 0%,#140204 45%,#000 80%)}
+.gover{position:absolute;inset:0;display:none;opacity:0;transition:opacity 1.2s;overflow:hidden;background:#000}
 .gover.on{display:block}.gover.show{opacity:1}
 .gover canvas{position:absolute;inset:0;width:100%;height:100%}
-.gover .gw{position:absolute;left:0;right:0;top:168px;text-align:center;font-size:84px!important;letter-spacing:6px;filter:drop-shadow(4px 4px 0 #000) drop-shadow(0 0 18px rgba(255,60,20,.45))}
-.gover .gl{position:absolute;left:150px;right:150px;top:272px;height:2px;background:linear-gradient(90deg,transparent,#c8a040,transparent)}
-.gover .gs{position:absolute;left:0;right:0;top:286px;text-align:center;font:italic 700 17px 'Archivo Narrow';letter-spacing:3px;color:#c9b27a;text-shadow:2px 2px 0 #000;text-transform:uppercase}
-.gover p{position:absolute;left:0;right:0;bottom:64px;margin:0;text-align:center;font:italic 700 18px 'Archivo Narrow';color:#ffd040;text-shadow:2px 2px 0 #000;animation:blink 1.4s steps(2,jump-none) infinite}
+.gover .gw{position:absolute;left:0;right:0;top:34px;text-align:center;font-size:84px!important;letter-spacing:6px;filter:drop-shadow(4px 4px 0 #000) drop-shadow(0 0 18px rgba(255,60,20,.45))}
+.gover .gl{position:absolute;left:150px;right:150px;top:138px;height:2px;background:linear-gradient(90deg,transparent,#c8a040,transparent)}
+.gover .gs{position:absolute;left:0;right:0;top:150px;text-align:center;font:italic 700 17px 'Archivo Narrow';letter-spacing:3px;color:#c9b27a;text-shadow:2px 2px 0 #000;text-transform:uppercase}
+.gover .gn{position:absolute;left:0;right:0;bottom:62px;text-align:center;font:italic 900 26px 'Archivo Narrow';letter-spacing:4px;text-transform:uppercase;color:var(--gc,#fff);text-shadow:2px 2px 0 #000,0 0 14px var(--gc,#fff)}
+.gover p{position:absolute;left:0;right:0;bottom:30px;margin:0;text-align:center;font:italic 700 18px 'Archivo Narrow';color:#ffd040;text-shadow:2px 2px 0 #000;animation:blink 1.4s steps(2,jump-none) infinite}
 .cut{position:absolute;inset:0;display:none;pointer-events:none}
 .cut.on{display:block}
 #s-battle.cutting>:not(.cut){visibility:hidden}
@@ -97,7 +98,7 @@ R.innerHTML=`<div class="btime chrome" id="bT">60:00</div>
 <div class="plate"><div class="port" id="bPort"></div><div class="plead" id="bPLd"></div><div class="pname cteal" id="bPN"></div><div class="life" id="bLife"><i></i></div><div class="vec" id="bVec"><i></i></div></div>
 <div class="ko"><b class="n" id="bKO">0</b><span>K.O.<em>COUNT</em></span></div>
 <div class="flash" id="bFlash"></div>
-<div class="gover" id="bGO"><canvas id="bGOc" width="640" height="480"></canvas><div class="gw chrome">GAME OVER</div><i class="gl"></i><div class="gs" id="bGOs"></div><p>PRESS START</p></div>
+<div class="gover" id="bGO"><canvas id="bGOc" width="640" height="480"></canvas><div class="gw chrome">GAME OVER</div><i class="gl"></i><div class="gs" id="bGOs"></div><div class="gn" id="bGOn"></div><p>PRESS START</p></div>
 <div class="cut" id="bCut"><i class="lb t"></i><i class="lb b"></i><div class="cl" id="bCL"></div><div class="cn cteal" id="bCN"></div><div class="cq" id="bCQ"></div><div class="ck">Enter · Skip</div><div class="cb" id="bCB"></div></div>
 <div class="big cgold" id="bBig"></div>
 <div class="panel res" id="bRes"></div>
@@ -549,16 +550,57 @@ function end(win,why){
     $('#bRes').innerHTML=`<div><span class="gold">K.O. count</span><b>${B.ko}</b></div><div><span class="gold">Officers defeated</span><b>${B.offKills}</b></div><div><span class="gold">Time</span><b>${m}:${String(s).padStart(2,'0')}</b></div><p class="gold">PRESS START</p>`;
     $('#bRes').className='panel res on';B.resShown=true},2600);
 }
-/* the GAME OVER picture: embers drifting up over a dark red glow, a broken banner and the words */
+/* the GAME OVER picture: the character you played, kneeling in defeat in their army's colour, over embers and a fallen standard */
+/* each character's own colour for their GAME OVER screen */
+const GO_COL={'Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4'};
+const mixHex=(h,w)=>{const n=parseInt(h.slice(1),16),f=c=>Math.round(c+(255-c)*w);return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`};
+function goFigure(id,col){
+  const u=modelUnit(id);if(!u)return null;
+  const W=480,H=600,sc=new THREE.Scene(),root=u.root,R=u.rig,set=(n,x)=>{const q=R[n];if(q)q.o.rotation.x=q.r.x+x};
+  /* the kneel from the defeat cutscene: one knee down, arms hanging, head bowed */
+  root.rotation.order='YXZ';root.rotation.set(.22,.5,0);root.position.y=-.42;
+  set('leftArm',-.6);set('rightArm',.1);set('leftLeg',-1.45);set('rightLeg',.95);if(R.head)R.head.o.rotation.x=R.head.r.x+.5;
+  sc.add(root);root.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(root),cy=(b.min.y+b.max.y)/2,h=Math.max(b.max.y-b.min.y,(b.max.x-b.min.x)*H/W,.5);
+  const cam=new THREE.PerspectiveCamera(26,W/H,.1,200),d=h*.5/Math.tan(13*Math.PI/180)*1.02;
+  cam.position.set((b.min.x+b.max.x)/2,cy+h*.12,d+b.max.z);cam.lookAt((b.min.x+b.max.x)/2,cy,0);
+  const c3=new THREE.Color(col);
+  sc.add(new THREE.HemisphereLight(0x9890a8,0x140808,1.1));
+  const key=new THREE.DirectionalLight(0xfff0e0,2.4);key.position.set(-3,6,8);sc.add(key);
+  const rimA=new THREE.DirectionalLight(c3,2.6);rimA.position.set(5,3,-6);sc.add(rimA);
+  const rimB=new THREE.DirectionalLight(c3,1.8);rimB.position.set(-6,2,-4);sc.add(rimB);
+  const rt=new THREE.WebGLRenderTarget(W,H);rt.texture.colorSpace=THREE.SRGBColorSpace;
+  const r=C.renderer,cc=r.getClearColor(new THREE.Color()),ca=r.getClearAlpha();
+  r.setClearColor(0,0);r.setRenderTarget(rt);r.clear();r.render(sc,cam);
+  const px=new Uint8Array(W*H*4);r.readRenderTargetPixels(rt,0,0,W,H,px);r.setRenderTarget(null);r.setClearColor(cc,ca);rt.dispose();
+  const [cv,g]=C.cvs(W,H),im=g.createImageData(W,H);
+  for(let y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);
+  g.putImageData(im,0,0);
+  /* fade the figure into the dark towards the ground */
+  g.globalCompositeOperation='source-atop';const fd=g.createLinearGradient(0,H*.55,0,H);fd.addColorStop(0,'rgba(0,0,0,0)');fd.addColorStop(1,'rgba(0,0,0,.65)');g.fillStyle=fd;g.fillRect(0,0,W,H);
+  return cv;
+}
 function gameOver(why){
-  const go=$('#bGO'),c=$('#bGOc'),g=c.getContext('2d');
+  const go=$('#bGO'),c=$('#bGOc'),g=c.getContext('2d'),P=B.P,col=GO_COL[P.name]||P.force.col,lit=mixHex(col,.35);
   g.clearRect(0,0,640,480);
-  for(let i=0;i<140;i++){const x=Math.random()*640,y=180+Math.random()*300,r=Math.random()*2.2+.4;g.fillStyle=`rgba(255,${120+Math.random()*100|0},40,${Math.random()*.7+.15})`;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
-  /* a fallen standard: a snapped pole and a torn flag in the losing army's colour */
-  const col=(B.allyCmd||B.P).force.col;g.save();g.translate(560,470);g.rotate(-.42);g.scale(.8,.8);g.fillStyle='#2a1c10';g.fillRect(-3,-170,6,170);g.fillStyle=col;g.globalAlpha=.55;
-  g.beginPath();g.moveTo(3,-168);g.lineTo(92,-150);g.lineTo(70,-128);g.lineTo(96,-104);g.lineTo(40,-110);g.lineTo(20,-92);g.lineTo(3,-100);g.closePath();g.fill();g.restore();
-  g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,440,640,40);
+  /* a glow in your army's colour behind the figure, with a fiery floor */
+  let rg=g.createRadialGradient(320,300,10,320,290,330);rg.addColorStop(0,mixHex(col,.1));rg.addColorStop(.3,col);rg.addColorStop(1,'#000');
+  g.globalAlpha=.5;g.fillStyle=rg;g.fillRect(0,0,640,480);g.globalAlpha=.6;
+  rg=g.createRadialGradient(320,470,10,320,470,300);rg.addColorStop(0,col);rg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=rg;g.fillRect(0,0,640,480);g.globalAlpha=1;
+  const vg=g.createRadialGradient(320,260,180,320,260,460);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.85)');g.fillStyle=vg;g.fillRect(0,0,640,480);
+  /* a fallen standard: a snapped pole and a torn flag in your army's colour */
+  const flag=(x,y,r,s)=>{g.save();g.translate(x,y);g.rotate(r);g.scale(s,s);g.fillStyle='#2a1c10';g.fillRect(-3,-170,6,170);g.fillStyle=col;g.globalAlpha=.6;
+    g.beginPath();g.moveTo(3,-168);g.lineTo(92,-150);g.lineTo(70,-128);g.lineTo(96,-104);g.lineTo(40,-110);g.lineTo(20,-92);g.lineTo(3,-100);g.closePath();g.fill();g.restore()};
+  flag(566,478,-.42,.8);flag(70,482,.5,.62);
+  /* the character, kneeling in a pool of light */
+  let fig=null;try{fig=goFigure(P.model,col)}catch(e){}
+  if(fig){const fh=290,fw=fig.width*fh/fig.height,fy=446-fh;
+    const pl=g.createRadialGradient(320,438,4,320,438,140);pl.addColorStop(0,lit);pl.addColorStop(1,'rgba(0,0,0,0)');g.save();g.globalAlpha=.45;g.translate(320,438);g.scale(1,.18);g.translate(-320,-438);g.fillStyle=pl;g.fillRect(150,380,340,120);g.restore();
+    g.drawImage(fig,320-fw/2,fy,fw,fh)}
+  for(let i=0;i<150;i++){const x=Math.random()*640,y=170+Math.random()*310,r=Math.random()*2.2+.4;g.fillStyle=Math.random()<.5?lit:`rgba(255,${120+Math.random()*100|0},40,${Math.random()*.7+.15})`;g.globalAlpha=Math.random()*.7+.2;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  g.globalAlpha=1;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,452,640,28);
   $('#bGOs').textContent=why?why.replace(/…$/,''):'';
+  const n=$('#bGOn');n.textContent=P.name;n.style.setProperty('--gc',lit);
   go.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>go.classList.add('show')));
   $('#bBig').className='big cgold';C.blip(196,98,1.2,'triangle',.08);
   setTimeout(()=>{if(B)B.resShown=true},900);
