@@ -28,6 +28,17 @@ Keep `index.html`, `battle.js`, `three-bundle.js`, `fonts.css`, `model.js` and t
 
 Obsidnia, Tyromairon, Archamus, Lord Zark, Taredesiba I, Tyronihlus, Tyrotaronus, Apolinothanatus and Primercer. Each one's stats and weapon are in the `ROSTER` array in `index.html` (placeholder numbers). To add an officer, pack the `.glb` into `models/<id>.js` in the same format and add a `ROSTER` entry with `file:'models/<id>.js'`.
 
+### Healing items
+
+As with the meat buns in Dynasty Warriors 2, healing items lie about the field. Walk over one to pick it up; only you can.
+
+| Item | Looks like | Restores |
+|---|---|---|
+| Vital Orb | A green crystal | 30% of your life |
+| Greater Vital Orb | A larger gold crystal | All your life |
+
+Every battle starts with twelve (two of them Greater), always in the same places for that battle. A beaten enemy or third-party officer drops a Vital Orb, or a Greater one if they lead an army, whether they fall or retreat; about one trooper in 25 drops a Vital Orb. They show as green and gold diamonds on the radar, the wide map and the pause map, and battle saves keep the ones still lying about. The items are `ITEM` in `battle.js`.
+
 ### Movesets
 
 Every officer fights in a way that fits who they are. Each one has their own four-hit combo, charge attack and Vector attack pose (`MOVES` in `battle.js`). Enemy and allied officers use the same moves. Quicker moves hit lighter and slower ones harder, so no one is simply stronger.
@@ -111,12 +122,12 @@ Chapter 2 puts three armies on one field:
 | Force | Colour | Leader | Officers |
 |---|---|---|---|
 | Obsidnia's Forces (you, blue on the maps) | Purple | Obsidnia | none |
-| Tyromairon's Forces (enemy, red on the maps) | Dark red | Tyromairon | Tyronihlus, Tyrotaronus, 2 Oilkoumene Sub-Officers |
-| Primercer's Forces (third party, yellow on the maps) | Green | Primercer | 4 Oilkoumene Sub-Officers |
+| Tyromairon's Forces (enemy, red on the maps) | Dark red | Tyromairon | Tyronihlus, Tyrotaronus, and sub-officers Skotarion and Nyxaeon |
+| Primercer's Forces (third party, yellow on the maps) | Green | Primercer | Sub-officers Kaotheron, Ataxion, Dysnomar and Strobion |
 
 The colour is each army's own (its briefing box, uniforms and flags), from `FORCE`. On the maps, allies are always blue, enemies red and third parties yellow.
 
-Primercer's forces are a **third party**: they fight both other armies, and both fight them. On the briefing map their leader and officers are yellow T shapes with yellow arrows, and the briefing has a **Third Party** page alongside Allies and Enemies. The overview lists all three armies. In battle they are yellow on the radar and maps (officers as T shapes), in messages and in the pause screen's force boxes. Third-party officers go after the nearest officer of either other army, their troopers rush you like enemy troopers do, and in the Campaign Primercer retreats when beaten rather than falling. You win by defeating Tyromairon. Oilkoumene Sub-Officers are generic officers with no model of their own. The battlefield has no Solar Sanctum (`noSanctum`): Obsidnia's and Primercer's HQs are stone forts, Tyromairon's a basalt fort in scorched ground.
+Primercer's forces are a **third party**: they fight both other armies, and both fight them. On the briefing map their leader and officers are yellow T shapes with yellow arrows, and the briefing has a **Third Party** page alongside Allies and Enemies. The overview lists all three armies. In battle they are yellow on the radar and maps (officers as T shapes), in messages and in the pause screen's force boxes. Third-party officers go after the nearest officer of either other army, their troopers rush you like enemy troopers do, and in the Campaign Primercer retreats when beaten rather than falling. You win by defeating Tyromairon. The sub-officers are Oilkoumene with names of their own (`SUBS` in `index.html`). In battle they use the Oilkoumene model, a clone of Tyrotaronus's, tinted towards their army's colour with a blade to match, and fight with his moves. They have no encounter or defeat cutscenes, and in the Campaign they fall when beaten instead of retreating. The battlefield has no Solar Sanctum (`noSanctum`): Obsidnia's and Primercer's HQs are stone forts, Tyromairon's a basalt fort in scorched ground.
 
 Any chapter can have a third party: give it `third` (the army's name), `thirdCmd` and `thirdOff`, a third entry in `morale` and `troops`, and optionally `cols` to set each leader's colour for that chapter. Its HQ goes in the top-left of the field.
 

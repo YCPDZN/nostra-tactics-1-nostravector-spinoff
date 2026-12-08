@@ -145,9 +145,13 @@ function makeGrunt(col,officer){
   return {root:g,rig:{leftLeg:{o:lp,r:z()},rightLeg:{o:rp,r:z()},leftArm:{o:la,r:z()},rightArm:{o:ra,r:z()}}};
 }
 const FIND={leftLeg:['leftLeg','UpperLeg_L','LeftLeg'],rightLeg:['rightLeg','UpperLeg_R','RightLeg'],leftArm:['leftArm','UpperArm_L','LeftArm'],rightArm:['rightArm','UpperArm_R','RightArm'],head:['head','Head'],leftKnee:['LowerLeg_L'],rightKnee:['LowerLeg_R'],tail:['tail'],leftWing:['leftWing'],rightWing:['rightWing']};
-function modelUnit(id){
+function modelUnit(id,tint){
   const m=C.MODELS[id];if(!m)return null;
   const c=C.skelClone(m.root),w=new THREE.Group();w.add(c);
+  /* a sub-officer: the same model in their army's colour, blade and all */
+  if(tint){const tc=new THREE.Color(tint);c.traverse(o=>{if(!o.isMesh)return;const mt=o.material.clone();
+    if(o.userData.blade){if(mt.transparent)mt.color.copy(tc);else if(mt.color.r+mt.color.g+mt.color.b>2)mt.color.copy(tc).lerp(new THREE.Color('#fff'),.6)}
+    else mt.color.lerp(tc,.45);o.material=mt})}
   w.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(c);w.scale.setScalar(2.35/Math.max(.1,b.max.y-b.min.y,(b.max.x-b.min.x)*.62));
   const rig={};for(const k in FIND)for(const n of FIND[k]){const o=c.getObjectByName(n);if(o){rig[k]={o,r:o.rotation.clone()};break}}
   return {root:w,rig};
@@ -158,6 +162,28 @@ const sparkMat=(()=>{const [c,g]=C.cvs(32,32),rg=g.createRadialGradient(16,16,0,
 const sparks=Array.from({length:28},()=>{const s=new THREE.Sprite(sparkMat);s.visible=false;scene.add(s);return {s,t:0}});
 let sparkI=0;
 function spark(p,big){const k=sparks[sparkI++%sparks.length];k.s.position.set(p.x,p.y+1.2,p.z);k.t=big?.32:.2;k.big=big;k.s.visible=true}
+/* ---------------- healing items (as the meat buns of Dynasty Warriors 2) ----------------
+   A Vital Orb (green) gives back 30% of your life, a Greater Vital Orb (gold) all of it. A dozen lie about the field,
+   in the same places every time a battle is played; beaten officers drop one (leaders a Greater one) and now and then
+   a trooper does. Only you can pick them up: walk over one. */
+const ITEM={small:{col:0x40ff70,size:.55,heal:.3},big:{col:0xffd040,size:.8,heal:1}};
+const itemGeo=new THREE.OctahedronGeometry(1,0);
+const itemMats={},itemGlow={};for(const k in ITEM){itemMats[k]=new THREE.MeshLambertMaterial({color:ITEM[k].col,emissive:ITEM[k].col,emissiveIntensity:.55,flatShading:true});
+  itemGlow[k]=new THREE.SpriteMaterial({map:sparkMat.map,color:ITEM[k].col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})}
+function addItem(x,z,big){const k=big?'big':'small',m=new THREE.Mesh(itemGeo,itemMats[k]);m.scale.set(ITEM[k].size*.7,ITEM[k].size,ITEM[k].size*.7);
+  const g=new THREE.Sprite(itemGlow[k]);g.scale.setScalar(ITEM[k].size*4);world.add(m,g);const it={x,z,big:!!big,m,g,ph:Math.random()*6};B.items.push(it);return it}
+function dropItem(u,big){if(B.over)return;const a=Math.random()*6.3;addItem(u.pos.x+Math.cos(a)*.8,u.pos.z+Math.sin(a)*.8,big)}
+function clearItems(){for(const it of B.items){world.remove(it.m);world.remove(it.g)}B.items.length=0}
+function itemsFrame(dt){
+  const P=B.P,t=B.t;
+  for(let i=B.items.length-1;i>=0;i--){const it=B.items[i],y=B.hB(it.x,it.z);
+    it.m.position.set(it.x,y+1.1+Math.sin(t*2.4+it.ph)*.18,it.z);it.m.rotation.y=t*1.8+it.ph;it.g.position.copy(it.m.position);
+    if(alive(P)&&!B.over&&Math.hypot(P.pos.x-it.x,P.pos.z-it.z)<1.8){
+      const before=P.hp;P.hp=Math.min(P.max,P.hp+P.max*ITEM[it.big?'big':'small'].heal);
+      say(it.big?`${nm(P)} is fully recovered!`:`${nm(P)} recovered ${Math.round(P.hp-before)} life.`);
+      [660,880,1320].forEach((f,k)=>C.blip(f,f*1.02,.09,'triangle',.06,k*.06));spark(P.pos,false);
+      world.remove(it.m);world.remove(it.g);B.items.splice(i,1)}}
+}
 const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.12,4,24),new THREE.MeshBasicMaterial({color:0xffd060,transparent:true,fog:false}));ring.rotation.x=Math.PI/2;ring.visible=false;scene.add(ring);
 
 /* ---------------- battle state ---------------- */
@@ -173,7 +199,7 @@ function renderMsgs(){msgsEl.innerHTML=B.msgs.slice(-2).map(m=>`<div style="opac
 
 function needed(){
   const M=C.M(),names=[...M.allies,...M.enemies,...(M.thirds||[])].map(u=>u.name).concat(C.me().n);
-  return [...new Set(names.map(n=>C.ROSTER.find(r=>r.n===n)).filter(Boolean))];
+  return [...new Set(names.map(n=>C.ROSTER.find(r=>r.n===(C.SUBS?.includes(n)?'Tyrotaronus':n))).filter(Boolean))];
 }
 function prepare(done){
   const list=needed();let left=list.length;if(!left)return done();
@@ -402,7 +428,8 @@ function start(snap){
   B={st,hB,groundCol,near,fx,plaza:SC_,bridges,bridgeParts,paintGap,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,forces,vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
   const add=o=>{
     o.force=o.force||forceOf(o.faction);o.col=o.force.col;o.army=o.force.name;
-    const vis=(o.model&&modelUnit(o.model))||makeGrunt(o.col,o.kind!=='grunt');
+    if(o.kind==='officer'&&C.SUBS?.includes(o.name)){o.sub=true;o.model='tyrotaronus'}
+    const vis=(o.model&&modelUnit(o.model,o.sub&&o.col))||makeGrunt(o.col,o.kind!=='grunt');
     vis.root.rotation.order='YXZ';world.add(vis.root);
     const u=Object.assign({pos:new THREE.Vector3(o.x,hB(o.x,o.z),o.z),yaw:o.faction==='ally'?Math.atan2(toE.x,toE.y):o.faction==='third'?Math.atan2(-o.x,-o.z):Math.atan2(-toE.x,-toE.y),kb:new THREE.Vector2(),cd:Math.random()*1.5,atkT:0,atkD:.42,ph:Math.random()*6,think:Math.random()*.4,dead:false,deadT:0,moving:0,home:new THREE.Vector2(o.x,o.z),off:new THREE.Vector2((rnd()-.5)*9,(rnd()-.5)*9)},o,{root:vis.root,rig:vis.rig,max:o.hp});
     B.units.push(u);return u;
@@ -431,6 +458,8 @@ function start(snap){
   ['ally','enemy','third'].forEach(f=>(M.squads[f]||[]).forEach(p=>squad({faction:f,force:forceOf(f),pos:new THREE.Vector3(p.x*SC,0,p.z*SC)},6)));
   B.allyCmd=B.units.find(u=>u.faction==='ally'&&u.cmd);B.enemyCmd=B.units.find(u=>u.faction==='enemy'&&u.cmd);B.thirdCmd=B.units.find(u=>u.faction==='third'&&u.cmd);
   B.n0=B.units.length;B.bridges0=bridges.slice();
+  B.items=[];{const ir=C.mulberry(st.seed*7+11),ok=(x,z)=>Math.abs(x)<W-20&&Math.abs(z)<D-20&&segD(x,z,river)>18&&!boxes.some(b=>Math.abs(x-b.x)<b.hw+4&&Math.abs(z-b.z)<b.hd+4)&&near(x,z).every(b=>Math.hypot(x-b.x,z-b.z)>b.r+2);
+    for(let n=0,i=0;n<12&&i<600;i++){const x=(ir()-.5)*W*1.8,z=(ir()-.5)*D*1.8;if(!ok(x,z))continue;addItem(x,z,n<2);n++}}
   if(snap)try{restore(snap)}catch(e){console.error(e)}
   B.cy=B.P.yaw;
   B.mapBg=mapBg();
@@ -450,7 +479,7 @@ function start(snap){
 function snapshot(){
   const idx=new Map(B.units.map((u,i)=>[u,i])),r=(x,k=100)=>Math.round(x*k)/k;
   return {v:1,n0:B.n0,time:r(B.time),t:r(B.t),ko:B.ko,offKills:B.offKills,vec:r(B.vec),spawnT:r(B.spawnT),dm:B.dm,bridgeDone:!!B.bridgeDone,
-    gone:B.bridges0.filter(b=>!B.bridges.includes(b)).map(b=>[b[0],b[1]]),mor:B.forces.map(f=>f.mor),
+    gone:B.bridges0.filter(b=>!B.bridges.includes(b)).map(b=>[b[0],b[1]]),mor:B.forces.map(f=>f.mor),items:B.items.map(it=>[r(it.x),r(it.z),it.big?1:0]),
     units:B.units.map((u,i)=>{const o={x:r(u.pos.x),z:r(u.pos.z),y:r(u.yaw,1000),hp:r(u.hp,10)};
       if(u.dead||u.leaving)o.d=1;if(u.retreated)o.r=1;if(u.met)o.m=1;
       if(i>=B.n0)o.s={fo:B.forces.indexOf(u.force),l:idx.has(u.leader)?idx.get(u.leader):-1};
@@ -463,6 +492,7 @@ function restore(s){
   B.time=s.time;B.t=s.t;B.ko=s.ko|0;B.offKills=s.offKills|0;B.vec=s.vec;B.spawnT=s.spawnT;if(s.dm)B.dm=s.dm;B.bridgeDone=!!s.bridgeDone;
   $('#bKO').textContent=B.ko;
   (s.mor||[]).forEach((m,i)=>{if(B.forces[i])B.forces[i].mor=m});
+  if(Array.isArray(s.items)){clearItems();for(const [x,z,b] of s.items)addItem(x,z,b)}
   for(const [x,z] of s.gone||[]){const i=B.bridges.findIndex(b=>Math.abs(b[0]-x)<.01&&Math.abs(b[1]-z)<.01);if(i<0)continue;
     const [bx,bz,a]=B.bridges[i];hideBridge({bp:B.bridgeParts[i]});B.paintGap(bx,bz,a);B.bridges.splice(i,1);B.bridgeParts.splice(i,1)}
   /* a save from a different version of the battle can't be matched unit for unit: keep the rest, start the units fresh */
@@ -511,7 +541,7 @@ function damage(u,dmg,src,kbF){
     if(u.hits>=5){u.hits=0;u.stun=0;u.down=.9;u.iframe=1.25;u.kb.x+=dx/l*4;u.kb.y+=dz/l*4;C.blip(120,50,.25,'sawtooth',.1)}}
   if(src===B.P){B.vec=Math.min(100,B.vec+1.6);C.blip(900+Math.random()*200,300,.05,'square',.05)}
   /* in the campaign, enemy officers live to fight another chapter: beaten, they retreat. In free mode they fall */
-  if(u.hp<=0&&!B.st.free&&u.faction!=='ally'&&u.kind==='officer'&&u.model){u.hp=1;u.leaving=true;
+  if(u.hp<=0&&!B.st.free&&u.faction!=='ally'&&u.kind==='officer'&&u.model&&!u.sub){u.hp=1;u.leaving=true;
     const win=u===B.enemyCmd?()=>end(true):null;
     if(cutFor(u,src)){const c=startCut(u,'retreat',src);if(win){if(c)c.after=win;else B.cutQ.at(-1).push(win)}}
     else{retreatOfficer(u,src);if(win)win()}
@@ -521,6 +551,7 @@ function damage(u,dmg,src,kbF){
 const stars=f=>clamp(Math.ceil(f.mor-1e-6),0,8),starTxt=f=>'★'.repeat(stars(f)),nmF=f=>`<span class="${FCLS[f.side]||'e'}">${esc(f.name)}</span>`;
 function kill(u,src){
   u.dead=true;u.deadT=0;u.hp=0;
+  if(u!==B.P&&u.faction!=='ally'){if(u.kind==='officer')dropItem(u,u.cmd||u===u.force?.lead);else if(Math.random()<.04)dropItem(u,false)}
   const dc=B.st.free&&cutFor(u,src)?startCut(u,'defeat',src)||true:null;
   if(src===B.P){B.ko++;$('#bKO').textContent=B.ko}
   /* morale stars: every trooper lost chips at the leader's morale (10 troopers = 1 star);
@@ -928,11 +959,11 @@ function startCut(u,kind='meet',src=null){
   return B.cut;
 }
 /* a cutscene for this officer (leaders included) only when you beat them yourself; an ally beating them plays none */
-const cutFor=(u,src)=>u.faction!=='ally'&&u.kind==='officer'&&u.model&&!B.over&&alive(B.P)&&src===B.P;
+const cutFor=(u,src)=>u.faction!=='ally'&&u.kind==='officer'&&u.model&&!u.sub&&!B.over&&alive(B.P)&&src===B.P;
 function nextCut(){const q=B.cutQ;while(q&&q.length&&!B.cut){const [u,kind,src,after]=q.shift();if(B.over&&kind==='retreat')continue;const c=startCut(u,kind,src);if(c&&after)c.after=after}}
 /* an officer leaves the field: it counts as a defeat for morale */
 function retreatOfficer(u,src){
-  if(u.dead)return;u.dead=true;u.gone=true;u.root.visible=false;u.retreated=true;u.hp=0;
+  if(u.dead)return;dropItem(u,u.cmd||u===u.force?.lead);u.dead=true;u.gone=true;u.root.visible=false;u.retreated=true;u.hp=0;
   const f=u.force,g=src&&src.force;f.mor=Math.max(0,stars(f)-1);if(g&&g.side!==f.side)g.mor=Math.min(8,stars(g)+1);
   say(`${nm(u)} has retreated!!`);if(src===B.P)B.offKills++;
   B.units.forEach(v=>{if(v.leader===u&&alive(v))v.hp=Math.min(v.hp,12)});
@@ -1121,6 +1152,7 @@ function frame(dt,t){
   B.helpT+=dt;if(B.helpT>7)$('#bHelp').style.opacity=0;
   for(const u of B.units)u.moving=0;
   if(alive(B.P)&&!B.over)player(dt);
+  itemsFrame(dt);
   for(const u of B.units)if(u!==B.P&&alive(u)&&!B.over&&!u.leaving)ai(u,dt);
   /* reinforcements while the enemy commander stands */
   B.spawnT-=dt;
@@ -1153,7 +1185,7 @@ function frame(dt,t){
     for(let i=0;i<B.bridges.length;i++){const [bx,bz]=B.bridges[i];if(Math.hypot(B.P.pos.x-bx,B.P.pos.z-bz)<44){startBridgeCut(i);break}}}
   if(B.cut){C.renderer.render(scene,cam);return}
   /* the first time you come up against a playable enemy officer, cut to them */
-  if(!B.over&&alive(B.P)&&B.t>2.5)for(const u of us)if(u.faction!=='ally'&&u.kind==='officer'&&u.model&&!u.met&&alive(u)&&u.pos.distanceTo(B.P.pos)<24){startCut(u);break}
+  if(!B.over&&alive(B.P)&&B.t>2.5)for(const u of us)if(u.faction!=='ally'&&u.kind==='officer'&&u.model&&!u.sub&&!u.met&&alive(u)&&u.pos.distanceTo(B.P.pos)<24){startCut(u);break}
   /* camera */
   const P=B.P,fx=Math.sin(B.cy),fz=Math.cos(B.cy);
   const cp=new THREE.Vector3(P.pos.x-fx*8.6,P.pos.y+3.7,P.pos.z-fz*8.6);
@@ -1191,6 +1223,7 @@ function drawRadar(){
   for(const u of B.units){if(u.dead||u===P)continue;const x=c+(u.pos.x-P.pos.x)*k,y=c+(u.pos.z-P.pos.z)*k;if(x<0||x>128||y<0||y>128)continue;
     g.fillStyle=FCOL[u.faction]||'#ff2a2a';
     if(u.kind==='grunt')g.fillRect(x-2,y-2,4,4);else{if(u.faction==='third')tMark(g,x,y,4);else g.fillRect(x-4,y-4,8,8);g.strokeStyle=u.cmd?'#ffe040':'#fff';g.lineWidth=1.5;g.beginPath();g.arc(x,y,7,0,7);g.stroke()}}
+  for(const it of B.items){const x=c+(it.x-P.pos.x)*k,y=c+(it.z-P.pos.z)*k;if(x<0||x>128||y<0||y>128)continue;g.fillStyle=it.big?'#ffd040':'#60ff90';g.beginPath();g.moveTo(x,y-3.5);g.lineTo(x+2.5,y);g.lineTo(x,y+3.5);g.lineTo(x-2.5,y);g.closePath();g.fill()}
   g.translate(c,c);g.rotate(-P.yaw+Math.PI);g.fillStyle='#40ff40';g.strokeStyle='#000';g.beginPath();g.moveTo(0,-7);g.lineTo(5,5);g.lineTo(-5,5);g.closePath();g.fill();g.stroke();
   g.restore();
   g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;g.beginPath();g.arc(c,c,60,0,7);g.stroke();
@@ -1206,6 +1239,7 @@ function drawMap(g,w,h,big){
   for(const u of B.units){if(u.dead||u===P||u.kind==='grunt')continue;const x=X(u),y=Y(u),r=2.6*s;
     g.fillStyle=FCOL[u.faction]||'#ff2a2a';if(u.faction==='third')tMark(g,x,y,r);else g.fillRect(x-r,y-r,2*r,2*r);g.strokeStyle=u.cmd?'#ffe040':'#fff';g.lineWidth=s*.8;g.strokeRect(x-r-s,y-r-s,2*r+2*s,2*r+2*s);
     if(big){g.font=`700 ${5.5*s}px 'Archivo Narrow'`;g.lineWidth=s*1.2;g.strokeStyle='#000';g.strokeText(u.name,x+r+2*s,y+2*s);g.fillStyle=FLIT[u.faction]||'#ffb0b0';g.fillText(u.name,x+r+2*s,y+2*s)}}
+  for(const it of B.items){const x=(it.x+W)*k,y=(it.z+D)*k,r=(it.big?2.4:1.8)*s;g.fillStyle=it.big?'#ffd040':'#60ff90';g.strokeStyle='#000';g.lineWidth=s*.5;g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r*.7,y);g.lineTo(x,y+r);g.lineTo(x-r*.7,y);g.closePath();g.fill();g.stroke()}
   g.save();g.translate(X(P),Y(P));g.rotate(-P.yaw+Math.PI);g.fillStyle='#40ff40';g.strokeStyle='#000';g.lineWidth=s*.8;g.beginPath();g.moveTo(0,-4.5*s);g.lineTo(3.2*s,3.2*s);g.lineTo(-3.2*s,3.2*s);g.closePath();g.fill();g.stroke();g.restore();
   g.font=`700 ${7*s}px 'Archivo Narrow'`;g.fillStyle='#f2e080';g.strokeStyle='#000';g.lineWidth=s;g.strokeText('N',w-9*s,10*s);g.fillText('N',w-9*s,10*s);
 }

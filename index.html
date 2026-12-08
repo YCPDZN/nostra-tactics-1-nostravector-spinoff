@@ -666,11 +666,13 @@ const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time
   priv:'Apolinothanatus stands guard at the Sanctum gate. While he holds it, the Order\'s reinforcements keep coming. Break him and the road to Archamus opens.'};
 /* Chapter 2 of Obsidnia's campaign: three armies on one field. Primercer's forces are a third party: they fight both
    Obsidnia's and Tyromairon's, and show as yellow T shapes on the briefing map. Away from the Sanctum (noSanctum) */
-const SUB='Oilkoumene Sub-Officer';
+/* Oilkoumene sub-officers: generic officers with names of their own. In battle they use the Oilkoumene model
+   (a clone of Tyrotaronus's) tinted towards their army's colour, and fight like him. No encounter or defeat cutscenes */
+const SUBS=['Skotarion','Nyxaeon','Kaotheron','Ataxion','Dysnomar','Strobion'];
 const CHAPTER2={short:'Chapter 2',title:'Chapter 2: Exodus from Obra-Spira',seed:211,time:60,noSanctum:true,
   ally:["Obsidnia's",'Forces'],allyCmd:'Obsidnia',allyOff:[],
-  enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:['Tyronihlus','Tyrotaronus',SUB,SUB],
-  third:["Primercer's",'Forces'],thirdCmd:'Primercer',thirdOff:[SUB,SUB,SUB,SUB],
+  enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:['Tyronihlus','Tyrotaronus','Skotarion','Nyxaeon'],
+  third:["Primercer's",'Forces'],thirdCmd:'Primercer',thirdOff:['Kaotheron','Ataxion','Dysnomar','Strobion'],
   morale:[6,6,5],troops:[.65,.75,.6],
   bg:'Obsidnia leads his own forces out of Obra-Spira. Tyromairon has set his forces across the way out, with his brothers Tyronihlus and Tyrotaronus at his side. And Primercer has come with forces of his own, answering to no one, ready to fall on whoever is nearest.',
   win:['Defeat Tyromairon'],lose:['{you} is defeated','Time runs out'],
@@ -1287,7 +1289,7 @@ function frame(){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.OBC={campaignWon,afterBattle,battleSaves,forceCol,forceBox,isDark,save,THREE,skelClone:V.skelClone,renderer,scene,hero,MODELS,ROSTER,getModel,me,curStage,show,toMenu,S,sfx,blip,audioOn,mkNoise,mulberry,cvs,tex,clamp,lerp,sm,
+window.OBC={SUBS,campaignWon,afterBattle,battleSaves,forceCol,forceBox,isDark,save,THREE,skelClone:V.skelClone,renderer,scene,hero,MODELS,ROSTER,getModel,me,curStage,show,toMenu,S,sfx,blip,audioOn,mkNoise,mulberry,cvs,tex,clamp,lerp,sm,
   state:()=>state,M:()=>M,mode:()=>mode,setLoadDone:v=>{loadDone=v}};
 }
 </script>
