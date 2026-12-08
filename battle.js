@@ -54,6 +54,8 @@ const css=`
 .pause.on{display:block}
 .pcol{position:absolute;left:416px;top:96px;width:212px;display:flex;flex-direction:column;gap:6px}
 .pause .pl{position:static;padding:6px 10px}.pause .pl .li{height:30px;line-height:30px}
+#bPF{display:flex;flex-direction:column;gap:5px}
+.pf .ld b.gone{color:#9a96a8;text-decoration:line-through}
 .pf{padding:3px 8px 5px;background:var(--fb);border:2px solid var(--fe);box-shadow:inset 0 0 0 1px #000;font:700 14px/1.25 'Archivo Narrow';text-shadow:1px 1px 0 #000}
 .pf h5{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:0;font:700 15px/1.3 'Archivo Narrow';white-space:nowrap}
 .pf h5 i{font-style:normal;color:#ffe23a;font-size:10px;letter-spacing:0}
@@ -78,7 +80,7 @@ R.innerHTML=`<div class="btime chrome" id="bT">60:00</div>
 <div class="flash" id="bFlash"></div>
 <div class="big cgold" id="bBig"></div>
 <div class="panel res" id="bRes"></div>
-<div class="pause" id="bPause"><h3 class="chrome">PAUSE</h3><canvas id="pmap" width="768" height="576"></canvas><div class="pk" id="bPK"></div><div class="pcol"><div class="pf" id="bPFa"></div><div class="pf" id="bPFe"></div><div class="panel list pl" id="bPL"></div></div></div>`;
+<div class="pause" id="bPause"><h3 class="chrome">PAUSE</h3><canvas id="pmap" width="768" height="576"></canvas><div class="pk" id="bPK"></div><div class="pcol"><div id="bPF"></div><div class="panel list pl" id="bPL"></div></div></div>`;
 $('#ui').append(R);
 
 /* ---------------- world ---------------- */
@@ -146,7 +148,7 @@ function say(html){B.msgs.push({html,t:0});if(B.msgs.length>3)B.msgs.shift();ren
 function renderMsgs(){msgsEl.innerHTML=B.msgs.slice(-2).map(m=>`<div style="opacity:${m.t>3.4?0:1}">${m.html}</div>`).join('')}
 
 function needed(){
-  const st=C.curStage(),names=[st.allyCmd,...st.allyOff,st.enemyCmd,...st.enemyOff,C.me().n];
+  const M=C.M(),names=[...M.allies,...M.enemies].map(u=>u.name).concat(C.me().n);
   return [...new Set(names.map(n=>C.ROSTER.find(r=>r.n===n)).filter(Boolean))];
 }
 function prepare(done){
@@ -360,10 +362,13 @@ function start(){
   for(const b of blockers){for(let i=Math.floor((b.x-b.r)/GC);i<=Math.floor((b.x+b.r)/GC);i++)for(let j=Math.floor((b.z-b.r)/GC);j<=Math.floor((b.z+b.r)/GC);j++){const k=gk(i,j);(grid.get(k)||grid.set(k,[]).get(k)).push(b)}}
   const near=(x,z)=>grid.get(gk(Math.floor(x/GC),Math.floor(z/GC)))||[];
   /* units: every army wears its leader's colour */
-  const allyCol=C.forceCol(st.allyCmd,true),enemyCol=C.forceCol(st.enemyCmd,false);
-  B={st,hB,groundCol,near,fx,plaza:SC_,bridges,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,mor:[st.morale[0],st.morale[1]],vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
+  /* forces: each side's commander's force first, then allied leaders' forces; each has its own colour and morale stars */
+  const forces=[...M.allyForces.map(F=>({side:'ally',name:F.leader,fac:F.fac,col:F.col,mor:F.morale})),...M.enemyForces.map(F=>({side:'enemy',name:F.leader,fac:F.fac,col:F.col,mor:F.morale}))];
+  const forceOf=(side,k)=>forces.filter(f=>f.side===side)[k||0];
+  const allyCol=forces[0].col,enemyCol=forceOf('enemy').col;
+  B={st,hB,groundCol,near,fx,plaza:SC_,bridges,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,forces,vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
   const add=o=>{
-    o.col=o.faction==='ally'?allyCol:enemyCol;o.army=o.faction==='ally'?st.allyCmd:st.enemyCmd;
+    o.force=o.force||forceOf(o.faction);o.col=o.force.col;o.army=o.force.name;
     const vis=(o.model&&modelUnit(o.model))||makeGrunt(o.col,o.kind!=='grunt');
     vis.root.rotation.order='YXZ';world.add(vis.root);
     const u=Object.assign({pos:new THREE.Vector3(o.x,hB(o.x,o.z),o.z),yaw:o.faction==='ally'?Math.atan2(toE.x,toE.y):Math.atan2(-toE.x,-toE.y),kb:new THREE.Vector2(),cd:Math.random()*1.5,atkT:0,atkD:.42,ph:Math.random()*6,think:Math.random()*.4,dead:false,deadT:0,moving:0,home:new THREE.Vector2(o.x,o.z),off:new THREE.Vector2((rnd()-.5)*9,(rnd()-.5)*9)},o,{root:vis.root,rig:vis.rig,max:o.hp});
@@ -371,25 +376,24 @@ function start(){
   };
   const rosterId=n=>{const r=C.ROSTER.find(x=>x.n===n);return r&&r.id};
   const stat=k=>(me.st.find(s=>s[0]===k)||[0,70])[1];
-  const squad=(lead,n)=>{for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,r=2.5+rnd()*6;add({faction:lead.faction,kind:'grunt',name:'Trooper',x:lead.pos.x+Math.cos(a)*r,z:lead.pos.z+Math.sin(a)*r,hp:26,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:lead})}};
+  const squad=(lead,n)=>{for(let i=0;i<n;i++){const a=rnd()*Math.PI*2,r=2.5+rnd()*6;add({faction:lead.faction,force:lead.force,kind:'grunt',name:'Trooper',x:lead.pos.x+Math.cos(a)*r,z:lead.pos.z+Math.sin(a)*r,hp:26,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:lead})}};
   M.allies.forEach(mu=>{
-    const x=mu.pos.x*SC,z=mu.pos.z*SC;
-    if(mu.you){B.P=add({faction:'ally',kind:'player',name:me.n,x,z,hp:150+stat('Life')*2.2,dmg:10+stat('Attack')/9,speed:9+stat('Speed')/40,reach:3.3,rad:.6,model:me.id,leaderFlag:mu.rank==='Leader'})}
-    else{const u=add({faction:'ally',kind:'officer',name:mu.name,x,z,hp:mu.rank==='Leader'?700:360,dmg:mu.rank==='Leader'?9:7,speed:5.4,reach:2.4,rad:.6,model:rosterId(mu.name),cmd:mu.rank==='Leader'});squad(u,mu.rank==='Leader'?7:5)}
+    const x=mu.pos.x*SC,z=mu.pos.z*SC,force=forceOf('ally',mu.force),lead=mu.rank==='Leader',top=lead&&!mu.force;let u;
+    if(mu.you){u=B.P=add({faction:'ally',force,kind:'player',name:me.n,x,z,hp:150+stat('Life')*2.2,dmg:10+stat('Attack')/9,speed:9+stat('Speed')/40,reach:3.3,rad:.6,model:me.id,cmd:top});if(!top)squad(u,lead?6:4)}
+    else{u=add({faction:'ally',force,kind:'officer',name:mu.name,x,z,hp:top?700:lead?520:360,dmg:top?9:lead?8:7,speed:5.4,reach:2.4,rad:.6,model:rosterId(mu.name),cmd:top});squad(u,lead?7:5)}
+    if(lead)force.lead=u;
   });
-  if(B.P.leaderFlag)B.P.cmd=true;
-  if(!B.P.cmd)squad(B.P,4);
   M.enemies.forEach(mu=>{
-    const x=mu.pos.x*SC,z=mu.pos.z*SC,lead=mu.rank==='Leader';
-    const u=add({faction:'enemy',kind:'officer',name:mu.name,x,z,hp:lead?380+mu.morale*70:260+mu.morale*30,dmg:lead?10:7,speed:5.4,reach:2.4,rad:.6,model:rosterId(mu.name),cmd:lead});
-    squad(u,lead?9:8);
+    const x=mu.pos.x*SC,z=mu.pos.z*SC,force=forceOf('enemy',mu.force),lead=mu.rank==='Leader',top=lead&&!mu.force;
+    const u=add({faction:'enemy',force,kind:'officer',name:mu.name,x,z,hp:top?380+mu.morale*70:lead?330+mu.morale*50:260+mu.morale*30,dmg:top?10:lead?8:7,speed:5.4,reach:2.4,rad:.6,model:rosterId(mu.name),cmd:top});
+    squad(u,top?9:8);if(lead)force.lead=u;
   });
-  /* the loose troop blocks on the briefing map hold their ground */
-  ['ally','enemy'].forEach(f=>M.squads[f].forEach(p=>squad({faction:f,pos:new THREE.Vector3(p.x*SC,0,p.z*SC)},6)));
+  /* the loose troop blocks on the briefing map hold their ground, for each side's commander */
+  ['ally','enemy'].forEach(f=>M.squads[f].forEach(p=>squad({faction:f,force:forceOf(f),pos:new THREE.Vector3(p.x*SC,0,p.z*SC)},6)));
   B.allyCmd=B.units.find(u=>u.faction==='ally'&&u.cmd);B.enemyCmd=B.units.find(u=>u.faction==='enemy'&&u.cmd);
   B.cy=B.P.yaw;
   B.mapBg=mapBg();
-  $('#bPN').textContent=me.n;const pl=$('#bPLd');B.plK=0;pl.style.color=allyCol;pl.classList.toggle('dk',C.isDark(allyCol));
+  $('#bPN').textContent=me.n;const pl=$('#bPLd');B.plK=-1;pl.style.color=B.P.force.col;pl.classList.toggle('dk',C.isDark(B.P.force.col));
   $('#bKO').textContent='0';$('#bBig').className='big cgold';$('#bRes').className='panel res';$('#bPause').className='pause';$('#bHelp').style.opacity=1;
   B.tgKey='';$('#bTN').style.opacity=0;$('#bTL').style.opacity=0;$('#bTH').style.opacity=0;
   applyMap();
@@ -427,15 +431,15 @@ function damage(u,dmg,src,kbF){
   if(src===B.P){B.vec=Math.min(100,B.vec+1.6);C.blip(900+Math.random()*200,300,.05,'square',.05)}
   if(u.hp<=0)kill(u,src);
 }
-const side=u=>u.faction==='ally'?0:1,stars=i=>clamp(Math.ceil(B.mor[i]-1e-6),0,8),leaderOf=i=>i?B.enemyCmd:B.allyCmd||B.P;
-const starTxt=i=>'★'.repeat(stars(i));
+const stars=f=>clamp(Math.ceil(f.mor-1e-6),0,8),starTxt=f=>'★'.repeat(stars(f)),nmF=f=>`<span class="${f.side==='ally'?'a':'e'}">${esc(f.name)}</span>`;
 function kill(u,src){
   u.dead=true;u.deadT=0;u.hp=0;
   if(src===B.P){B.ko++;$('#bKO').textContent=B.ko}
   /* morale stars: every trooper lost chips at the leader's morale (10 troopers = 1 star);
      an officer lost costs their side a star and gives the victor's side one, 0 to 8 stars */
-  if(u.kind==='grunt'){const i=side(u),was=stars(i);B.mor[i]=clamp(B.mor[i]-.1,0,8);if(stars(i)<was)say(`${nm(leaderOf(i))}'s morale has fallen!!`)}
-  else{const i=side(u),j=side(src);B.mor[i]=Math.max(0,stars(i)-1);if(j!==i)B.mor[j]=Math.min(8,stars(j)+1)}
+  const f=u.force,g=src&&src.force;
+  if(u.kind==='grunt'){const was=stars(f);f.mor=clamp(f.mor-.1,0,8);if(stars(f)<was)say(`${nmF(f)}'s morale has fallen!!`)}
+  else{f.mor=Math.max(0,stars(f)-1);if(g&&g.side!==f.side)g.mor=Math.min(8,stars(g)+1)}
   if(u.kind!=='grunt'){
     say(`${nm(src)} has defeated ${nm(u)}!!`);
     if(src===B.P)B.offKills++;
@@ -479,14 +483,11 @@ function togglePause(){B.paused=!B.paused;B.pSel=0;$('#bPause').className='pause
   if(B.paused){drawMap($('#pmap').getContext('2d'),768,576,true);forceBoxes();$('#bPK').innerHTML=`<span style="color:#6f8cff">■</span> ${esc(B.st.ally.join(' '))} &nbsp; <span style="color:#ff4a4a">■</span> ${esc(B.st.enemy.join(' '))} &nbsp; <span style="color:#40ff40">▲</span> You`}}
 /* each leader's box, as on the briefing: officers who have been defeated are no longer listed */
 function forceBoxes(){
-  [['ally','#bPFa',0],['enemy','#bPFe',1]].forEach(([f,id,i])=>{
-    const el=$(id),lead=f==='ally'?B.allyCmd||B.P:B.enemyCmd,col=f==='ally'?B.allyCol:B.enemyCol,fb=C.forceBox(col),fac=f==='ally'?B.st.ally:B.st.enemy;
-    el.style.setProperty('--fb',fb.fb);el.style.setProperty('--fe',fb.fe);
-    const offs=B.units.filter(u=>u.faction===f&&u.kind!=='grunt'&&u!==lead&&alive(u));
-    el.innerHTML=`<h5><span><span class="${f==='ally'?'cy':'rd'}">${esc(fac[0])}</span> <span class="gr">${esc(fac[1])}</span></span><i>${starTxt(i)}</i></h5>
-      <div class="ld">Leader<b>${esc(lead.name)}${lead===B.P?' <span class="gold">(you)</span>':''}</b></div>
-      ${offs.length?`<div class="k4">Officers</div><div class="os">${offs.map(u=>`<span>${esc(u.name)}${u===B.P?' <span class="gold">(you)</span>':''}</span>`).join('')}</div>`:''}`;
-  });
+  $('#bPF').innerHTML=B.forces.map(f=>{
+    const fb=C.forceBox(f.col),lead=f.lead,offs=B.units.filter(u=>u.force===f&&u.kind!=='grunt'&&u!==lead&&alive(u));
+    return `<div class="pf" style="--fb:${fb.fb};--fe:${fb.fe}"><h5><span><span class="${f.side==='ally'?'cy':'rd'}">${esc(f.fac[0])}</span> <span class="gr">${esc(f.fac[1])}</span></span><i>${starTxt(f)}</i></h5>
+      <div class="ld">Leader<b${alive(lead)?'':' class="gone"'}>${esc(f.name)}${lead===B.P?' <span class="gold">(you)</span>':''}${alive(lead)?'':' <span class="gr">defeated</span>'}</b></div>
+      ${offs.length?`<div class="k4">Officers</div><div class="os">${offs.map(u=>`<span>${esc(u.name)}${u===B.P?' <span class="gold">(you)</span>':''}</span>`).join('')}</div>`:''}</div>`}).join('');
 }
 function applyMap(){const w=B.map==='wide';$('#radar').style.display=w?'none':'block';$('#bComp').style.display=w?'none':'grid';$('#wmap').style.display=w?'block':'none';$('#bMapK').textContent=w?'M · MINIMAP':'M · WIDE MAP';$('#bMapK').style.top=w?'268px':'240px';$('#bMapK').style.right=w?'14px':'42px';B.radarT=0}
 function renderPause(){$('#bPL').innerHTML=['Resume','Retreat'].map((t,i)=>`<button class="li${i===B.pSel?' sel':''}" data-bp="${i}"><span>${t}</span></button>`).join('')}
@@ -600,8 +601,8 @@ function frame(dt,t){
   /* reinforcements while the enemy commander stands */
   B.spawnT-=dt;
   if(B.spawnT<=0&&!B.over&&alive(B.enemyCmd)){B.spawnT=28;const n=B.units.filter(u=>u.faction==='enemy'&&u.kind==='grunt'&&alive(u)).length;
-    if(n<46){const ec=B.enemyCmd;for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;const vis=makeGrunt(B.enemyCol,false);vis.root.rotation.order='YXZ';world.add(vis.root);
-      B.units.push({faction:'enemy',kind:'grunt',name:'Trooper',army:B.st.enemyCmd,col:B.enemyCol,pos:new THREE.Vector3(ec.pos.x+Math.cos(a)*6,0,ec.pos.z+Math.sin(a)*6),yaw:0,kb:new THREE.Vector2(),cd:1,atkT:0,atkD:.42,ph:0,think:0,dead:false,deadT:0,moving:0,home:new THREE.Vector2(ec.pos.x,ec.pos.z),off:new THREE.Vector2((Math.random()-.5)*9,(Math.random()-.5)*9),hp:26,max:26,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:ec,root:vis.root,rig:vis.rig})}
+    if(n<46){const ec=B.enemyCmd;for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;const vis=makeGrunt(ec.force.col,false);vis.root.rotation.order='YXZ';world.add(vis.root);
+      B.units.push({faction:'enemy',force:ec.force,kind:'grunt',name:'Trooper',army:ec.force.name,col:ec.force.col,pos:new THREE.Vector3(ec.pos.x+Math.cos(a)*6,0,ec.pos.z+Math.sin(a)*6),yaw:0,kb:new THREE.Vector2(),cd:1,atkT:0,atkD:.42,ph:0,think:0,dead:false,deadT:0,moving:0,home:new THREE.Vector2(ec.pos.x,ec.pos.z),off:new THREE.Vector2((Math.random()-.5)*9,(Math.random()-.5)*9),hp:26,max:26,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:ec,root:vis.root,rig:vis.rig})}
       say(`<span class="e">Order of Archamus</span> reinforcements have arrived!!`.replace('Order of Archamus',esc(B.st.enemy.join(' '))))}}
   /* physics: knockback, separation, bounds, blockers */
   const us=B.units;
@@ -635,15 +636,15 @@ function frame(dt,t){
 function hud(dt){
   const P=B.P,lf=$('#bLife');lf.firstChild.style.width=Math.max(0,P.hp/P.max*100)+'%';lf.classList.toggle('low',P.hp/P.max<.3);
   const v=$('#bVec');v.firstChild.style.width=(B.vecT>0?B.vecT/2.6*100:B.vec)+'%';v.classList.toggle('full',B.vec>=100);
-  $('#bMor').style.width=(B.mor[0]+B.mor[1]>0?B.mor[0]/(B.mor[0]+B.mor[1])*100:50)+'%';
-  const pk=stars(0);if(B.plK!==pk){B.plK=pk;$('#bPLd').innerHTML=`${esc(B.P.army)}<i>${starTxt(0)}</i>`}
+  {let a=0,e=0;for(const f of B.forces)f.side==='ally'?a+=f.mor:e+=f.mor;$('#bMor').style.width=(a+e>0?a/(a+e)*100:50)+'%'}
+  const pk=stars(P.force);if(B.plK!==pk){B.plK=pk;$('#bPLd').innerHTML=`${esc(B.P.army)}<i>${starTxt(P.force)}</i>`}
   B.lastHitT-=dt;
   let tg=B.lastHit&&B.lastHitT>0&&B.lastHit.pos.distanceTo(P.pos)<30?B.lastHit:null;
   if(!tg){let bd=16;for(const u of B.units)if(u.faction==='enemy'&&u.kind==='officer'&&alive(u)){const d=u.pos.distanceTo(P.pos);if(d<bd){bd=d;tg=u}}}
   /* DW style: the army's leader on top, then who you are fighting (the leader again, an officer, or Trooper) */
   const tl=$('#bTL'),tn=$('#bTN'),th=$('#bTH');
   if(tg){
-    const tk=tg.name+stars(side(tg));if(B.tg!==tk){B.tg=tk;tl.innerHTML=`${esc(tg.army)}<i>${starTxt(side(tg))}</i>`;tl.style.color=tg.col;tl.classList.toggle('dk',C.isDark(tg.col));tn.textContent=tg.name}
+    const tk=tg.name+stars(tg.force);if(B.tg!==tk){B.tg=tk;tl.innerHTML=`${esc(tg.army)}<i>${starTxt(tg.force)}</i>`;tl.style.color=tg.col;tl.classList.toggle('dk',C.isDark(tg.col));tn.textContent=tg.name}
     tl.style.opacity=tn.style.opacity=th.style.opacity=1;th.firstChild.style.width=Math.max(0,tg.hp/tg.max*100)+'%'}
   else{B.tg=null;tl.style.opacity=tn.style.opacity=th.style.opacity=0}
   let dirty=false;for(const m of B.msgs){const was=m.t>3.4;m.t+=dt;if(was!==(m.t>3.4))dirty=true}if(dirty)renderMsgs();
