@@ -2,7 +2,7 @@
 
 Front end for Obsidnia, styled as a 2001 PS2 game after the Dynasty Warriors 2 menus. It runs in a fixed 4:3, 640×480 frame upscaled like a CRT.
 
-Screens: title, rotating-cube main menu (Campaign, Free mode, Options), stage select, officer select, and a battle briefing on a 3D terrain map with blue and red unit markers and movement arrows. The briefing has Background, Conditions, Allies, Enemies, Private and Fight options, like DW2.
+Screens: title, rotating-cube main menu (Campaign, Free mode, Options), stage and side select, officer select, and a battle briefing on a 3D terrain map with blue and red unit markers and movement arrows. The briefing has Background, Conditions, Allies, Enemies, Private and Fight options, like DW2.
 
 ## Run it
 
@@ -61,9 +61,33 @@ Leaders not in the list fall back to blue for allies and red for enemies.
 
 In Campaign, officer select offers only the Infernal Legion's five. The chosen one is marked "(you)" on the briefing map. The chapter is the `CAMPAIGN` object in `index.html`. `{you}` in its text is replaced with the chosen officer's name.
 
+## Free mode
+
+Free mode has one map, The Apotheosis. After picking it you choose a side:
+
+- **Order of Archamus**: start under Archamus. Win by defeating Lord Zark, or by protecting Archamus until time runs out and the Apotheosis is complete.
+- **Infernal Legion**: start under Lord Zark. The same battle as Chapter 1.
+
+Officer select then offers every officer except the other side's leader:
+
+- If you pick that side's leader, you lead the army.
+- If you pick an officer from that side, you play them in their usual place.
+- If you pick anyone else, such as Taredesiba I, you join as an officer under that side's leader.
+- An officer from the other side changes sides and is no longer in the enemy army. For example, Obsidnia with the Order, or Apolinothanatus with the Legion.
+
+The side choice is `SIDES` and `freeStage()` in `index.html`.
+
 ## Battle
 
-Choosing Fight on the briefing loads a DW2-style battle laid out from the briefing map at 20 times its size: an 800×600 field, about a minute's run corner to corner. Roads and the river from the briefing map are on the ground, each side's HQ is a walled fort with a gate on every side, and towers and rock outcrops are spread across the field. Every officer on the map is there with their own model and squad of troopers, and the loose troop blocks on the briefing map are squads that hold their ground. Allied and enemy officers fight each other, and the enemy gets reinforcements while its commander stands.
+Choosing Fight on the briefing loads a DW2-style battle laid out from the briefing map at 20 times its size: an 800×600 field, about a minute's run corner to corner. Roads and the river from the briefing map are on the ground, and each side's HQ is a walled fort with a gate on every side and flags in its army's colour. The land changes across the field:
+
+- **The Solar Sanctum**, around Archamus's HQ: a white marble fort with a tiled plaza, a golden sun emblem, a colonnade, braziers, and a spire crowned with a turning sun. Its roads are paved and lined with golden-capped obelisks.
+- **Lord Zark's ground**, around his HQ: scorched earth, glowing lava cracks and pools with embers, a burning sigil in a basalt fort, dead trees and obsidian spikes.
+- **The river and meadows**: green banks and meadows with cypress and broadleaf trees, grass and flowers, and wooden bridges where the roads cross. The river can't be waded: the only way over is a bridge, and there's at least one in each third of its length. Officers and troops whose target is across the water head for the nearest bridge.
+- **Between the HQs**: sandstone mesas, temple ruins with standing and fallen columns, violet crystal clusters on high ground, boulders and craters.
+- **Around the field**: a ring of mountains on the horizon.
+
+The Sanctum is always around Archamus's HQ, whichever side you play. Units walk around rocks and mesas, and the wide map shows all of the above. Static scenery is merged into one mesh, and units past the fog aren't drawn. Every officer on the map is there with their own model and squad of troopers, and the loose troop blocks on the briefing map are squads that hold their ground. Allied and enemy officers fight each other, and the enemy gets reinforcements while its commander stands.
 
 HUD: Morale bar, target and map at top right. Portrait, name, life and Vector gauge at bottom left. K.O. count at bottom right. Battle messages in the middle. "X has begun battle with Y!!" is announced once, between the two leaders, when the battle starts; officers fighting each other are not announced.
 

@@ -92,12 +92,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <!-- stage select -->
 <style>
 #stList{left:22px;top:150px;width:300px}
+#stList .li.two{height:54px;line-height:1.15;padding-top:5px}
+#stList .li small{display:block;font:500 15px/1.2 'Archivo Narrow';color:#b8bcd8;text-shadow:1px 1px 0 #000}
+.stask{position:absolute;left:24px;top:122px;font:700 17px 'Archivo Narrow'}
 .stinfo{left:22px;top:330px;width:300px;padding:10px 14px;font:700 17px/1.5 'Archivo Narrow'}
 .stinfo b{float:right;font-weight:700}
 </style>
 <div class="scr" id="s-stages">
   <div class="hdr chrome">FREE MODE</div>
   <div class="banner"><span class="gold" id="stTitle"></span></div>
+  <div class="stask gold" id="stAsk" hidden>Choose a side</div>
   <div class="list" id="stList"></div>
   <div class="panel stinfo"><div class="sh">Difficulty <b class="gold" id="stDiff"></b></div><div class="sh">Maximum time <b class="gold" id="stTime"></b></div><div class="gr" style="font-size:14px;font-weight:500">← → changes difficulty</div></div>
   <div class="hint"><button data-key="ok">Enter · Select</button><button data-key="back">Esc · Back</button></div>
@@ -426,13 +430,13 @@ function buildMap(st){
   const place=(faction,[x,z],extra)=>{const m=new THREE.Mesh(unitGeo,MAT[faction]);m.position.set(x,H(x,z)+.04,z);m.rotation.y=Math.floor(R()*4)*Math.PI/2;m.scale.setScalar(.55);mapRoot.add(m);return Object.assign({mesh:m,pos:m.position},extra)};
   const stars=()=>1+Math.floor(R()*5),tr=()=>.3+R()*.7;
   const dirAE=[E[0]-A[0],E[1]-A[1]],len=Math.hypot(...dirAE),dn=[dirAE[0]/len,dirAE[1]/len],pp=[-dn[1],dn[0]];
-  const myName=me().n,youLead=st.allyCmd===myName;
-  let offs=st.allyOff.filter(n=>n!==myName);if(!youLead)offs.unshift(myName);
+  const myName=state==='stages'||state==='boot'?null:me().n,youLead=st.allyCmd===myName;
+  let offs=st.allyOff.filter(n=>n!==myName);if(!youLead&&myName)offs.unshift(myName);
   const fixed=st.offMorale||{};
   const allies=[place('ally',A,{name:st.allyCmd,rank:'Leader',morale:st.morale[0],troops:st.troops[0],you:youLead}),
     ...offs.map((n,i)=>{const front=i===0&&!youLead,r=front?7:3+R()*4,s=front?0:(i%2?1:-1)*(1+R()*3);return place('ally',inb(A[0]+dn[0]*r+pp[0]*s,A[1]+dn[1]*r+pp[1]*s),{name:n,rank:'Officer',morale:fixed[n]||stars(),troops:tr(),you:n===myName})})];
   const enemies=[place('enemy',E,{name:st.enemyCmd,rank:'Leader',morale:st.morale[1],troops:st.troops[1]}),
-    ...st.enemyOff.map((n,i)=>{const t=.2+.55*(i+1)/(st.enemyOff.length+1),s=(R()-.5)*11;return place('enemy',inb(lerp(E[0],A[0],t)+pp[0]*s,lerp(E[1],A[1],t)+pp[1]*s),{name:n,rank:'Officer',morale:fixed[n]||stars(),troops:tr()})})];
+    ...st.enemyOff.filter(n=>n!==myName).map((n,i)=>{const t=.2+.55*(i+1)/(st.enemyOff.length+1),s=(R()-.5)*11;return place('enemy',inb(lerp(E[0],A[0],t)+pp[0]*s,lerp(E[1],A[1],t)+pp[1]*s),{name:n,rank:'Officer',morale:fixed[n]||stars(),troops:tr()})})];
   const squads={ally:[],enemy:[]};
   for(let i=0;i<4;i++){squads.ally.push(place('ally',inb(A[0]+(R()-.5)*9,A[1]+(R()-.5)*6),{}).pos);squads.enemy.push(place('enemy',inb(lerp(E[0],A[0],R()*.6)+(R()-.5)*10,lerp(E[1],A[1],R()*.6)+(R()-.5)*8),{}).pos)}
   const marker=new THREE.Mesh(markerGeo,MAT.marker);mapRoot.add(marker);
@@ -453,28 +457,6 @@ function focus(u){if(!u){camTT.set(0,-1,-2.5);camPT.set(0,16,28)}else{camTT.copy
 /* =========================================================
    CONTENT (sample: placeholder story written for this mock-up)
    ========================================================= */
-const STAGES=[
-  {short:'Hollow Orbit',title:'The Hollow Orbit Revolt',seed:11,time:60,ally:['Vector','Concord'],allyCmd:'Admiral Kesh',enemy:['Ash','Choir'],enemyCmd:'Cantor Vael',morale:[3,4],troops:[.55,.8],
-   allyOff:['Ilyra Venn','Tomas Arc','Sable-9'],enemyOff:['Mordant','Hex Weaver','Lord Cinder','Grell'],
-   bg:'Miners on the Hollow Orbit station have seized the reactor spine and declared for the Ash Choir. Admiral Kesh lands the Concord vanguard on the cargo flats to retake the station before its orbit decays and it falls into the gas giant below.',
-   win:['Defeat Cantor Vael'],lose:['Obsidnia is defeated','Admiral Kesh is defeated','Time runs out'],
-   priv:'Reach the reactor spine before Mordant\'s sappers seal it. If it vents, Cantor Vael escapes in the confusion.'},
-  {short:'Ash Meridian',title:'The Battle of Ash Meridian',seed:23,time:80,ally:['Free','Meridian'],allyCmd:'Marshal Oren',enemy:['Iron','Synod'],enemyCmd:'Prelate Dusk',morale:[2,4],troops:[.4,.9],
-   allyOff:['Kaya Thorne','Bastion','Lio Ferro'],enemyOff:['Inquisitor Rhal','Sister Ember','Ordo Kane','The Bell'],
-   bg:'The Iron Synod has marched on the ash plains to bring the free city of Meridian to heel. Marshal Oren\'s militia is outnumbered three to one, holding a line of ruined cooling towers along the dry canal.',
-   win:['Defeat Prelate Dusk','Hold the canal for 30 minutes'],lose:['Obsidnia is defeated','Marshal Oren is defeated'],
-   priv:'Sister Ember commands the Synod artillery. Silence her guns early and Oren\'s militia will rally.'},
-  {short:'Spire of Vectors',title:'Siege of the Vector Spire',seed:37,time:100,ally:['Vector','Concord'],allyCmd:'Admiral Kesh',enemy:['Null','Legion'],enemyCmd:'Warden Hask',morale:[4,3],troops:[.7,.7],
-   allyOff:['Ilyra Venn','Tomas Arc','Sable-9','Quill'],enemyOff:['Hollow Knight','Vesper','Rook Malachar','Shard'],
-   bg:'The Null Legion holds the Vector Spire, the relay that keeps every Concord world in contact. Warden Hask has turned its defences outward. The Concord must break three gate lines before the Spire\'s signal goes dark for good.',
-   win:['Defeat Warden Hask'],lose:['Obsidnia is defeated','Admiral Kesh is defeated','Time runs out'],
-   priv:'Vesper guards the east gate controls. Take them and the inner wall opens for the whole army.'},
-  {short:'Null Sea',title:'The Null Sea Crossing',seed:51,time:45,ally:['Tide','Remnant'],allyCmd:'Captain Ysolde',enemy:['Ash','Choir'],enemyCmd:'Cantor Vael',morale:[3,3],troops:[.35,.6],
-   allyOff:['Brine','Oskar Hale','Wren'],enemyOff:['Mordant','Lord Cinder','Choirmaster Ilse'],
-   bg:'Survivors of the Tide fleet must cross the frozen Null Sea before the Ash Choir closes the straits. The ice is cracking, and Cantor Vael\'s skiffs are already on the far shore.',
-   win:['Escort Captain Ysolde to the far shore'],lose:['Obsidnia is defeated','Captain Ysolde is defeated','Time runs out'],
-   priv:'The ice bridge in the centre will not hold for long. Clear Lord Cinder off it before the main column crosses.'}
-];
 const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time:60,
   ally:['Infernal','Legion'],allyCmd:'Lord Zark',enemy:['Order of','Archamus'],enemyCmd:'Archamus',morale:[6,7],troops:[.8,.65],
   allyOff:['Obsidnia','Tyromairon','Tyronihlus','Tyrotaronus'],enemyOff:['Apolinothanatus'],
@@ -482,6 +464,19 @@ const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time
   bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, a rite that will lift him beyond flesh and make his Order untouchable. Lord Zark, the Prime Evil, will not allow a rival god to be born. He has unleashed the Infernal Legion on the Sanctum, with Obsidnia and the Tyro brothers at its head.',
   win:['Defeat Archamus before the rite is complete'],lose:['Lord Zark is defeated','{you} is defeated','Time runs out and the Apotheosis is complete'],
   priv:'Apolinothanatus stands guard at the Sanctum gate. While he holds it, the Order\'s reinforcements keep coming. Break him and the road to Archamus opens.'};
+/* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
+   it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
+const SIDES=[{id:'order',label:'Order of Archamus',sub:'Start under Archamus'},{id:'infernal',label:'Infernal Legion',sub:'Start under Lord Zark'}];
+let sideSel=0,stPick=false;
+function freeStage(){
+  const A=CAMPAIGN,base={...A,short:'The Apotheosis',title:'The Apotheosis',playable:null};
+  if(SIDES[sideSel].id==='infernal')return base;
+  return {...base,ally:A.enemy,allyCmd:A.enemyCmd,enemy:A.ally,enemyCmd:A.allyCmd,morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],
+    allyOff:A.enemyOff,enemyOff:A.allyOff,timeWin:true,
+    bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, the rite that will lift him beyond flesh and make his Order untouchable. Lord Zark, the Prime Evil, has unleashed the Infernal Legion on the Sanctum with Obsidnia and the Tyro brothers at its head. The Order must hold until the rite is complete.',
+    win:['Defeat Lord Zark','Protect Archamus until the Apotheosis is complete'],lose:['Archamus is defeated','{you} is defeated'],
+    priv:'Obsidnia leads the Legion\'s vanguard across the river. Hold the bridges and Lord Zark\'s advance will stall before it reaches the Sanctum.'};
+}
 const ROSTER=[
   {id:'obsidnia',n:'Obsidnia',st:[['Life',72],['Vector',88,1],['Attack',80],['Defense',92],['Speed',60]],w:'Weapon: Bracer emitters'},
   {id:'tyromairon',n:'Tyromairon',file:'models/tyromairon.js',st:[['Life',78],['Vector',74,1],['Attack',86],['Defense',80],['Speed',66]],w:'Weapon: Twin bracer emitters'},
@@ -499,7 +494,7 @@ const forceCol=(leader,ally)=>FORCE[leader]||(ally?'#3a66ff':'#e03030');
 const forceBox=hex=>{const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255],f=Math.max(...c)<150?.62:.4;
   return {fb:`rgba(${c.map(v=>Math.round(v*f)).join(',')},.86)`,fe:`rgb(${c.map(v=>Math.round(v+(255-v)*.4)).join(',')})`}};
 const isDark=hex=>{const n=parseInt(hex.slice(1),16);return((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)<90};
-const offList=()=>mode==='campaign'?CAMPAIGN.playable.map(id=>ROSTER.find(r=>r.id===id)):ROSTER;
+const offList=()=>mode==='campaign'?CAMPAIGN.playable.map(id=>ROSTER.find(r=>r.id===id)):ROSTER.filter(r=>r.n!==freeStage().enemyCmd);
 const me=()=>offList()[chSel]||ROSTER[0];
 const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'exit',l:'Exit'}];
 const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'];
@@ -507,14 +502,16 @@ const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'];
 /* =========================================================
    STATE + SCREENS
    ========================================================= */
-let state='boot',mode='free',sel=0,stSel=0,chSel=0,bSel=0,bView=null,oSel=0,introT=-1,loadDone=false,typer=0;
+let state='boot',mode='free',sel=0,chSel=0,bSel=0,bView=null,oSel=0,introT=-1,loadDone=false,typer=0;
 const SCR=['boot','title','menu','stages','chars','brief','options','load','battle'];
 function show(s){state=s;SCR.forEach(n=>$('#s-'+n).classList.toggle('on',n===s))}
-const curStage=()=>mode==='campaign'?CAMPAIGN:STAGES[stSel];
+const curStage=()=>mode==='campaign'?CAMPAIGN:freeStage();
 
 function renderStages(){
-  const s=STAGES[stSel];
-  $('#stList').innerHTML=STAGES.map((x,i)=>`<button class="li${i===stSel?' sel':''}" data-hover="st" data-i="${i}"><span>${x.short}</span></button>`).join('');
+  const s=freeStage();
+  $('#stAsk').hidden=!stPick;
+  $('#stList').innerHTML=stPick?SIDES.map((x,i)=>`<button class="li two${i===sideSel?' sel':''}" data-hover="st" data-i="${i}"><span>${x.label}</span><small>${x.sub}</small></button>`).join('')
+    :`<button class="li sel" data-hover="st" data-i="0"><span>${s.short}</span></button>`;
   $('#stTitle').textContent=s.title;$('#stDiff').textContent=S.diff;$('#stTime').textContent=s.time+' Minutes';
 }
 function renderChars(){
@@ -525,7 +522,7 @@ function renderChars(){
   $('#cStats').innerHTML=o.st.map(([k,v,mu])=>`<div class="st${mu?' mu':''}"><span>${k}</span><i style="--w:${v}%"></i></div>`).join('')+`<div class="wpn">${o.w}</div>`;
 }
 function renderBrief(){
-  const s=curStage(),myName=me().n,sw=x=>mode==='campaign'?x.replaceAll('{you}',myName):x.replaceAll('Obsidnia',myName);
+  const s=curStage(),myName=me().n,sw=x=>x.replaceAll('{you}',myName),uniq=l=>[...new Set(l.map(sw))];
   $('#bHdr').textContent=mode==='campaign'?'CAMPAIGN':'FREE MODE';
   $('#bTitle').textContent=s.title;
   $('#bSide').className='side'+(bView?' view':'');
@@ -551,10 +548,10 @@ function renderBrief(){
     const box=$('#bBox');clearInterval(typer);
     if(bView==='Background'){
       box.innerHTML='<h4 class="gold">Background</h4><p style="margin:0" id="bTxt"></p>';
-      const p=$('#bTxt'),txt=mode==='campaign'?s.bg:sw(s.bg);let i=0;typer=setInterval(()=>{i+=2;p.textContent=txt.slice(0,i);if(i>=txt.length)clearInterval(typer)},16);
+      const p=$('#bTxt'),txt=sw(s.bg);let i=0;typer=setInterval(()=>{i+=2;p.textContent=txt.slice(0,i);if(i>=txt.length)clearInterval(typer)},16);
       focus(null);
     }else if(bView==='Conditions'){
-      box.innerHTML=`<h4 class="cy">Victory conditions</h4><ul>${s.win.map(x=>`<li>${sw(x)}</li>`).join('')}</ul><h4 class="rd">Defeat conditions</h4><ul>${s.lose.map(x=>`<li>${sw(x)}</li>`).join('')}</ul>`;
+      box.innerHTML=`<h4 class="cy">Victory conditions</h4><ul>${uniq(s.win).map(x=>`<li>${x}</li>`).join('')}</ul><h4 class="rd">Defeat conditions</h4><ul>${uniq(s.lose).map(x=>`<li>${x}</li>`).join('')}</ul>`;
       focus(M.enemies[0]);
     }else if(bView==='Private'){
       box.innerHTML=`<h4 class="gold">Private</h4><p style="margin:0">${sw(s.priv)}</p>`;
@@ -567,7 +564,7 @@ function renderOptions(){
 }
 
 function toMenu(){show('menu');heroTX=0;showModel('obsidnia');setSel(sel,true)}
-function toStages(){mode='free';show('stages');buildMap(STAGES[stSel]);renderStages()}
+function toStages(pick=false){mode='free';stPick=pick;show('stages');buildMap(freeStage());renderStages()}
 function toChars(){show('chars');heroTX=1.2;if(chSel>=offList().length)chSel=0;renderChars()}
 function toBrief(){show('brief');bSel=0;bView=null;buildMap(curStage());renderBrief()}
 function toOptions(){show('options');oSel=0;renderOptions()}
@@ -593,14 +590,15 @@ function key(k){
     case 'title':start();break;
     case 'menu':if(k==='ok')confirmMenu();else if(NAV[k])setSel(NAV[k][sel]);break;
     case 'stages':
-      if(ud){stSel=(stSel+ud+STAGES.length)%STAGES.length;sfx.move();renderStages();buildMap(STAGES[stSel])}
+      if(ud&&stPick){sideSel=(sideSel+ud+SIDES.length)%SIDES.length;sfx.move();renderStages();buildMap(freeStage())}
       else if(lr){const v=OPTS[0].v;S.diff=v[(v.indexOf(S.diff)+lr+v.length)%v.length];save();sfx.move();renderStages()}
-      else if(k==='ok'){sfx.ok();toChars()}else if(k==='back'){sfx.back();toMenu()}
+      else if(k==='ok'){sfx.ok();if(stPick){chSel=0;toChars()}else{stPick=true;renderStages()}}
+      else if(k==='back'){sfx.back();if(stPick){stPick=false;renderStages()}else toMenu()}
       break;
     case 'chars':
       if(ud){const n=offList().length;chSel=(chSel+ud+n)%n;sfx.move();renderChars()}
       else if(k==='ok'){sfx.ok();toBrief()}
-      else if(k==='back'){sfx.back();mode==='free'?toStages():toMenu()}
+      else if(k==='back'){sfx.back();mode==='free'?toStages(true):toMenu()}
       break;
     case 'brief':
       if(!bView){
@@ -630,7 +628,7 @@ const ui=$('#ui');
 ui.addEventListener('pointerover',e=>{
   const el=e.target.closest('[data-hover]');if(!el)return;const i=+el.dataset.i,h=el.dataset.hover;
   if(h==='menu'&&state==='menu'&&introT>1.6)setSel(i);
-  else if(h==='st'&&i!==stSel){stSel=i;sfx.move();renderStages();buildMap(STAGES[stSel])}
+  else if(h==='st'&&stPick&&i!==sideSel){sideSel=i;sfx.move();renderStages();buildMap(freeStage())}
   else if(h==='ch'&&i!==chSel){chSel=i;sfx.move();renderChars()}
   else if(h==='bm'&&!bView&&i!==bSel){bSel=i;sfx.move();renderBrief()}
   else if(h==='op'&&i!==oSel){oSel=i;sfx.move();renderOptions()}
@@ -639,7 +637,7 @@ ui.addEventListener('click',e=>{
   const kb=e.target.closest('[data-key]');if(kb){key(kb.dataset.key);return}
   const el=e.target.closest('[data-hover]');if(!el)return;const i=+el.dataset.i,h=el.dataset.hover;
   if(h==='menu'){setSel(i,true);confirmMenu()}
-  else if(h==='st'){stSel=i;key('ok')}
+  else if(h==='st'){if(stPick)sideSel=i;key('ok')}
   else if(h==='ch'){chSel=i;renderChars();key('ok')}
   else if(h==='bm'){if(bView)key('back');else{bSel=i;key('ok')}}
   else if(h==='op'){oSel=i;key(OPTS[i].k==='exit'?'back':'right')}
@@ -665,7 +663,7 @@ function pollPad(){
 
 /* ---------- boot ---------- */
 getModel(ROSTER[0],m=>{if(m){hero.add(m.root);rig=m.rig}else $('#bootMsg').textContent='Model missing — continuing without it.';setTimeout(ready,500)});
-buildMap(STAGES[0]);
+buildMap(freeStage());
 
 /* ---------- loop ---------- */
 const clock=new THREE.Clock(),tmp=new THREE.Vector3();
