@@ -951,13 +951,23 @@ const CHAPTER4={short:'Chapter 4',title:'Chapter 4: Invasion of the Minotaurus a
   bg:`Obsidnia now rules the Conqrix Empire, with Alenia at his side and ${GOR} and Trigor'garen'dur among his officers. Two invaders have come for Steca at once: the Hamadalian Empire under Emperor ${HAMA}, and the Minotaurus Scourge under Demon King ${HORP}. They are enemies of each other as well as of the Conqrix.`,
   win:[`Defeat ${HAMA}`,`Defeat ${HORP}`],lose:['{you} is defeated','Time runs out'],
   priv:`The Hamadalians and the Minotaurus will fight each other as readily as they fight you. Steca is only safe once both ${HAMA} and ${HORP} have fallen.`};
+/* Chapter 5 of Obsidnia's campaign: Obsidnia takes the Conqrix Empire and its new allies, Horpmala and Hamadalia IX
+   among them, to war against the Taredesiban Empire. Taredesiba I stands alone at the head of his troops */
+const TARE='Taredesiba I';
+const CHAPTER5={short:'Chapter 5',title:'Chapter 5: Invasion of the Taredesibans',seed:521,time:60,noSanctum:true,noScorch:true,
+  ally:['Conqrix','Empire'],allyCmd:'Obsidnia',allyOff:[HORP,'Alenia',"Trigor'garen'dur",GOR,HAMA],
+  enemy:['Taredesiban','Empire'],enemyCmd:TARE,enemyOff:[],
+  morale:[8,8],troops:[.85,1],
+  bg:`With the Hamadalians and the Minotaurus Scourge now marching under his banner, Obsidnia turns the Conqrix Empire against the Taredesiban Empire. ${HORP}, Alenia, ${GOR}, Trigor'garen'dur and ${HAMA} ride with him. ${TARE} stands alone at the head of his troops.`,
+  win:[`Defeat ${TARE}`],lose:['{you} is defeated','Time runs out'],
+  priv:`${TARE} is the quickest fighter on the field, and his troops will not break while he stands. Strike at him, and do not let him draw you away from your officers.`};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
    need: the campaigns to finish before it opens ('all' = every other one). Until then it is listed as a silhouette,
    or not at all if hidden. A campaign with no chapters yet is open but can't be played: its missions come later. */
 const STORIES=[
-  {id:'obsidnia',chapters:[CAMPAIGN,CHAPTER2,CHAPTER3,CHAPTER4]},
+  {id:'obsidnia',chapters:[CAMPAIGN,CHAPTER2,CHAPTER3,CHAPTER4,CHAPTER5]},
   {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[]},
   {id:'archamus',need:['taredesiba'],chapters:[]},
   {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[]},
@@ -1017,6 +1027,13 @@ function minoFree(){
     bg:`Three empires clash on Steca: the Conqrix Empire under Obsidnia, the Hamadalian Empire under ${HAMA}, and the Minotaurus Scourge under ${HORP}. Each is the enemy of both the others.`,
     win:[`Defeat ${e.c}`,`Defeat ${th.c}`],lose:['{you} is defeated',`${a.c} is defeated`,'Time runs out'],
     priv:'Every army here fights the other two. Let your enemies wear each other down, but both of their leaders must fall.'}}
+/* Invasion of the Taredesibans from either side */
+const TARE_SIDES=[{id:'conqrix',label:'Conqrix Empire',sub:'Invade under Obsidnia'},{id:'taredesiban',label:'Taredesiban Empire',sub:`Defend under ${TARE}`}];
+function tareFree(){const A=CHAPTER5,base={...A,short:'Invasion of the Taredesibans',title:'Invasion of the Taredesibans',free:true,intro:null,
+    bg:`The Conqrix Empire, with the Hamadalians and the Minotaurus Scourge behind it, marches on the Taredesiban Empire. ${TARE} meets it at the head of his troops.`};
+  if(sideSel===0)return base;
+  return {...base,ally:A.enemy,allyCmd:A.enemyCmd,allyOff:[...A.enemyOff],enemy:A.ally,enemyCmd:A.allyCmd,enemyOff:[...A.allyOff],morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],
+    win:['Defeat Obsidnia'],lose:['{you} is defeated',`${TARE} is defeated`,'Time runs out'],priv:'Obsidnia has five officers with him. Strike at Obsidnia himself before they can surround you.'}}
 /* Free mode: every campaign battle you have reached. Chapter 1 of a campaign is always there; a later chapter appears
    once the one before it has been won (in this session, or in a save you have loaded) */
 const STECA_SIDES=[{id:'obsidnia',label:"Obsidnia's Forces",sub:'Invade Steca'},{id:'conqrix',label:'Conqrix Tribes',sub:`Defend Steca under ${GOR}`}];
@@ -1025,7 +1042,7 @@ function stecaFree(){const A=CHAPTER3,base={...A,short:'Invasion of Steca',title
   return {...base,ally:A.enemy,allyCmd:A.enemyCmd,allyOff:[...A.enemyOff],enemy:A.ally,enemyCmd:A.allyCmd,enemyOff:[...A.allyOff],morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],
     bg:`Obsidnia has landed on Steca with his forces. The Conqrix Tribes will not give up their world: ${GOR}, his brother Trigor'garen'dur and Alenia march to meet him.`,
     win:['Defeat Obsidnia'],lose:['{you} is defeated',`${GOR} is defeated`,'Time runs out'],priv:'Obsidnia has few troops and no officers. Surround him before he can break your lines.'}}
-const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',label:'Exodus from Obra-Spira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree},{id:'steca',label:'Invasion of Steca',ch:CHAPTER3,sides:STECA_SIDES,make:stecaFree},{id:'minotaurus',label:'Minotaurus and Hamadalians',ch:CHAPTER4,sides:MINO_SIDES,make:minoFree}];
+const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',label:'Exodus from Obra-Spira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree},{id:'steca',label:'Invasion of Steca',ch:CHAPTER3,sides:STECA_SIDES,make:stecaFree},{id:'minotaurus',label:'Minotaurus and Hamadalians',ch:CHAPTER4,sides:MINO_SIDES,make:minoFree},{id:'taredesiban',label:'Invasion of the Taredesibans',ch:CHAPTER5,sides:TARE_SIDES,make:tareFree}];
 const freeList=()=>FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i===0||(i>0&&(PROG.done[x.id]||0)>=i)}));
 const freeCur=()=>{const L=freeList();return L[Math.min(stSel,L.length-1)]||FREE[0]};
 function freeStage(){const F=freeCur();if(sideSel>=F.sides.length)sideSel=0;return F.make()}
@@ -1082,7 +1099,7 @@ const CODEX=[
   {t:GOR,id:'gorer',sub:'Leader of the Conqrix Tribes',p:['Leader of the Conqrix Tribes, who hold the planet Steca, a world of blue plains and red rivers.','He fights with a great hammer, two long blades and a cannon on his shoulder. His brother Trigor\'garen\'dur and Alenia fight at his side.']},
   {t:HAMA,id:'hamadalia',sub:'Emperor of the Hamadalian Empire',p:['Emperor of the Hamadalian Empire. He leads his legions in person, in the crested helmet his sub-officers do not wear.','He fights with an energy gladius and a tall scutum, and has come to take Steca from the Conqrix.']},
   {t:HORP,id:'horpmala',sub:'Demon King of the Minotaurus Scourge',p:['Demon King of the Minotaurus Scourge. Lava burns in the cracks of his hide, and fire smoulders in his mouth.','He fights with claws, horns and wings, and leads the Minotaurus against the Conqrix and the Hamadalians alike.']},
-  {t:'Taredesiba I',id:'taredesiba',sub:'Taredesiban Empire',p:['Ruler of the Taredesiban Empire.','The Empire\'s forces are coming to the battlefield in a later chapter.']}
+  {t:'Taredesiba I',id:'taredesiba',sub:'Taredesiban Empire',p:['Ruler of the Taredesiban Empire, and a trained martial artist: the quickest fighter on any field.','He leads the Empire\'s forces himself when the Conqrix Empire comes against it.']}
 ];
 const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'],BMENU3=['Background','Conditions','Allies','Enemies','Third Party','Private','Fight'];
 const bm=()=>curStage().third?BMENU3:BMENU;
