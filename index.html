@@ -140,13 +140,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .info b{font:700 22px/1 'Archivo Narrow';color:#fff;text-shadow:2px 2px 0 #000;text-align:center;white-space:nowrap}
 .k2{font:700 14px/1.15 'Archivo Narrow';color:#f2ee7a;text-shadow:1px 1px 0 #000}.k2 em{font-style:normal;color:#3fd4ff}
 .stars{color:#ffe23a;font-size:15px;letter-spacing:1px;text-shadow:1px 1px 0 #000;line-height:1;white-space:nowrap}.stars.many{font-size:11.5px;letter-spacing:0}
+.stars.dk{-webkit-text-stroke:.7px rgba(255,236,255,.85);text-shadow:1px 1px 0 #000,0 0 3px rgba(255,255,255,.35)}
 .troops{display:block;width:70px;height:7px;margin-top:4px;background:#0d2230;border:1px solid #000}.troops i{display:block;height:100%;background:linear-gradient(#7ff0ff,#1590b0)}
-.arw{position:absolute;top:136px;width:24px;height:46px;background:linear-gradient(90deg,#2c3a64,#c0cbec 55%,#506090);clip-path:polygon(100% 0,0 50%,100% 100%)}
-.arw.l{left:14px}.arw.r{left:404px;clip-path:polygon(0 0,100% 50%,0 100%)}
 .offs{position:absolute;left:40px;top:184px;width:216px;padding:4px 10px 8px;background:rgba(58,6,54,.84);border:2px solid #b0379f}
 .offs .k4{font:700 17px/1.4 'Archivo Narrow';color:#8fff8f;text-shadow:1px 1px 0 #000}
 .offs div div{font:700 17px/1.35 'Archivo Narrow';color:#e8e4f4;text-shadow:1px 1px 0 #000;padding-left:6px}
-.offs div div.on{color:#fff;background:linear-gradient(90deg,rgba(255,255,255,.18),transparent)}
 .box{position:absolute;left:24px;top:124px;width:368px;max-height:300px;padding:12px 16px;background:rgba(6,8,34,.82);border:2px solid #6c76d0;font:500 18px/1.4 'Archivo Narrow';text-shadow:1px 1px 0 #000}
 .box h4{margin:0 0 4px;font:700 20px 'Archivo Narrow'}
 .box ul{margin:0 0 10px;padding-left:20px}
@@ -157,9 +155,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <div class="over" id="bOver"></div>
   <div id="bInfo" hidden>
     <div class="fac" id="iFac"></div>
-    <button class="arw l" data-key="left" aria-label="Previous"></button>
     <div class="info"><span class="k1" id="iRank"></span><b id="iName"></b><span class="k2">Morale<br><em>Troops</em></span><span><span class="stars" id="iStars"></span><span class="troops"><i id="iTroops"></i></span></span></div>
-    <button class="arw r" data-key="right" aria-label="Next"></button>
     <div class="offs"><div class="k4">Officers</div><div id="iOffs"></div></div>
   </div>
   <div class="box" id="bBox" hidden></div>
@@ -223,7 +219,7 @@ const fit=()=>tv.style.setProperty('--k',Math.min(innerWidth/640,innerHeight/480
 addEventListener('resize',fit);fit();
 
 /* ---------- settings ---------- */
-const DEF={diff:'Normal',music:5,sfx:7,sound:'Stereo',vib:'On',subs:'On',drift:5,muted:false};
+const DEF={diff:'Normal',music:5,sfx:7,sound:'Stereo',vib:'On',subs:'On',drift:5,map:'Minimap',muted:false};
 const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('obsidnia-2001')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('obsidnia-2001',JSON.stringify(S))}catch(e){}};
@@ -438,7 +434,8 @@ function buildMap(st){
     ...offs.map((n,i)=>{const front=i===0&&!youLead,r=front?7:3+R()*4,s=front?0:(i%2?1:-1)*(1+R()*3);return place('ally',inb(A[0]+dn[0]*r+pp[0]*s,A[1]+dn[1]*r+pp[1]*s),{name:n,rank:'Officer',morale:fixed[n]||stars(),troops:tr(),you:n===myName})})];
   const enemies=[place('enemy',E,{name:st.enemyCmd,rank:'Leader',morale:st.morale[1],troops:st.troops[1]}),
     ...st.enemyOff.map((n,i)=>{const t=.2+.55*(i+1)/(st.enemyOff.length+1),s=(R()-.5)*11;return place('enemy',inb(lerp(E[0],A[0],t)+pp[0]*s,lerp(E[1],A[1],t)+pp[1]*s),{name:n,rank:'Officer',morale:fixed[n]||stars(),troops:tr()})})];
-  for(let i=0;i<4;i++){place('ally',inb(A[0]+(R()-.5)*9,A[1]+(R()-.5)*6),{});place('enemy',inb(lerp(E[0],A[0],R()*.6)+(R()-.5)*10,lerp(E[1],A[1],R()*.6)+(R()-.5)*8),{})}
+  const squads={ally:[],enemy:[]};
+  for(let i=0;i<4;i++){squads.ally.push(place('ally',inb(A[0]+(R()-.5)*9,A[1]+(R()-.5)*6),{}).pos);squads.enemy.push(place('enemy',inb(lerp(E[0],A[0],R()*.6)+(R()-.5)*10,lerp(E[1],A[1],R()*.6)+(R()-.5)*8),{}).pos)}
   const marker=new THREE.Mesh(markerGeo,MAT.marker);mapRoot.add(marker);
   /* arrows */
   const arrows=[];
@@ -449,7 +446,7 @@ function buildMap(st){
   for(let i=0;i<2;i++)arrow('ally',[-16.5,lerp(0,10,R())],[1,0]);
   arrows.forEach(a=>a.y=H(a.x,a.z)+.25);
   arrows.H=H;
-  M={st,allies,enemies,arrows,marker,H,you:allies.find(u=>u.you)||allies[0]};
+  M={st,allies,enemies,arrows,marker,H,squads,river,roads,A,E,you:allies.find(u=>u.you)||allies[0]};
 }
 const camT=new THREE.Vector3(0,-1,-2.5),camP=new THREE.Vector3(0,16,28),camTT=new THREE.Vector3(0,-1,-2.5),camPT=new THREE.Vector3(0,16,28);
 function focus(u){if(!u){camTT.set(0,-1,-2.5);camPT.set(0,16,28)}else{camTT.copy(u.pos);camPT.set(u.pos.x,u.pos.y+8,u.pos.z+8.5)}}
@@ -496,15 +493,19 @@ const ROSTER=[
   {id:'tyrotaronus',n:'Tyrotaronus',file:'models/tyrotaronus.js',st:[['Life',82],['Vector',86,1],['Attack',74],['Defense',84],['Speed',62]],w:'Weapon: Bracer emitters'},
   {id:'apolinothanatus',n:'Apolinothanatus',file:'models/apolinothanatus.js',st:[['Life',80],['Vector',92,1],['Attack',82],['Defense',74],['Speed',70]],w:'Weapon: Radiant bracer emitters'}
 ];
+/* each army's colour, keyed by its leader: morale stars, troop uniforms, battle names */
+const FORCE={'Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80'};
+const forceCol=(leader,ally)=>FORCE[leader]||(ally?'#3a66ff':'#e03030');
+const isDark=hex=>{const n=parseInt(hex.slice(1),16);return((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)<90};
 const offList=()=>mode==='campaign'?CAMPAIGN.playable.map(id=>ROSTER.find(r=>r.id===id)):ROSTER;
 const me=()=>offList()[chSel]||ROSTER[0];
-const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'exit',l:'Exit'}];
+const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'exit',l:'Exit'}];
 const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'];
 
 /* =========================================================
    STATE + SCREENS
    ========================================================= */
-let state='boot',mode='free',sel=0,stSel=0,chSel=0,bSel=0,bView=null,uSel=0,oSel=0,introT=-1,loadDone=false,typer=0;
+let state='boot',mode='free',sel=0,stSel=0,chSel=0,bSel=0,bView=null,oSel=0,introT=-1,loadDone=false,typer=0;
 const SCR=['boot','title','menu','stages','chars','brief','options','load','battle'];
 function show(s){state=s;SCR.forEach(n=>$('#s-'+n).classList.toggle('on',n===s))}
 const curStage=()=>mode==='campaign'?CAMPAIGN:STAGES[stSel];
@@ -537,11 +538,11 @@ function renderBrief(){
       <div class="time">Maximum time ${s.time} Minutes</div>`;
     focus(null);
   }else if(bView==='Allies'||bView==='Enemies'){
-    const ally=bView==='Allies',list=ally?M.allies:M.enemies,u=list[uSel],f=ally?s.ally:s.enemy;
+    const ally=bView==='Allies',list=ally?M.allies:M.enemies,u=list[0],f=ally?s.ally:s.enemy,col=forceCol(u.name,ally);
     $('#iFac').innerHTML=`<span class="${ally?'cy':'rd'}">${f[0]}</span> <span class="gr">${f[1]}</span>`;
     $('#iRank').textContent=u.rank;$('#iName').textContent=u.name+(u.you?' (you)':'');
-    $('#iStars').textContent='★'.repeat(u.morale);$('#iStars').classList.toggle('many',u.morale>5);$('#iTroops').style.width=Math.round(u.troops*100)+'%';
-    $('#iOffs').innerHTML=list.slice(1).map((o,i)=>`<div class="${i+1===uSel?'on':''}">${o.name}${o.you?' <span class="gold">(you)</span>':''}</div>`).join('');
+    $('#iStars').textContent='★'.repeat(u.morale);$('#iStars').style.color=col;$('#iStars').classList.toggle('many',u.morale>5);$('#iStars').classList.toggle('dk',isDark(col));$('#iTroops').style.width=Math.round(u.troops*100)+'%';
+    $('#iOffs').innerHTML=list.slice(1).map(o=>`<div>${o.name}${o.you?' <span class="gold">(you)</span>':''}</div>`).join('')||'<div class="gr">None</div>';
     focus(u);
   }else{
     const box=$('#bBox');clearInterval(typer);
@@ -565,7 +566,7 @@ function renderOptions(){
 function toMenu(){show('menu');heroTX=0;showModel('obsidnia');setSel(sel,true)}
 function toStages(){mode='free';show('stages');buildMap(STAGES[stSel]);renderStages()}
 function toChars(){show('chars');heroTX=1.2;if(chSel>=offList().length)chSel=0;renderChars()}
-function toBrief(){show('brief');bSel=0;bView=null;uSel=0;buildMap(curStage());renderBrief()}
+function toBrief(){show('brief');bSel=0;bView=null;buildMap(curStage());renderBrief()}
 function toOptions(){show('options');oSel=0;renderOptions()}
 function toLoad(){
   show('load');loadDone=false;const s=curStage();
@@ -601,11 +602,10 @@ function key(k){
     case 'brief':
       if(!bView){
         if(ud){bSel=(bSel+ud+BMENU.length)%BMENU.length;sfx.move();renderBrief()}
-        else if(k==='ok'){sfx.ok();if(BMENU[bSel]==='Fight')toLoad();else{bView=BMENU[bSel];uSel=0;renderBrief()}}
+        else if(k==='ok'){sfx.ok();if(BMENU[bSel]==='Fight')toLoad();else{bView=BMENU[bSel];renderBrief()}}
         else if(k==='back'){sfx.back();toChars()}
       }else{
-        if(lr&&(bView==='Allies'||bView==='Enemies')){const n=(bView==='Allies'?M.allies:M.enemies).length;uSel=(uSel+lr+n)%n;sfx.move();renderBrief()}
-        else if(k==='back'||k==='ok'){sfx.back();clearInterval(typer);bView=null;renderBrief()}
+        if(k==='back'||k==='ok'){sfx.back();clearInterval(typer);bView=null;renderBrief()}
       }
       break;
     case 'options':{
@@ -710,14 +710,14 @@ function frame(){
       const you=M.you;M.marker.position.set(you.pos.x,you.pos.y+1.4+Math.sin(t*3)*.12,you.pos.z);M.marker.rotation.y+=dt*2;
       const list=bView==='Allies'?M.allies:bView==='Enemies'?M.enemies:null;
       [...M.allies,...M.enemies].forEach(u=>u.mesh.scale.setScalar(.55));
-      if(list){const u=list[uSel];u.mesh.scale.setScalar(.55+(Math.sin(t*8)>0?.12:0))}
+      if(list){const u=list[0];u.mesh.scale.setScalar(.55+(Math.sin(t*8)>0?.12:0))}
     }
     renderer.render(mapScene,mapCam);
   }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.OBC={THREE,skelClone:V.skelClone,renderer,scene,hero,MODELS,ROSTER,getModel,me,curStage,show,toMenu,S,sfx,blip,audioOn,mkNoise,mulberry,cvs,tex,clamp,lerp,sm,
+window.OBC={forceCol,isDark,save,THREE,skelClone:V.skelClone,renderer,scene,hero,MODELS,ROSTER,getModel,me,curStage,show,toMenu,S,sfx,blip,audioOn,mkNoise,mulberry,cvs,tex,clamp,lerp,sm,
   state:()=>state,M:()=>M,mode:()=>mode,setLoadDone:v=>{loadDone=v}};
 }
 </script>

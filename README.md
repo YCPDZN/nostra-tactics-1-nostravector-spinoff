@@ -43,13 +43,33 @@ Chapter 1: The Apotheosis, the Infernal Legion against the Order of Archamus.
 - Infernal Legion: Lord Zark (leader, 6★) with officers Obsidnia, Tyromairon, Tyronihlus and Tyrotaronus.
 - Order of Archamus: Archamus (leader, 7★) with officer Apolinothanatus.
 
+On the briefing's Allies and Enemies pages only the leader is shown, with morale stars and troops. Officers are listed under the leader without stars.
+
+### Army colours
+
+Each army takes its leader's colour, set in `FORCE` in `index.html`. It colours the morale stars, the troops' uniforms in battle and the leader's name on the target display.
+
+| Leader | Colour |
+| --- | --- |
+| Lord Zark | Red |
+| Archamus | Yellow |
+| Taredesiba I (Taredesiban Empire, coming) | Cyan |
+| Tyromairon (chapter 2) | Dark red |
+| Obsidnia (chapter 3) | Dark purple |
+
+Leaders not in the list fall back to blue for allies and red for enemies.
+
 In Campaign, officer select offers only the Infernal Legion's five. The chosen one is marked "(you)" on the briefing map. The chapter is the `CAMPAIGN` object in `index.html`. `{you}` in its text is replaced with the chosen officer's name.
 
 ## Battle
 
-Choosing Fight on the briefing loads a DW2-style battle on a sandy field, laid out from the briefing map. Every officer on the map is there with their own model and squad of spear soldiers. Allied and enemy officers fight each other, and the enemy gets reinforcements while its commander stands.
+Choosing Fight on the briefing loads a DW2-style battle laid out from the briefing map at 20 times its size: an 800×600 field, about a minute's run corner to corner. Roads and the river from the briefing map are on the ground, each side's HQ is a walled fort with a gate on every side, and towers and rock outcrops are spread across the field. Every officer on the map is there with their own model and squad of troopers, and the loose troop blocks on the briefing map are squads that hold their ground. Allied and enemy officers fight each other, and the enemy gets reinforcements while its commander stands.
 
-HUD: Morale bar, enemy officer name and life, radar and compass at top right. Portrait, name, life and Vector gauge at bottom left. K.O. count at bottom right. Battle messages ("X has begun battle with Y!!") in the middle.
+HUD: Morale bar, target and map at top right. Portrait, name, life and Vector gauge at bottom left. K.O. count at bottom right. Battle messages ("X has begun battle with Y!!") in the middle.
+
+The target display works like Dynasty Warriors: the army's leader on top in the army's colour, then the unit you hit. Hitting Archamus shows "Archamus / Archamus", hitting his officer shows "Archamus / Apolinothanatus", and hitting one of his soldiers shows "Archamus / Trooper". Your own plate does the same, for example "Lord Zark / Obsidnia".
+
+Map: M (or Tab, or Select on a gamepad) switches between the minimap (the area around you) and the wide map (the whole field). Options › Battle map sets which one a battle starts with, and the last one you used is remembered. The pause screen shows the whole field with officer names.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -57,6 +77,7 @@ HUD: Morale bar, enemy officer name and life, radar and compass at top right. Po
 | Attack (4-hit combo) | J or Enter, or click | Square / X |
 | Charge attack | K | Triangle / Y |
 | Vector attack (when the gauge is full) | L or Space | Circle / B |
+| Minimap / wide map | M or Tab | Select |
 | Pause | Esc | Start |
 
 Defeat the enemy commander to win. You lose if you fall, your commander falls, or time runs out.
