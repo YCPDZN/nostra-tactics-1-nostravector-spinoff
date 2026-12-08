@@ -109,7 +109,7 @@ In Campaign, every character has their own campaign, set in `STORIES` in `index.
 | Lord Zark | Obsidnia's, Tyromairon's and Archamus' campaigns |
 | Josiah Richards, the Prime Secretary | Every other campaign (hidden until then) |
 
-A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), and Chapter 2, `CHAPTER2` (Exodus from Obra-Spira). His campaign is complete, and the campaigns it opens become available, once both are won. Picking an open character in Campaign gives a choice: **Continue: Chapter N** (when you have already won chapters of theirs since the game was opened), **Load progress…** (pick a save; each slot shows how far that character has got, and loading takes you straight to their next chapter's briefing, or back into the battle if it was saved mid-battle), or **Start from Chapter 1**. Starting over never loses progress you have already won. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
+A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), Chapter 2, `CHAPTER2` (Exodus from Obra-Spira), and Chapter 3, `CHAPTER3` (Invasion of Steca). His campaign is complete, and the campaigns it opens become available, once all three are won. Picking an open character in Campaign gives a choice: **Continue: Chapter N** (when you have already won chapters of theirs since the game was opened), **Load progress…** (pick a save; each slot shows how far that character has got, and loading takes you straight to their next chapter's briefing, or back into the battle if it was saved mid-battle), or **Start from Chapter 1**. Starting over never loses progress you have already won. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
 
 ### Chapter 1 intro
 
@@ -130,6 +130,23 @@ The colour is each army's own (its briefing box, uniforms and flags), from `FORC
 Primercer's forces are a **third party**: they fight both other armies, and both fight them. On the briefing map their leader and officers are yellow T shapes with yellow arrows, and the briefing has a **Third Party** page alongside Allies and Enemies. The overview lists all three armies. In battle they are yellow on the radar and maps (officers as T shapes), in messages and in the pause screen's force boxes. Third-party officers go after the nearest officer of either other army, their troopers rush you like enemy troopers do, and in the Campaign Primercer retreats when beaten rather than falling. You win by defeating Tyromairon. The sub-officers are Oilkoumene with names of their own (`SUBS` in `index.html`). In battle they use the Oilkoumene model, a clone of Tyrotaronus's, tinted towards their army's colour with a blade to match, and fight with his moves. They have no encounter or defeat cutscenes, and in the Campaign they fall when beaten instead of retreating. The battlefield has no Solar Sanctum (`noSanctum`): Obsidnia's and Primercer's HQs are stone forts, Tyromairon's a basalt fort in scorched ground.
 
 Any chapter can have a third party: give it `third` (the army's name), `thirdCmd` and `thirdOff`, a third entry in `morale` and `troops`, and optionally `cols` to set each leader's colour for that chapter. Its HQ goes in the top-left of the field.
+
+### Chapter 3: Invasion of Steca
+
+Obsidnia travels to Steca, a planet of blue land and red rivers, to take it from the Conqrix Tribes.
+
+| Force | Colour | Leader | Officers |
+|---|---|---|---|
+| Obsidnia's Forces (you) | Purple | Obsidnia | none |
+| Conqrix Tribes (enemy) | Bronze | Gor'er'garen'dur | Trigor'garen'dur (his brother) and Alenia, both sub-officers |
+
+Steca is its own world (`land:'steca'`): blue ground, grass and trees, dark blue roads, glowing red rivers, purple mountains under a violet sky, and none of Zark's scorched ground or lava. The briefing map is blue with red rivers too. Win by defeating Gor'er'garen'dur.
+
+**Gor'er'garen'dur** is built from parts (`mkGorer` in `index.html`): a hunched, domed body in worn brown armour with brass bands and glowing purple cables, a great hammer on a long arm raised over his head, a cannon on his left shoulder, two lower arms each with a long blade and a hooked claw, and short clawed legs. He fights slowly and crushingly: a hammer blow, a blade slash, both together, then a leap that brings the hammer down all round him; his charge is a blades-first rush. He has his own encounter, defeat and retreat lines and a Codex entry. **Trigor'garen'dur** uses his brother's model in a steel tint. **Alenia**, Empress of the Conqrix Empire, has her own model (`mkAlenia`): a slender alien queen with pale lavender skin and large dark eyes, a spiked crown of glowing purple crystal with a halo, a tall flared collar, glossy black armour with purple panels and gold trim, a long purple cape, and a staff topped with a glowing crystal. She keeps her own colours in battle and fights with staff sweeps, a thrust and a burst of light all round her. As sub-officers, neither has cutscenes.
+
+**Codex after Chapter 3:** once Obsidnia's Chapter 3 is won, his Codex entry changes to *Emperor of the Conqrix Empire*, and Alenia's says she rules beside him and is to be his wife. Codex entries can change like this with `alt` and a `when` test.
+
+Free mode offers Invasion of Steca once Chapter 2 is won, from Obsidnia's side or the Conqrix Tribes'.
 
 ## Saving and loading
 
