@@ -16,6 +16,7 @@ const css=`
 .mor .tr{position:absolute;left:9px;right:9px;top:8px;height:9px;border-radius:5px;background:linear-gradient(90deg,#ff3fb0,#ff1e2e);overflow:hidden;box-shadow:inset 0 1px 2px #000}
 .mor .tr i{display:block;height:100%;width:50%;background:linear-gradient(90deg,#0e2cff,#3a90ff);transition:width .4s}
 .tlead{position:absolute;right:18px;top:47px;text-align:right;font:italic 700 17px/1 'Archivo Narrow';letter-spacing:1px;text-transform:uppercase;white-space:nowrap;text-shadow:2px 2px 0 #000;transition:opacity .25s}
+.tlead i,.plead i{font-style:normal;margin-left:6px;color:#ffe23a;font-size:12px;letter-spacing:0;-webkit-text-stroke:0;text-shadow:1px 1px 0 #000}
 .tlead.dk,.plead.dk{-webkit-text-stroke:.6px rgba(255,236,255,.8);text-shadow:2px 2px 0 #000,0 0 4px rgba(255,255,255,.45)}
 .tname{position:absolute;right:16px;top:64px;text-align:right;font-size:28px!important;white-space:nowrap;transition:opacity .25s}
 .thp{position:absolute;right:18px;top:95px;width:176px;height:7px;background:#1a0a12;border:1px solid #000;transition:opacity .25s}.thp i{display:block;height:100%;background:linear-gradient(#ff9a9a,#d01818)}
@@ -216,7 +217,7 @@ function start(){
   for(let i=-9;i<=9;i++){wall(i*42,-(D+30),40,0);wall(i*42,D+30,40,0)}for(let i=-7;i<=7;i++){wall(-(W+30),i*44,42,Math.PI/2);wall(W+30,i*44,42,Math.PI/2)}
   /* units: every army wears its leader's colour */
   const allyCol=C.forceCol(st.allyCmd,true),enemyCol=C.forceCol(st.enemyCmd,false);
-  B={st,hB,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,morale:clamp((st.morale[0]-st.morale[1])/10,-1,1)*.5,vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
+  B={st,hB,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,mor:[st.morale[0],st.morale[1]],vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
   const add=o=>{
     o.col=o.faction==='ally'?allyCol:enemyCol;o.army=o.faction==='ally'?st.allyCmd:st.enemyCmd;
     const vis=(o.model&&modelUnit(o.model))||makeGrunt(o.col,o.kind!=='grunt');
@@ -244,7 +245,7 @@ function start(){
   B.allyCmd=B.units.find(u=>u.faction==='ally'&&u.cmd);B.enemyCmd=B.units.find(u=>u.faction==='enemy'&&u.cmd);
   B.cy=B.P.yaw;
   B.mapBg=mapBg();
-  $('#bPN').textContent=me.n;const pl=$('#bPLd');pl.textContent=B.P.army;pl.style.color=allyCol;pl.classList.toggle('dk',C.isDark(allyCol));
+  $('#bPN').textContent=me.n;const pl=$('#bPLd');B.plK=0;pl.style.color=allyCol;pl.classList.toggle('dk',C.isDark(allyCol));
   $('#bKO').textContent='0';$('#bBig').className='big cgold';$('#bRes').className='panel res';$('#bPause').className='pause';$('#bHelp').style.opacity=1;
   B.tgKey='';$('#bTN').style.opacity=0;$('#bTL').style.opacity=0;$('#bTH').style.opacity=0;
   applyMap();
@@ -281,11 +282,15 @@ function damage(u,dmg,src,kbF){
   if(src===B.P){B.vec=Math.min(100,B.vec+1.6);C.blip(900+Math.random()*200,300,.05,'square',.05)}
   if(u.hp<=0)kill(u,src);
 }
+const side=u=>u.faction==='ally'?0:1,stars=i=>clamp(Math.ceil(B.mor[i]-1e-6),1,8),leaderOf=i=>i?B.enemyCmd:B.allyCmd||B.P;
+const starTxt=i=>'★'.repeat(stars(i));
 function kill(u,src){
   u.dead=true;u.deadT=0;u.hp=0;
   if(src===B.P){B.ko++;$('#bKO').textContent=B.ko}
-  const sign=u.faction==='enemy'?1:-1;
-  B.morale=clamp(B.morale+sign*(u.kind==='grunt'?.008:.14),-1,1);
+  /* morale stars: every trooper lost chips at the leader's morale (10 troopers = 1 star);
+     an officer lost costs their side a star and gives the victor's side one, 1 to 8 stars */
+  if(u.kind==='grunt'){const i=side(u),was=stars(i);B.mor[i]=clamp(B.mor[i]-.1,1,8);if(stars(i)<was)say(`${nm(leaderOf(i))}'s morale has fallen!!`)}
+  else{const i=side(u),j=side(src);B.mor[i]=Math.max(1,stars(i)-1);if(j!==i)B.mor[j]=Math.min(8,stars(j)+1)}
   if(u.kind!=='grunt'){
     say(`${nm(src)} has defeated ${nm(u)}!!`);
     if(src===B.P)B.offKills++;
@@ -333,9 +338,9 @@ function forceBoxes(){
     const el=$(id),lead=f==='ally'?B.allyCmd||B.P:B.enemyCmd,col=f==='ally'?B.allyCol:B.enemyCol,fb=C.forceBox(col),fac=f==='ally'?B.st.ally:B.st.enemy;
     el.style.setProperty('--fb',fb.fb);el.style.setProperty('--fe',fb.fe);
     const offs=B.units.filter(u=>u.faction===f&&u.kind!=='grunt'&&u!==lead&&alive(u));
-    el.innerHTML=`<h5><span><span class="${f==='ally'?'cy':'rd'}">${esc(fac[0])}</span> <span class="gr">${esc(fac[1])}</span></span><i>${'★'.repeat(B.st.morale[i])}</i></h5>
+    el.innerHTML=`<h5><span><span class="${f==='ally'?'cy':'rd'}">${esc(fac[0])}</span> <span class="gr">${esc(fac[1])}</span></span><i>${starTxt(i)}</i></h5>
       <div class="ld">Leader<b>${esc(lead.name)}${lead===B.P?' <span class="gold">(you)</span>':''}</b></div>
-      <div class="k4">Officers</div><div class="os">${offs.map(u=>`<span>${esc(u.name)}${u===B.P?' <span class="gold">(you)</span>':''}</span>`).join('')||'<span class="gr">None</span>'}</div>`;
+      ${offs.length?`<div class="k4">Officers</div><div class="os">${offs.map(u=>`<span>${esc(u.name)}${u===B.P?' <span class="gold">(you)</span>':''}</span>`).join('')}</div>`:''}`;
   });
 }
 function applyMap(){const w=B.map==='wide';$('#radar').style.display=w?'none':'block';$('#bComp').style.display=w?'none':'grid';$('#wmap').style.display=w?'block':'none';$('#bMapK').textContent=w?'M · MINIMAP':'M · WIDE MAP';$('#bMapK').style.top=w?'268px':'240px';$('#bMapK').style.right=w?'14px':'42px';B.radarT=0}
@@ -461,14 +466,15 @@ function frame(dt,t){
 function hud(dt){
   const P=B.P,lf=$('#bLife');lf.firstChild.style.width=Math.max(0,P.hp/P.max*100)+'%';lf.classList.toggle('low',P.hp/P.max<.3);
   const v=$('#bVec');v.firstChild.style.width=(B.vecT>0?B.vecT/2.6*100:B.vec)+'%';v.classList.toggle('full',B.vec>=100);
-  $('#bMor').style.width=((B.morale+1)/2*100)+'%';
+  $('#bMor').style.width=(B.mor[0]/(B.mor[0]+B.mor[1])*100)+'%';
+  const pk=stars(0);if(B.plK!==pk){B.plK=pk;$('#bPLd').innerHTML=`${esc(B.P.army)}<i>${starTxt(0)}</i>`}
   B.lastHitT-=dt;
   let tg=B.lastHit&&B.lastHitT>0&&B.lastHit.pos.distanceTo(P.pos)<30?B.lastHit:null;
   if(!tg){let bd=16;for(const u of B.units)if(u.faction==='enemy'&&u.kind==='officer'&&alive(u)){const d=u.pos.distanceTo(P.pos);if(d<bd){bd=d;tg=u}}}
   /* DW style: the army's leader on top, then who you are fighting (the leader again, an officer, or Trooper) */
   const tl=$('#bTL'),tn=$('#bTN'),th=$('#bTH');
   if(tg){
-    if(B.tg!==tg){B.tg=tg;tl.textContent=tg.army;tl.style.color=tg.col;tl.classList.toggle('dk',C.isDark(tg.col));tn.textContent=tg.name}
+    const tk=tg.name+stars(side(tg));if(B.tg!==tk){B.tg=tk;tl.innerHTML=`${esc(tg.army)}<i>${starTxt(side(tg))}</i>`;tl.style.color=tg.col;tl.classList.toggle('dk',C.isDark(tg.col));tn.textContent=tg.name}
     tl.style.opacity=tn.style.opacity=th.style.opacity=1;th.firstChild.style.width=Math.max(0,tg.hp/tg.max*100)+'%'}
   else{B.tg=null;tl.style.opacity=tn.style.opacity=th.style.opacity=0}
   let dirty=false;for(const m of B.msgs){const was=m.t>3.4;m.t+=dt;if(was!==(m.t>3.4))dirty=true}if(dirty)renderMsgs();

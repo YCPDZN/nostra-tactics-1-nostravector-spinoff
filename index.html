@@ -545,7 +545,7 @@ function renderBrief(){
     $('#iRank').textContent=u.rank;$('#iName').textContent=u.name+(u.you?' (you)':'');
     $('#iStars').textContent='★'.repeat(u.morale);$('#iStars').classList.toggle('many',u.morale>5);
     const fb=forceBox(col),bi=$('#bInfo');bi.style.setProperty('--fb',fb.fb);bi.style.setProperty('--fe',fb.fe);$('#iTroops').style.width=Math.round(u.troops*100)+'%';
-    $('#iOffs').innerHTML=list.slice(1).map(o=>`<div>${o.name}${o.you?' <span class="gold">(you)</span>':''}</div>`).join('')||'<div class="gr">None</div>';
+    $('#iOffs').innerHTML=list.slice(1).map(o=>`<div>${o.name}${o.you?' <span class="gold">(you)</span>':''}</div>`).join('');$('#bInfo .offs').hidden=list.length<2;
     focus(u);
   }else{
     const box=$('#bBox');clearInterval(typer);

@@ -43,7 +43,7 @@ Chapter 1: The Apotheosis, the Infernal Legion against the Order of Archamus.
 - Infernal Legion: Lord Zark (leader, 6★) with officers Obsidnia, Tyromairon, Tyronihlus and Tyrotaronus.
 - Order of Archamus: Archamus (leader, 7★) with officer Apolinothanatus.
 
-On the briefing's Allies and Enemies pages only the leader is shown, with yellow morale stars and troops. Officers are listed under the leader without stars.
+On the briefing's Allies and Enemies pages only the leader is shown, with yellow morale stars and troops. Officers are listed under the leader without stars; a leader with no officers has no Officers box.
 
 ### Army colours
 
@@ -69,7 +69,15 @@ HUD: Morale bar, target and map at top right. Portrait, name, life and Vector ga
 
 The target display works like Dynasty Warriors: the army's leader on top in the army's colour, then the unit you hit. Hitting Archamus shows "Archamus / Archamus", hitting his officer shows "Archamus / Apolinothanatus", and hitting one of his soldiers shows "Archamus / Trooper". Your own plate does the same, for example "Lord Zark / Obsidnia".
 
-Map: M (or Tab, or Select on a gamepad) switches between the minimap (the area around you) and the wide map (the whole field). Options › Battle map sets which one a battle starts with, and the last one you used is remembered. The pause screen shows the whole field with officer names, and each side's box in its army colour, as on the briefing: leader, morale stars and officers. An officer who has been defeated is removed from their leader's officer list.
+Map: M (or Tab, or Select on a gamepad) switches between the minimap (the area around you) and the wide map (the whole field). Options › Battle map sets which one a battle starts with, and the last one you used is remembered. The pause screen shows the whole field with officer names, and each side's box in its army colour, as on the briefing: leader, morale stars and officers. An officer who has been defeated is removed from their leader's officer list. When a leader has no officers left, the Officers heading goes too.
+
+Morale stars change during battle:
+
+- Every 10 troopers an army loses costs its leader one star ("Archamus's morale has fallen!!").
+- When an officer is defeated, their army loses a star and the army that defeated them gains one.
+- Stars stay between 1 and 8.
+
+The stars show next to the leader's name on the target display and on your own plate, and on the pause screen. The Morale bar at the top compares the two sides' stars.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
