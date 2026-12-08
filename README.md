@@ -79,6 +79,7 @@ Each army takes its leader's colour, set in `FORCE` in `index.html`. It colours 
 | --- | --- |
 | Lord Zark | Red |
 | Archamus | Yellow |
+| Primercer | Green |
 | Josiah Richards | Gold |
 | Taredesiba I (Taredesiban Empire, coming) | Cyan |
 | Tyromairon | Dark red |
@@ -97,7 +98,7 @@ In Campaign, every character has their own campaign, set in `STORIES` in `index.
 | Lord Zark | Obsidnia's, Tyromairon's and Archamus' campaigns |
 | Josiah Richards, the Prime Secretary | Every other campaign (hidden until then) |
 
-A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), and Chapter 2, `CHAPTER2` (Exodus from Obra-Spira). His campaign is complete, and the campaigns it opens become available, once both are won. Choosing a campaign plays its next chapter not yet won, or Chapter 1 again once it is complete. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
+A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), and Chapter 2, `CHAPTER2` (Exodus from Obra-Spira). His campaign is complete, and the campaigns it opens become available, once both are won. Picking an open character in Campaign gives a choice: **Continue: Chapter N** (when you have already won chapters of theirs since the game was opened), **Load progress…** (pick a save; each slot shows how far that character has got, and loading takes you straight to their next chapter's briefing, or back into the battle if it was saved mid-battle), or **Start from Chapter 1**. Starting over never loses progress you have already won. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
 
 ### Chapter 1 intro
 
@@ -111,9 +112,9 @@ Chapter 2 puts three armies on one field:
 |---|---|---|---|
 | Obsidnia's Forces (you, blue on the maps) | Purple | Obsidnia | none |
 | Tyromairon's Forces (enemy, red on the maps) | Dark red | Tyromairon | Tyronihlus, Tyrotaronus, 2 Oilkoumene Sub-Officers |
-| Primercer's Forces (third party, yellow on the maps) | Yellow | Primercer | 4 Oilkoumene Sub-Officers |
+| Primercer's Forces (third party, yellow on the maps) | Green | Primercer | 4 Oilkoumene Sub-Officers |
 
-The colour is each army's own (its briefing box, uniforms and flags), from `FORCE`; Primercer has none of his own, so the chapter sets his to yellow with `cols`. On the maps, allies are always blue, enemies red and third parties yellow.
+The colour is each army's own (its briefing box, uniforms and flags), from `FORCE`. On the maps, allies are always blue, enemies red and third parties yellow.
 
 Primercer's forces are a **third party**: they fight both other armies, and both fight them. On the briefing map their leader and officers are yellow T shapes with yellow arrows, and the briefing has a **Third Party** page alongside Allies and Enemies. The overview lists all three armies. In battle they are yellow on the radar and maps (officers as T shapes), in messages and in the pause screen's force boxes. Third-party officers go after the nearest officer of either other army, their troopers rush you like enemy troopers do, and in the Campaign Primercer retreats when beaten rather than falling. You win by defeating Tyromairon. Oilkoumene Sub-Officers are generic officers with no model of their own. The battlefield has no Solar Sanctum (`noSanctum`): Obsidnia's and Primercer's HQs are stone forts, Tyromairon's a basalt fort in scorched ground.
 
@@ -153,7 +154,17 @@ Titles and alignments follow the Nostrapedia in NOSTRAVECTOR Remastered. The Pri
 
 ## Free mode
 
-Free mode has one map, The Apotheosis. After picking it you choose a side:
+Free mode offers every campaign battle you have reached (`FREE` in `index.html`). The first chapter of a campaign is always there; a later chapter appears once the chapter before it has been won, in this session or in a save you have loaded. So The Apotheosis is always available, and Exodus from Obra-Spira appears once Obsidnia's Chapter 1 is won. In Free mode beaten officers fall instead of retreating, and there are no cutscene intros.
+
+**Exodus from Obra-Spira** can be played from any of its three armies. The one you lead is your side. Tyromairon's Forces stay the enemy unless you lead them, in which case Obsidnia's Forces are the enemy, and the army left over is the third party:
+
+- **Obsidnia's Forces**: as in the campaign. Defeat Tyromairon; Primercer's Forces are the third party.
+- **Tyromairon's Forces**: defeat Obsidnia; Primercer's Forces are the third party.
+- **Primercer's Forces**: defeat Tyromairon; Obsidnia's Forces are the third party.
+
+The leaders of the other two armies can't be picked as your officer for that side.
+
+**The Apotheosis**: after picking it you choose a side:
 
 - **Order of Archamus**: start under Archamus. Win by defeating Lord Zark, or by protecting Archamus until time runs out and the Apotheosis is complete.
 - **Infernal Legion**: start under Lord Zark. The same battle as Chapter 1.
