@@ -123,6 +123,13 @@ In Chapter 1 on Lord Zark's side (and the same battle in free mode on the Infern
 
 That bridge is gone for the rest of the battle, so the river can only be crossed at the others. Skipping the cutscene still destroys the bridge. The stage turns this on with `bridgeCut` in `index.html`.
 
+Officers can also retreat or be defeated in a cutscene, as in Dynasty Warriors 2. This covers enemy officers with their own model, when you're the one who hits them or it happens within about 40 metres of you:
+
+- **Retreat:** the first time one drops below 30% health, there's an even chance they fall back. The screen cuts to them reeling as they say a line, then they turn and run off the field. "X has retreated!!" counts as a defeat for morale and for your officer count. Enemy commanders never retreat.
+- **Defeat:** when one is defeated, it cuts to them staggering, dropping to one knee for their last words, then collapsing. Defeating the enemy commander plays his defeat first, then VICTORY.
+
+Each officer has three retreat lines and three last words (`RETREAT_LINES` and `DEFEAT_LINES` in `battle.js`). If two cutscenes come at once, the second plays straight after the first.
+
 Enemy troopers are a real threat, as in the older Dynasty Warriors games:
 
 - When you're close, they come for you and surround you, each from its own side.

@@ -441,7 +441,7 @@ function mapBg(){
 /* ---------------- combat ---------------- */
 const alive=u=>u&&!u.dead;
 function damage(u,dmg,src,kbF){
-  if(!alive(u)||B.over)return;
+  if(!alive(u)||B.over||u.leaving)return;
   if(u===B.P&&(B.vecT>0||u.iframe>0))return;
   if(u===B.P&&u.guard&&Math.abs(angD(Math.atan2(src.pos.x-u.pos.x,src.pos.z-u.pos.z),u.yaw))<1.75){
     /* blocked: a spark on the guard and a little push back, no damage */
@@ -455,11 +455,14 @@ function damage(u,dmg,src,kbF){
     u.atkT=0;u.combo=0;u.stun=.32;u.iframe=.2;u.hits=(u.hitsT>0?u.hits:0)+1;u.hitsT=1.4;
     if(u.hits>=5){u.hits=0;u.stun=0;u.down=.9;u.iframe=1.25;u.kb.x+=dx/l*4;u.kb.y+=dz/l*4;C.blip(120,50,.25,'sawtooth',.1)}}
   if(src===B.P){B.vec=Math.min(100,B.vec+1.6);C.blip(900+Math.random()*200,300,.05,'square',.05)}
+  /* a wounded enemy officer may fall back instead of fighting to the end */
+  if(u.hp>0&&u.kind==='officer'&&!u.cmd&&!u.rChk&&u.hp<u.max*.3&&cutFor(u,src)){u.rChk=true;if(Math.random()<.5){u.leaving=true;startCut(u,'retreat',src);return}}
   if(u.hp<=0)kill(u,src);
 }
 const stars=f=>clamp(Math.ceil(f.mor-1e-6),0,8),starTxt=f=>'★'.repeat(stars(f)),nmF=f=>`<span class="${f.side==='ally'?'a':'e'}">${esc(f.name)}</span>`;
 function kill(u,src){
   u.dead=true;u.deadT=0;u.hp=0;
+  const dc=cutFor(u,src)?startCut(u,'defeat',src)||true:null;
   if(src===B.P){B.ko++;$('#bKO').textContent=B.ko}
   /* morale stars: every trooper lost chips at the leader's morale (10 troopers = 1 star);
      an officer lost costs their side a star and gives the victor's side one, 0 to 8 stars */
@@ -471,7 +474,7 @@ function kill(u,src){
     if(src===B.P)B.offKills++;
     if(u.faction==='enemy'&&!u.cmd)B.units.forEach(g=>{if(g.leader===u&&alive(g))g.hp=Math.min(g.hp,12)});
   }
-  if(u===B.enemyCmd)end(true);
+  if(u===B.enemyCmd){/* victory once his defeat has played */if(dc===true)B.cutQ.at(-1).push(()=>end(true));else if(dc)dc.after=()=>end(true);else end(true)}
   else if(u===B.P)end(false,`${B.P.name} has fallen…`);
   else if(u===B.allyCmd)end(false,`${u.name} has fallen…`);
 }
@@ -643,22 +646,77 @@ const LINES={ /* three per officer, one picked at random; the same in every chap
   'Tyronihlus':['My brother wills your end. I obey.','Order demands obedience. You have shown none.','My brother\'s will is law, and you are breaking it.'],
   'Tyrotaronus':['I take no side but balance. Today, balance demands your fall.','Good, evil… they matter little to me. Only the scales.','Do not take it personally. The balance must be kept.'],
   'Taredesiba I':['By the light of Archamus, I will not fall to you!','My people remember whose light saved them. So do I!','The Taredesiban Empire bows to no darkness!']};
-const CUT={fadeIn:.45,hold:.35,show:4.2,fadeOut:.4,back:.3};
-function startCut(u){
+const DEFEAT_LINES={ /* last words, three per officer */
+  'Archamus':['The light… dims… but it will rise again.','Brother… you have not won… not truly.','The Apotheosis… left unfinished…'],
+  'Apolinothanatus':['So the light fails me… as despair once did.','Forgive me, Archamus… I could not hold the gate.','Even now… I do not regret turning.'],
+  'Lord Zark':['Impossible… the Prime Evil does not fall!','This is not the end… evil never truly dies.','Laugh while you can… I will return.'],
+  'Obsidnia':['Destroyed… by the likes of you?','Father… forgive me…','Even in ruin… I am the Vector of Destruction.'],
+  'Primercer':['Ha… now that\'s what I call chaos…','Fine… someone else can break things for a while.','Didn\'t see that coming… how delightful.'],
+  'Tyromairon':['The darkness… was not deep enough.','Every debt comes due… even mine.','You will regret… that I am gone.'],
+  'Tyronihlus':['Brother… I have failed you.','Order… broken…','My orders… were to win…'],
+  'Tyrotaronus':['So the scales… tip against me.','Balance… restored, I suppose.','It matters little… now.'],
+  'Taredesiba I':['Archamus… I go to your light.','My people… will remember…','My Empire… carry on without me…']};
+const RETREAT_LINES={ /* falling back, three per officer */
+  'Archamus':['I must withdraw… the Apotheosis must not fail!','Fall back! Guard the Sanctum!','This is not over. The light will return.'],
+  'Apolinothanatus':['I must fall back… the gate will hold without me.','This is not over. The light will return.','Retreat… for now.'],
+  'Lord Zark':['Hmph. Let them think they have won… for now.','Fall back! I will deal with you later!','This is merely a delay.'],
+  'Obsidnia':['Tch… I will break you another day!','Fall back! This ruin can wait.','Remember my face. I will return for you.'],
+  'Primercer':['Running away? Why not, it\'s chaotic!','Bored now. Bye!','Catch me if you can!'],
+  'Tyromairon':['A wise man knows when to step into the shadows.','I will collect on this debt later.','Withdraw. Darkness can wait.'],
+  'Tyronihlus':['Brother, I must withdraw. Forgive me.','Falling back, as ordered.','Retreat is also a kind of order.'],
+  'Tyrotaronus':['The balance does not require my death today.','I will step aside. For now.','Neither victory nor defeat. I simply leave.'],
+  'Taredesiba I':['I must regroup! By Archamus\'s light, I will return!','Fall back! The Empire must survive!','This is not the end of the Taredesibans!']};
+const pick=(T,n,d)=>{const l=T[n]||[d];return l[Math.floor(Math.random()*l.length)]};
+const CUT={fadeIn:.45,hold:.35,show:4.2,fadeOut:.4,back:.3},SHOW={meet:4.2,defeat:4.3,retreat:4.6};
+/* officer cutscenes: meeting them (meet), falling back (retreat) and their defeat (defeat). One at a time; others wait their turn */
+function startCut(u,kind='meet',src=null){
   u.met=true;
-  B.cut={u,t:0,ph:0,len:CUT.fadeIn+CUT.hold+CUT.show+CUT.fadeOut+CUT.back,padPrev:{}};
+  if(B.cut){if(kind!=='meet')(B.cutQ=B.cutQ||[]).push([u,kind,src]);return null}
+  const show=SHOW[kind];
+  B.cut={u,kind,src,show,t:0,ph:0,len:CUT.fadeIn+CUT.hold+show+CUT.fadeOut+CUT.back,padPrev:{}};
   $('#bCut').classList.add('on');$('#bCB').style.opacity=0;['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'));
   C.blip(220,90,.45,'sawtooth',.07);
+  return B.cut;
 }
-function skipCut(){const c=B.cut;if(!c)return;const out=c.kind==='bridge'?c.out:CUT.fadeIn+CUT.hold+CUT.show,fin=c.kind==='bridge'?.45:CUT.fadeIn;
+/* a cutscene for this officer: you did it, or it happened near you */
+const cutFor=(u,src)=>u.faction==='enemy'&&u.kind==='officer'&&u.model&&!B.over&&alive(B.P)&&(src===B.P||u.pos.distanceTo(B.P.pos)<40);
+function nextCut(){const q=B.cutQ;while(q&&q.length&&!B.cut){const [u,kind,src,after]=q.shift();if(B.over&&kind==='retreat')continue;const c=startCut(u,kind,src);if(c&&after)c.after=after}}
+/* an officer leaves the field: it counts as a defeat for morale */
+function retreatOfficer(u,src){
+  if(u.dead)return;u.dead=true;u.gone=true;u.root.visible=false;u.retreated=true;u.hp=0;
+  const f=u.force,g=src&&src.force;f.mor=Math.max(0,stars(f)-1);if(g&&g.side!==f.side)g.mor=Math.min(8,stars(g)+1);
+  say(`${nm(u)} has retreated!!`);if(src===B.P)B.offKills++;
+  B.units.forEach(v=>{if(v.leader===u&&alive(v))v.hp=Math.min(v.hp,12)});
+}
+function skipCut(){const c=B.cut;if(!c)return;const out=c.kind==='bridge'?c.out:CUT.fadeIn+CUT.hold+c.show,fin=c.kind==='bridge'?.45:CUT.fadeIn;
   if(c.kind==='bridge'){if(c.t<fin)c.t=out+c.t/fin*.45;else if(c.t<out)c.t=out;else return;C.sfx.move();return}
   /* jump to the fade back to battle, at the same darkness the screen has now */
   if(c.t<CUT.fadeIn)c.t=out+c.t/CUT.fadeIn*CUT.fadeOut;else if(c.t<out)c.t=out;else return;C.sfx.move()}
+/* the defeated officer staggers, drops to a knee for their last words, then falls; the retreating one reels, then turns and runs */
+function officerPose(u,c,s,dt){
+  const R=u.rig,set=(n,x)=>{const q=R[n];if(q)q.o.rotation.x=q.r.x+x},root=u.root,H=R.head;
+  root.rotation.order='YXZ';
+  if(c.kind==='defeat'){
+    const kneel=clamp((s-.9)/.4),fall=clamp((s-2.9)/.55),sway=Math.sin(s*5)*.06*(1-kneel);
+    root.position.set(u.pos.x,u.pos.y-.42*kneel*(1-fall)+.12*fall,u.pos.z);root.rotation.set(lerp(-.12+sway,.22,kneel)*(1-fall)-fall*Math.PI/2,c.yaw0,0);
+    set('leftArm',lerp(-.25,-.6,kneel));set('rightArm',lerp(-.15,.1,kneel));set('leftLeg',lerp(.1,-1.45,kneel));set('rightLeg',lerp(-.1,.95,kneel));
+    if(H)H.o.rotation.x=H.r.x+lerp(-.15,.45,kneel);
+    if(s<.05)spark(u.pos,true);
+  }else{
+    const turn=clamp((s-2.4)/.45),run=Math.max(0,s-2.75),away=c.yaw0+Math.PI;
+    u.yaw=c.yaw0+angD(away,c.yaw0)*turn;
+    const sp=7.5,dx=Math.sin(away)*sp*run,dz=Math.cos(away)*sp*run;u.pos.set(c.home.x+dx,c.home.y,c.home.z+dz);
+    const sw=run>0?Math.sin(s*11)*.8:0,hunch=1-turn;
+    root.position.set(u.pos.x,u.pos.y,u.pos.z);root.rotation.set(.18*hunch+(run>0?.12:0),u.yaw,0);
+    set('leftLeg',sw);set('rightLeg',-sw);set('leftArm',run>0?-sw*.6:-.9*hunch);set('rightArm',run>0?sw*.6:-.2);
+    if(H)H.o.rotation.x=H.r.x+.3*hunch;
+  }
+}
 function cutFrame(dt){
   const c=B.cut,u=c.u,P=B.P;c.t+=dt;
   /* gamepad: A, X or Start skips */
   try{const p=[...(navigator.getGamepads?.()||[])].find(Boolean);if(p){const b=p.buttons||[],now=!!(b[0]?.pressed||b[2]?.pressed||b[9]?.pressed);if(now&&!c.padPrev.s)skipCut();c.padPrev.s=now}}catch(e){}
-  const t1=CUT.fadeIn,t2=t1+CUT.hold,t3=t2+CUT.show,t4=t3+CUT.fadeOut,t5=t4+CUT.back,t=c.t;
+  const t1=CUT.fadeIn,t2=t1+CUT.hold,t3=t2+c.show,t4=t3+CUT.fadeOut,t5=t4+CUT.back,t=c.t,K=c.kind;
   let blk;
   if(t<t1)blk=t/t1;
   else if(t<t2)blk=1;
@@ -671,24 +729,34 @@ function cutFrame(dt){
     c.ph=1;$('#s-battle').classList.add('cutting');
     u.yaw=Math.atan2(P.pos.x-u.pos.x,P.pos.z-u.pos.z);u.atkT=0;u.kb.set(0,0);
     const col=u.force.col;const cl=$('#bCL');cl.innerHTML=esc(u.army);cl.style.color=col;cl.classList.toggle('dk',C.isDark(col));
-    $('#bCN').textContent=u.name;$('#bCQ').textContent=C.S.subs==='Off'?'':'"'+(()=>{const l=LINES[u.name]||['You will go no further!'];return l[Math.floor(Math.random()*l.length)]})()+'"';
+    const line=K==='defeat'?pick(DEFEAT_LINES,u.name,'Defeated…'):K==='retreat'?pick(RETREAT_LINES,u.name,'Fall back!'):pick(LINES,u.name,'You will go no further!');
+    $('#bCN').textContent=u.name;$('#bCQ').textContent=C.S.subs==='Off'?'':'"'+line+'"';
     for(const v of B.units)if(!v.gone)v.root.visible=v.pos.distanceTo(u.pos)<120;
+    u.root.visible=true;c.home=u.pos.clone();c.yaw0=u.yaw;
   }
-  if(c.ph===1&&t>=t2+.45){c.ph=2;$('#bCL').classList.add('on');$('#bCN').classList.add('on');C.sfx.ok();spark(u.pos,true)}
+  if(c.ph===1&&t>=t2+.45){c.ph=2;$('#bCL').classList.add('on');$('#bCN').classList.add('on');if(K==='meet'){C.sfx.ok();spark(u.pos,true)}else C.blip(K==='defeat'?180:300,K==='defeat'?60:160,.5,'triangle',.07)}
   if(c.ph===2&&t>=t2+1.1){c.ph=3;$('#bCQ').classList.add('on')}
-  if(c.ph<9&&t>=t4){c.ph=9;const H=u.rig.head;if(H)H.o.rotation.x=H.r.x;$('#s-battle').classList.remove('cutting');['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'));B.snap=true}
-  if(t>=t5){B.cut=null;$('#bCut').classList.remove('on');$('#bCB').style.opacity=0;C.renderer.render(scene,cam);return}
+  if(c.ph<9&&t>=t4){c.ph=9;const H=u.rig.head;if(H)H.o.rotation.x=H.r.x;$('#s-battle').classList.remove('cutting');['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'));B.snap=true;
+    if(K==='defeat'){u.deadT=Math.max(u.deadT,.6);u.root.rotation.x=-Math.PI/2}
+    if(K==='retreat'){u.pos.copy(c.home);retreatOfficer(u,c.src)}
+    if(c.after)c.after()}
+  if(t>=t5){B.cut=null;$('#bCut').classList.remove('on');$('#bCB').style.opacity=0;nextCut();C.renderer.render(scene,cam);return}
   if(c.ph>=1&&c.ph<9){
     /* the shot: low and in front of the officer, slowly closing in and swinging round as they strike a pose */
-    const k=clamp((t-t2)/CUT.show),f=[Math.sin(u.yaw),Math.cos(u.yaw)],sd=[f[1],-f[0]],a=lerp(-.55,.35,k),dist=lerp(4.6,3.3,k);
-    const cx=u.pos.x+(f[0]*Math.cos(a)+sd[0]*Math.sin(a))*dist,cz=u.pos.z+(f[1]*Math.cos(a)+sd[1]*Math.sin(a))*dist;
-    cam.position.set(cx,u.pos.y+lerp(.7,1.15,k),cz);
+    /* swing the shot round to an angle where no wall or rock is in the way */
+    if(c.aOff===undefined){const O=K==='retreat'?c.home:u.pos,Y0=K==='meet'?u.yaw:c.yaw0,path=K==='meet'?[[-.55,4.6],[.35,3.3],[-.1,4]]:[[.4,5.2],[-.1,4.4],[.15,4.8]];
+      const clear=(px,pz)=>!B.boxes.some(b=>Math.abs(px-b.x)<b.hw+1.2&&Math.abs(pz-b.z)<b.hd+1.2)&&!B.near(px,pz).some(q=>Math.hypot(px-q.x,pz-q.z)<q.r+1);
+      c.aOff=[0,.7,-.7,1.4,-1.4,2.2,-2.2,Math.PI].find(o=>path.every(([an,d])=>{const y=Y0+o+an;return [1,.5].every(m=>clear(O.x+Math.sin(y)*d*m,O.z+Math.cos(y)*d*m))}))??0}
+    const k=clamp((t-t2)/c.show),Y=(K==='meet'?u.yaw:c.yaw0)+c.aOff,f=[Math.sin(Y),Math.cos(Y)],sd=[f[1],-f[0]],a=K==='meet'?lerp(-.55,.35,k):lerp(.4,-.1,k),dist=K==='meet'?lerp(4.6,3.3,k):lerp(5.2,4.4,k);
+    const H0=K==='retreat'?c.home:u.pos,cx=H0.x+(f[0]*Math.cos(a)+sd[0]*Math.sin(a))*dist,cz=H0.z+(f[1]*Math.cos(a)+sd[1]*Math.sin(a))*dist;
+    cam.position.set(cx,u.pos.y+(K==='meet'?lerp(.7,1.15,k):lerp(1.3,1.7,k)),cz);
     /* frame the officer right of centre, leaving the left for their name */
-    {const dx=u.pos.x-cx,dz=u.pos.z-cz,l=Math.hypot(dx,dz)||1,rx=-dz/l,rz=dx/l,o=.95;cam.lookAt(u.pos.x-rx*o,u.pos.y+lerp(1.55,1.4,k),u.pos.z-rz*o);
+    {const dx=H0.x-cx,dz=H0.z-cz,l=Math.hypot(dx,dz)||1,rx=-dz/l,rz=dx/l,o=.95;cam.lookAt(H0.x-rx*o,u.pos.y+(K==='defeat'?lerp(1.3,.8,clamp((t-t2-2.6)/1)):K==='meet'?lerp(1.55,1.4,k):1.3),H0.z-rz*o);
       /* nobody stands between the camera and the officer */
       for(const v of B.units){if(v===u||v.gone)continue;const px=v.pos.x-cx,pz=v.pos.z-cz,along=(px*dx+pz*dz)/l,side=Math.abs(px*dz-pz*dx)/l;
         v.root.visible=v.pos.distanceTo(u.pos)<120&&!(along>-1.5&&along<l+.6&&side<1.6)&&Math.hypot(px,pz)>2.2}}
     const R=u.rig,set=(n,x)=>{const q=R[n];if(q)q.o.rotation.x=q.r.x+x};
+    if(K!=='meet'){officerPose(u,c,t-t2,dt);for(const k of sparks){if(!k.s.visible)continue;k.t-=dt;const sc=(k.big?2.2:1.3)*Math.max(0,k.t)/(k.big?.32:.2);k.s.scale.setScalar(.2+sc);if(k.t<=0)k.s.visible=false}C.renderer.render(scene,cam);return}
     const raise=clamp((t-t2)/.5),strike=clamp((t-t2-.5)/.25);
     set('rightArm',lerp(lerp(0,-2.8,raise),-1.45,strike));set('leftArm',lerp(0,-.5,raise));set('leftLeg',-.18*raise);set('rightLeg',.22*raise);
     if(R.head)R.head.o.rotation.x=R.head.r.x-.12*raise;
@@ -755,7 +823,7 @@ function bridgeFrame(dt){
   if(c.ph===4&&t>=t3+.95){c.ph=5;shatterBridge(c)}
   if(c.ph<9&&t>=t4+.45){c.ph=9;$('#s-battle').classList.remove('cutting');['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'));endBridge(c);B.snap=true;
     const H=A.rig.head;if(H)H.o.rotation.x=H.r.x}
-  if(t>=t6){B.cut=null;$('#bCut').classList.remove('on');$('#bCB').style.opacity=0;say(`${nm(A)} has destroyed the bridge!!`);C.renderer.render(scene,cam);return}
+  if(t>=t6){B.cut=null;$('#bCut').classList.remove('on');$('#bCB').style.opacity=0;say(`${nm(A)} has destroyed the bridge!!`);nextCut();C.renderer.render(scene,cam);return}
   const R=A.rig,set=(n,x)=>{const q=R[n];if(q)q.o.rotation.x=q.r.x+x};
   if(c.ph>=1&&c.ph<4){
     /* shot A: Archamus calls down the light */
@@ -799,7 +867,7 @@ function frame(dt,t){
   B.helpT+=dt;if(B.helpT>7)$('#bHelp').style.opacity=0;
   for(const u of B.units)u.moving=0;
   if(alive(B.P)&&!B.over)player(dt);
-  for(const u of B.units)if(u!==B.P&&alive(u)&&!B.over)ai(u,dt);
+  for(const u of B.units)if(u!==B.P&&alive(u)&&!B.over&&!u.leaving)ai(u,dt);
   /* reinforcements while the enemy commander stands */
   B.spawnT-=dt;
   if(B.spawnT<=0&&!B.over&&alive(B.enemyCmd)){B.spawnT=28;const n=B.units.filter(u=>u.faction==='enemy'&&u.kind==='grunt'&&alive(u)).length;
