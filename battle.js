@@ -213,7 +213,7 @@ function start(){
     o.col=o.faction==='ally'?allyCol:enemyCol;o.army=o.faction==='ally'?st.allyCmd:st.enemyCmd;
     const vis=(o.model&&modelUnit(o.model))||makeGrunt(o.col,o.kind!=='grunt');
     vis.root.rotation.order='YXZ';world.add(vis.root);
-    const u=Object.assign({pos:new THREE.Vector3(o.x,hB(o.x,o.z),o.z),yaw:o.faction==='ally'?Math.atan2(toE.x,toE.y):Math.atan2(-toE.x,-toE.y),kb:new THREE.Vector2(),cd:Math.random()*1.5,atkT:0,atkD:.42,ph:Math.random()*6,think:Math.random()*.4,dead:false,deadT:0,moving:0,home:new THREE.Vector2(o.x,o.z),off:new THREE.Vector2((rnd()-.5)*9,(rnd()-.5)*9),met:new Set()},o,{root:vis.root,rig:vis.rig,max:o.hp});
+    const u=Object.assign({pos:new THREE.Vector3(o.x,hB(o.x,o.z),o.z),yaw:o.faction==='ally'?Math.atan2(toE.x,toE.y):Math.atan2(-toE.x,-toE.y),kb:new THREE.Vector2(),cd:Math.random()*1.5,atkT:0,atkD:.42,ph:Math.random()*6,think:Math.random()*.4,dead:false,deadT:0,moving:0,home:new THREE.Vector2(o.x,o.z),off:new THREE.Vector2((rnd()-.5)*9,(rnd()-.5)*9)},o,{root:vis.root,rig:vis.rig,max:o.hp});
     B.units.push(u);return u;
   };
   const rosterId=n=>{const r=C.ROSTER.find(x=>x.n===n);return r&&r.id};
@@ -345,7 +345,6 @@ function ai(u,dt){
     if(u.atkT<=0)moveTo(u,T.pos.x,T.pos.z,u.speed*(u.kind==='grunt'&&T===B.P?.85:1),dt,u.reach*.85);
     else u.yaw+=angD(Math.atan2(T.pos.x-u.pos.x,T.pos.z-u.pos.z),u.yaw)*Math.min(1,dt*6);
     if(d<=u.reach&&u.cd<=0&&u.atkT<=0){u.atkD=u.atkT=.42;u.hitDone=false;u.cd=(u.kind==='grunt'?1.7:1.05)+Math.random()*(u.kind==='grunt'?1.4:.6)}
-    if(u.kind==='officer'&&T.kind!=='grunt'&&d<12&&!u.met.has(T)&&!T.met.has(u)){u.met.add(T);T.met.add(u);const a=u.faction==='ally'?u:T,e=u.faction==='ally'?T:u;say(`${nm(a)} has begun battle with ${nm(e)}!!`)}
   }else if(u.kind==='grunt'){
     const l=alive(u.leader)?u.leader:null;
     if(l)moveTo(u,l.pos.x+u.off.x,l.pos.z+u.off.y,u.speed*.8,dt,1.2);
@@ -415,7 +414,7 @@ function frame(dt,t){
   B.spawnT-=dt;
   if(B.spawnT<=0&&!B.over&&alive(B.enemyCmd)){B.spawnT=28;const n=B.units.filter(u=>u.faction==='enemy'&&u.kind==='grunt'&&alive(u)).length;
     if(n<46){const ec=B.enemyCmd;for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;const vis=makeGrunt(B.enemyCol,false);vis.root.rotation.order='YXZ';world.add(vis.root);
-      B.units.push({faction:'enemy',kind:'grunt',name:'Trooper',army:B.st.enemyCmd,col:B.enemyCol,pos:new THREE.Vector3(ec.pos.x+Math.cos(a)*6,0,ec.pos.z+Math.sin(a)*6),yaw:0,kb:new THREE.Vector2(),cd:1,atkT:0,atkD:.42,ph:0,think:0,dead:false,deadT:0,moving:0,home:new THREE.Vector2(ec.pos.x,ec.pos.z),off:new THREE.Vector2((Math.random()-.5)*9,(Math.random()-.5)*9),met:new Set(),hp:26,max:26,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:ec,root:vis.root,rig:vis.rig})}
+      B.units.push({faction:'enemy',kind:'grunt',name:'Trooper',army:B.st.enemyCmd,col:B.enemyCol,pos:new THREE.Vector3(ec.pos.x+Math.cos(a)*6,0,ec.pos.z+Math.sin(a)*6),yaw:0,kb:new THREE.Vector2(),cd:1,atkT:0,atkD:.42,ph:0,think:0,dead:false,deadT:0,moving:0,home:new THREE.Vector2(ec.pos.x,ec.pos.z),off:new THREE.Vector2((Math.random()-.5)*9,(Math.random()-.5)*9),hp:26,max:26,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:ec,root:vis.root,rig:vis.rig})}
       say(`<span class="e">Order of Archamus</span> reinforcements have arrived!!`.replace('Order of Archamus',esc(B.st.enemy.join(' '))))}}
   /* physics: knockback, separation, bounds, blockers */
   const us=B.units;

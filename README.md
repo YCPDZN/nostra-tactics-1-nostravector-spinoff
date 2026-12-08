@@ -65,7 +65,7 @@ In Campaign, officer select offers only the Infernal Legion's five. The chosen o
 
 Choosing Fight on the briefing loads a DW2-style battle laid out from the briefing map at 20 times its size: an 800×600 field, about a minute's run corner to corner. Roads and the river from the briefing map are on the ground, each side's HQ is a walled fort with a gate on every side, and towers and rock outcrops are spread across the field. Every officer on the map is there with their own model and squad of troopers, and the loose troop blocks on the briefing map are squads that hold their ground. Allied and enemy officers fight each other, and the enemy gets reinforcements while its commander stands.
 
-HUD: Morale bar, target and map at top right. Portrait, name, life and Vector gauge at bottom left. K.O. count at bottom right. Battle messages ("X has begun battle with Y!!") in the middle.
+HUD: Morale bar, target and map at top right. Portrait, name, life and Vector gauge at bottom left. K.O. count at bottom right. Battle messages in the middle. "X has begun battle with Y!!" is announced once, between the two leaders, when the battle starts; officers fighting each other are not announced.
 
 The target display works like Dynasty Warriors: the army's leader on top in the army's colour, then the unit you hit. Hitting Archamus shows "Archamus / Archamus", hitting his officer shows "Archamus / Apolinothanatus", and hitting one of his soldiers shows "Archamus / Trooper". Your own plate does the same, for example "Lord Zark / Obsidnia".
 
