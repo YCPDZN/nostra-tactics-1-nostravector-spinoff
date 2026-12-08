@@ -231,7 +231,7 @@ function start(snap){
   portrait();
   disposeWorld();
   /* Steca: blue land and red rivers, under a violet sky. Its rivers glow, and it has none of Zark's scorched ground */
-  const land=st.land||'',ST=land==='steca';
+  const land=st.land||'',ST=land==='steca',NOSC=ST||!!st.noScorch; /* NOSC: no scorched ground, lava or spikes (Steca, or a chapter with noScorch) */
   const TH=ST?{river:['rgba(70,20,50,.55)','rgba(210,36,40,.95)','rgba(255,150,120,.6)'],glow:'#801010',map:'#e02828',mapHi:'rgba(255,170,150,.8)',
       base:[.2,.4,1],meadow:[.14,.52,.86],fol:[0x24408c,0x3058b0,0x3a62c0],trunk:0x3a2a48,rock:0x4a5a80,strata:[[.36,.44,.7],[.44,.52,.8],[.3,.36,.6],[.5,.6,.88]],mtn:[0x9a86c8,0x7a68a8],road:['rgba(30,40,90,.4)','rgba(24,30,70,.75)']}
     :{river:['rgba(60,92,40,.5)','rgba(44,92,200,.92)','rgba(170,210,255,.55)'],glow:null,map:'#2c5cff',mapHi:'rgba(160,208,255,.8)',
@@ -252,7 +252,7 @@ function start(snap){
     const [ax,az]=river[j],[bx,bz]=river[j+1];bridges.push([(ax+bx)/2,(az+bz)/2,Math.atan2(-(bz-az),bx-ax)])}
   const hB=(x,z)=>{let dip=C.sm(26,6,segD(x,z,river))*1.6;if(dip>0)for(const b of bridges)dip*=1-C.sm(20,11,Math.hypot(x-b[0],z-b[1]));return (N(x/120+3,z/120+3)-.5)*7+(N2(x/26,z/26)-.5)*1.2-dip};
   /* zones: 0..1 weights for sanctum, scorched, riverside and meadow */
-  const zone=(x,z)=>{const s=C.sm(250,100,Math.hypot(x-SH[0],z-SH[1])),f=ST?0:C.sm(260,100,Math.hypot(x-IH[0],z-IH[1]))*(.75+.5*N4(x/40,z/40)),w=C.sm(70,12,segD(x,z,river));
+  const zone=(x,z)=>{const s=C.sm(250,100,Math.hypot(x-SH[0],z-SH[1])),f=NOSC?0:C.sm(260,100,Math.hypot(x-IH[0],z-IH[1]))*(.75+.5*N4(x/40,z/40)),w=C.sm(70,12,segD(x,z,river));
     return {s,f:clamp(f),w,m:C.sm(.5,.68,N3(x/80,z/80))*(1-clamp(f))*(1-s*.8)}};
   const groundCol=(x,z)=>{const q=zone(x,z),n=N4(x/14,z/14)*.25+.88;let c=TH.base?TH.base.map(v=>v*n):[n,n*.98,n*.95];
     const mix=(t,k)=>{c=c.map((v,i)=>lerp(v,k[i],t))};
@@ -272,17 +272,17 @@ function start(snap){
   const camps=[{x:HA[0],z:HA[1],hw:80,hd:60},{x:HE[0],z:HE[1],hw:90,hd:70}];if(HT)camps.push({x:HT[0],z:HT[1],hw:70,hd:55});
   const SC_=camps.find(c=>c.x===SH[0]&&c.z===SH[1])||null,IC=camps.find(c=>c.x===IH[0]&&c.z===IH[1]);
   /* scorched blotches and craters */
-  if(!ST)for(let i=0;i<70;i++){const a=rnd()*7,r=rnd()*230,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r];dot(og,p,6+rnd()*16,`rgba(20,8,6,${.18+rnd()*.25})`)}
+  if(!NOSC)for(let i=0;i<70;i++){const a=rnd()*7,r=rnd()*230,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r];dot(og,p,6+rnd()*16,`rgba(20,8,6,${.18+rnd()*.25})`)}
   for(let i=0;i<26;i++){const p=[(rnd()-.5)*W*1.7,(rnd()-.5)*D*1.7],r=4+rnd()*7;dot(og,p,r+2.5,'rgba(70,52,30,.35)');dot(og,p,r,'rgba(28,20,12,.4)')}
   /* lava cracks around Zark's ground */
   og.lineCap=eg.lineCap='round';
   const crack=(x,z,a,len,w,depth)=>{const pts=[[x,z]];for(let s=0;s<len;s+=6){a+=(rnd()-.5)*.9;x+=Math.sin(a)*6;z+=Math.cos(a)*6;pts.push([x,z]);if(depth<2&&rnd()<.12)crack(x,z,a+(rnd()<.5?1:-1)*(.6+rnd()*.6),len*.45,w*.6,depth+1)}
     line(og,OP,pts,w*2.4*ox,'rgba(18,6,2,.85)');eg.shadowColor='#ff3a00';eg.shadowBlur=6;line(eg,OP,pts,w*ox,'#ff6418');eg.shadowBlur=0;line(og,OP,pts,w*ox,'#ff7a28')};
-  if(!ST)for(let i=0;i<26;i++){const a=rnd()*7,r=40+rnd()*150;crack(IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r,rnd()*7,40+rnd()*90,1.6+rnd()*1.2,0)}
-  const pools=[];if(!ST)for(let n=0,i=0;n<7&&i<200;i++){const a=rnd()*7,r=110+rnd()*120,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r],rr=6+rnd()*7;if(Math.abs(p[0])>W-20||Math.abs(p[1])>D-20||segD(p[0],p[1],river)<30||roads.some(q=>segD(p[0],p[1],q)<rr+10))continue;
+  if(!NOSC)for(let i=0;i<26;i++){const a=rnd()*7,r=40+rnd()*150;crack(IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r,rnd()*7,40+rnd()*90,1.6+rnd()*1.2,0)}
+  const pools=[];if(!NOSC)for(let n=0,i=0;n<7&&i<200;i++){const a=rnd()*7,r=110+rnd()*120,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r],rr=6+rnd()*7;if(Math.abs(p[0])>W-20||Math.abs(p[1])>D-20||segD(p[0],p[1],river)<30||roads.some(q=>segD(p[0],p[1],q)<rr+10))continue;
     dot(og,p,rr+3,'rgba(30,10,4,.9)');dot(og,p,rr,'#ff6a1a');dot(eg,p,rr,'#ff7a20');dot(eg,p,rr*.55,'#ffd060');pools.push({x:p[0],z:p[1],r:rr});n++}
   /* infernal sigil inside Zark's fort */
-  if(!ST){const [a,b]=OP([IC.x,IC.z]),R=24*ox;[og,eg].forEach((g,k)=>{g.strokeStyle=k?'#ff3010':'#a01808';g.lineWidth=2.4*ox;g.beginPath();g.arc(a,b,R,0,7);g.stroke();g.beginPath();g.arc(a,b,R*.72,0,7);g.stroke();g.beginPath();for(let i=0;i<=5;i++){const t=i*Math.PI*4/5-Math.PI/2;g[i?'lineTo':'moveTo'](a+Math.cos(t)*R*.72,b+Math.sin(t)*R*.72)}g.stroke()})}
+  if(!NOSC){const [a,b]=OP([IC.x,IC.z]),R=24*ox;[og,eg].forEach((g,k)=>{g.strokeStyle=k?'#ff3010':'#a01808';g.lineWidth=2.4*ox;g.beginPath();g.arc(a,b,R,0,7);g.stroke();g.beginPath();g.arc(a,b,R*.72,0,7);g.stroke();g.beginPath();for(let i=0;i<=5;i++){const t=i*Math.PI*4/5-Math.PI/2;g[i?'lineTo':'moveTo'](a+Math.cos(t)*R*.72,b+Math.sin(t)*R*.72)}g.stroke()})}
   /* roads: dirt, paved near the Sanctum */
   roads.forEach(r=>{line(og,OP,r,16*ox,TH.road[0]);line(og,OP,r,10*ox,TH.road[1])});
   og.save();og.beginPath();{const [a,b]=OP(SH);og.arc(a,b,190*ox,0,7)}og.clip();
@@ -387,7 +387,7 @@ function start(snap){
   const treeMat=LM(0xffffff,{vertexColors:true,flatShading:true});
   const trees={c:[],b:[],d:[]};
   for(let i=0;i<5000&&trees.c.length+trees.b.length+trees.d.length<420;i++){const x=(rnd()-.5)*W*1.96,z=(rnd()-.5)*D*1.96;if(!clear(x,z,-6))continue;const q=zone(x,z);
-    if(q.f>.55&&!ST){if(rnd()<.35){trees.d.push({x,y:hB(x,z)-.2,z,s:.8+rnd()*.6,ry:rnd()*6});block(x,z,.8,{r:1.4,c:'rgba(20,14,10,.8)'})}continue}
+    if(q.f>.55&&!NOSC){if(rnd()<.35){trees.d.push({x,y:hB(x,z)-.2,z,s:.8+rnd()*.6,ry:rnd()*6});block(x,z,.8,{r:1.4,c:'rgba(20,14,10,.8)'})}continue}
     const g=Math.max(q.w,q.m)*(1-q.s);if(rnd()>g*.9)continue;const t=rnd()<.45?'c':'b';trees[t].push({x,y:hB(x,z)-.2,z,s:.75+rnd()*.7,ry:rnd()*6});block(x,z,.9,{r:2.4,c:'rgba(40,90,30,.9)'})}
   const tint=()=>{const k=.8+rnd()*.4;return [k,k*(.92+rnd()*.16),k*(.85+rnd()*.2)]};
   inst(cypress,treeMat,trees.c,tint);inst(broad,treeMat.clone(),trees.b,tint);inst(deadT,treeMat.clone(),trees.d);
@@ -397,7 +397,7 @@ function start(snap){
   const tufts=[];for(let i=0;i<9000&&tufts.length<2600;i++){const x=(rnd()-.5)*W*1.98,z=(rnd()-.5)*D*1.98,q=zone(x,z),g=Math.max(q.w,q.m)*(1-q.f)*(1-q.s*.7);if(rnd()>g||segD(x,z,river)<8||inCamp(x,z,0))continue;tufts.push({x,y:hB(x,z)-.05,z,s:.7+rnd()*.9,ry:rnd()*6})}
   inst(tuft,LM(0xffffff,{side:THREE.DoubleSide}),tufts,()=>{const r=rnd();return r<.06?[1,.85,.2]:r<.1?[.95,.95,.9]:r<.13?[.85,.3,.5]:(ST?[.16+rnd()*.1,.4+rnd()*.2,.8+rnd()*.2]:[.3+rnd()*.15,.55+rnd()*.2,.16+rnd()*.08])});
   /* obsidian spikes on Zark's ground, violet crystals on the high ground */
-  const spikes=[];if(!ST)for(let n=0,i=0;n<34&&i<800;i++){const a=rnd()*7,r=60+rnd()*200,x=IH[0]+Math.cos(a)*r,z=IH[1]+Math.sin(a)*r;if(!clear(x,z,2))continue;n++;
+  const spikes=[];if(!NOSC)for(let n=0,i=0;n<34&&i<800;i++){const a=rnd()*7,r=60+rnd()*200,x=IH[0]+Math.cos(a)*r,z=IH[1]+Math.sin(a)*r;if(!clear(x,z,2))continue;n++;
     for(let k=0;k<4+rnd()*4;k++){const sx=x+(rnd()-.5)*7,sz=z+(rnd()-.5)*7,h=2+rnd()*6;spikes.push({x:sx,y:hB(sx,sz)-.3,z:sz,s:1,sx:.5+rnd()*.5,sy:h,rx:(rnd()-.5)*.5,rz:(rnd()-.5)*.5})}block(x,z,4.5,{r:4,c:'rgba(10,6,8,.9)'})}
   const spikeGeo=new THREE.ConeGeometry(1,1,5);spikeGeo.translate(0,.5,0);
   inst(spikeGeo,LM(0x16121a,{emissive:0x300404,flatShading:true}),spikes);

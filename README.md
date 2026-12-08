@@ -109,7 +109,7 @@ In Campaign, every character has their own campaign, set in `STORIES` in `index.
 | Lord Zark | Obsidnia's, Tyromairon's and Archamus' campaigns |
 | Josiah Richards, the Prime Secretary | Every other campaign (hidden until then) |
 
-A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), Chapter 2, `CHAPTER2` (Exodus from Obra-Spira), Chapter 3, `CHAPTER3` (Invasion of Steca), and Chapter 4, `CHAPTER4` (Invasion of the Minotaurus and Hamadalians). His campaign is complete, and the campaigns it opens become available, once all four are won. Picking an open character in Campaign gives a choice: **Continue: Chapter N** (when you have already won chapters of theirs since the game was opened), **Load progress…** (pick a save; each slot shows how far that character has got, and loading takes you straight to their next chapter's briefing, or back into the battle if it was saved mid-battle), or **Start from Chapter 1**. Starting over never loses progress you have already won. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
+A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), Chapter 2, `CHAPTER2` (Exodus from Obra-Spira), Chapter 3, `CHAPTER3` (Invasion of Steca), Chapter 4, `CHAPTER4` (Invasion of the Minotaurus and Hamadalians), and Chapter 5, `CHAPTER5` (Invasion of the Taredesibans). His campaign is complete, and the campaigns it opens become available, once all five are won. Picking an open character in Campaign gives a choice: **Continue: Chapter N** (when you have already won chapters of theirs since the game was opened), **Load progress…** (pick a save; each slot shows how far that character has got, and loading takes you straight to their next chapter's briefing, or back into the battle if it was saved mid-battle), or **Start from Chapter 1**. Starting over never loses progress you have already won. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
 
 ### Chapter 1 intro
 
@@ -163,6 +163,17 @@ Two invaders come for Steca at once, and they fight each other as well as you. I
 **Horpmala**, Demon King of the Minotaurus Scourge (`mkHorpmala`): crimson hide split by glowing lava cracks, curled ram horns and two upright ones, burning eyes and fangs, spiked iron pauldrons hung with chains, a spiked belt, clawed hands, digitigrade legs, a barbed tail, and tattered bat wings with clawed tips. His wings and tail move like Lord Zark's. He fights savagely: raking claws, a horn gore and a winged leap that crashes down all round him. The Minotaurus use his model, each tinted its own colour.
 
 Both have encounter, defeat and retreat lines and Codex entries. Free mode offers the battle (as *Minotaurus and Hamadalians*) from any of the three armies once Chapter 3 is won; whichever side you lead, both other leaders must fall. Long chapter titles shrink, and wrap onto two lines if they must, to fit their banners.
+
+### Chapter 5: Invasion of the Taredesibans
+
+With the Hamadalians and the Minotaurus Scourge now marching under his banner, Obsidnia turns the Conqrix Empire against the Taredesiban Empire.
+
+| Force | Colour | Leader | Officers |
+|---|---|---|---|
+| Conqrix Empire (you) | Purple | Obsidnia | Horpmala, Alenia, Trigor'garen'dur, Gor'er'garen'dur, Hamadalia IX |
+| Taredesiban Empire (enemy) | Cyan | Taredesiba I | none |
+
+Win by defeating Taredesiba I, who stands alone at the head of his troops (with reinforcements while he stands). The field has no Solar Sanctum and none of Zark's scorched ground (`noScorch`). Free mode offers it from either side once Chapter 4 is won.
 
 ## Saving and loading
 
