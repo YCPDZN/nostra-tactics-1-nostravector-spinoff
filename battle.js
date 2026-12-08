@@ -73,7 +73,7 @@ const css=`
 .pause{position:absolute;inset:0;background:rgba(0,0,20,.86);display:none}
 .pause.on{display:block}
 .pcol{position:absolute;left:416px;top:96px;width:212px;display:flex;flex-direction:column;gap:6px}
-.pause .pl{position:static;padding:6px 10px}.pause .pl .li{height:30px;line-height:30px}
+.pause .pl{position:static;padding:6px 8px;display:grid;grid-template-columns:1fr 1fr;gap:2px}.pause .pl .li{height:30px;line-height:30px;padding:0 10px}
 #bPF{display:flex;flex-direction:column;gap:5px}
 .pf .ld b.gone{color:#9a96a8;text-decoration:line-through}
 .pf{padding:3px 8px 5px;background:var(--fb);border:2px solid var(--fe);box-shadow:inset 0 0 0 1px #000;font:700 14px/1.25 'Archivo Narrow';text-shadow:1px 1px 0 #000}
@@ -194,7 +194,7 @@ function portrait(){
 }
 
 function disposeWorld(){world.traverse(o=>{if(o.userData.own){o.geometry.dispose();if(o.material.map&&o.material.map!==sandTex)o.material.map.dispose();o.material.dispose()}});world.clear()}
-function start(){
+function start(snap){
   const st=C.curStage(),M=C.M(),me=C.me(),N=C.mkNoise(st.seed+5),N2=C.mkNoise(st.seed+9),rnd=C.mulberry(st.seed*13+3);
   portrait();
   disposeWorld();
@@ -420,17 +420,52 @@ function start(){
   /* the loose troop blocks on the briefing map hold their ground, for each side's commander */
   ['ally','enemy'].forEach(f=>M.squads[f].forEach(p=>squad({faction:f,force:forceOf(f),pos:new THREE.Vector3(p.x*SC,0,p.z*SC)},6)));
   B.allyCmd=B.units.find(u=>u.faction==='ally'&&u.cmd);B.enemyCmd=B.units.find(u=>u.faction==='enemy'&&u.cmd);
+  B.n0=B.units.length;B.bridges0=bridges.slice();
+  if(snap)try{restore(snap)}catch(e){console.error(e)}
   B.cy=B.P.yaw;
   B.mapBg=mapBg();
   $('#bPN').textContent=me.n;const pl=$('#bPLd');B.plK=-1;pl.style.color=B.P.force.col;pl.classList.toggle('dk',C.isDark(B.P.force.col));
-  $('#bKO').textContent='0';$('#bBig').className='big cgold';$('#bRes').className='panel res';$('#bPause').className='pause';$('#bHelp').style.opacity=1;
+  $('#bKO').textContent=B.ko;$('#bBig').className='big cgold';$('#bRes').className='panel res';$('#bPause').className='pause';$('#bHelp').style.opacity=1;
   B.tgKey='';$('#bTN').style.opacity=0;$('#bTL').style.opacity=0;$('#bTH').style.opacity=0;
   applyMap();
   for(const k in keys)keys[k]=false;
   C.show('battle');document.body.classList.add('inbattle');
-  say(`${nm(B.allyCmd||B.P)} has begun battle with ${nm(B.enemyCmd)}!!`);
+  say(snap?'Battle resumed.':`${nm(B.allyCmd||B.P)} has begun battle with ${nm(B.enemyCmd)}!!`);
   C.sfx.ok();
 }
+/* ---------------- saving and loading in the middle of a battle ----------------
+   The battle is rebuilt from its stage exactly as it began (same units in the same order), then this puts back what
+   had changed: time, K.O.s, morale, the Vector gauge, the bridge, and every unit's place, health and fate.
+   Troopers sent in as reinforcements are added again after the starting units. */
+function snapshot(){
+  const idx=new Map(B.units.map((u,i)=>[u,i])),r=(x,k=100)=>Math.round(x*k)/k;
+  return {v:1,n0:B.n0,time:r(B.time),t:r(B.t),ko:B.ko,offKills:B.offKills,vec:r(B.vec),spawnT:r(B.spawnT),dm:B.dm,bridgeDone:!!B.bridgeDone,
+    gone:B.bridges0.filter(b=>!B.bridges.includes(b)).map(b=>[b[0],b[1]]),mor:B.forces.map(f=>f.mor),
+    units:B.units.map((u,i)=>{const o={x:r(u.pos.x),z:r(u.pos.z),y:r(u.yaw,1000),hp:r(u.hp,10)};
+      if(u.dead||u.leaving)o.d=1;if(u.retreated)o.r=1;if(u.met)o.m=1;
+      if(i>=B.n0)o.s={fo:B.forces.indexOf(u.force),l:idx.has(u.leader)?idx.get(u.leader):-1};
+      return o})};
+}
+function spawnGrunt(f,ld,x,z){const vis=makeGrunt(f.col,false);vis.root.rotation.order='YXZ';world.add(vis.root);
+  const u={faction:f.side,force:f,kind:'grunt',name:'Trooper',army:f.name,col:f.col,pos:new THREE.Vector3(x,0,z),yaw:0,kb:new THREE.Vector2(),cd:1,atkT:0,atkD:.42,ph:0,think:0,dead:false,deadT:0,moving:0,home:new THREE.Vector2(ld.pos.x,ld.pos.z),off:new THREE.Vector2((Math.random()-.5)*9,(Math.random()-.5)*9),hp:30,max:30,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:ld,root:vis.root,rig:vis.rig};
+  B.units.push(u);return u}
+function restore(s){
+  B.time=s.time;B.t=s.t;B.ko=s.ko|0;B.offKills=s.offKills|0;B.vec=s.vec;B.spawnT=s.spawnT;if(s.dm)B.dm=s.dm;B.bridgeDone=!!s.bridgeDone;
+  $('#bKO').textContent=B.ko;
+  (s.mor||[]).forEach((m,i)=>{if(B.forces[i])B.forces[i].mor=m});
+  for(const [x,z] of s.gone||[]){const i=B.bridges.findIndex(b=>Math.abs(b[0]-x)<.01&&Math.abs(b[1]-z)<.01);if(i<0)continue;
+    const [bx,bz,a]=B.bridges[i];hideBridge({bp:B.bridgeParts[i]});B.paintGap(bx,bz,a);B.bridges.splice(i,1);B.bridgeParts.splice(i,1)}
+  /* a save from a different version of the battle can't be matched unit for unit: keep the rest, start the units fresh */
+  if(s.n0!==B.n0||!Array.isArray(s.units))return;
+  s.units.forEach((o,i)=>{let u=B.units[i];
+    if(!u){if(!o.s)return;const f=B.forces[o.s.fo]||B.forces[B.forces.length-1],ld=B.units[o.s.l]||B.enemyCmd||f.lead;u=spawnGrunt(f,ld,o.x,o.z)}
+    u.pos.set(o.x,B.hB(o.x,o.z),o.z);u.yaw=o.y;u.hp=o.hp;u.met=!!o.m;
+    if(o.d||u.hp<=0){u.dead=true;u.gone=true;u.deadT=9;u.hp=0;u.root.visible=false;if(o.r)u.retreated=true}
+    u.root.position.copy(u.pos);u.root.rotation.y=u.yaw});
+}
+/* leave a battle without its ending: used when a save is loaded from the pause menu */
+function abort(){if(!B)return;B.over=true;B.paused=false;B.cut=null;$('#bGO').className='gover';$('#bPause').className='pause';$('#bCut')?.classList.remove('on');$('#s-battle').classList.remove('cutting');
+  document.body.classList.remove('inbattle');disposeWorld();ring.visible=false;sparks.forEach(k=>k.s.visible=false)}
 /* the whole field, top-down: terrain shade, roads, river, forts, towers */
 function mapBg(){
   const w=208,h=156,[c0,g0]=C.cvs(w,h),im=g0.createImageData(w,h),base=[176,146,96];
@@ -507,8 +542,8 @@ function press(k){
   if(B.over){if(B.resShown&&(k==='Enter'||k==='Escape'||k==='j'||k===' ')){C.sfx.back();finish()}return}
   if(B.cut){if(k==='Enter'||k==='j'||k===' '||k==='Escape')skipCut();return}
   if(B.paused){
-    if(k==='ArrowUp'||k==='ArrowDown'||k==='w'||k==='s'){B.pSel=1-B.pSel;C.sfx.move();renderPause()}
-    else if(k==='Enter'||k==='j'||k===' '){C.sfx.ok();B.pSel?finish():togglePause()}
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','s','a','d'].includes(k)){const n=PAUSE.length,d={ArrowUp:-2,w:-2,ArrowDown:2,s:2,ArrowLeft:-1,a:-1,ArrowRight:1,d:1}[k];B.pSel=(B.pSel+d+n)%n;C.sfx.move();renderPause()}
+    else if(k==='Enter'||k==='j'||k===' '){C.sfx.ok();const it=PAUSE[B.pSel];if(it==='Resume')togglePause();else if(it==='Retreat')finish();else C.battleSaves(it==='Save'?'save':'load')}
     else if(k==='Escape')togglePause();
     return;
   }
@@ -543,7 +578,8 @@ function forceBoxes(){
       ${offs.length?`<div class="k4">Officers</div><div class="os">${offs.map(u=>`<span>${esc(u.name)}${u===B.P?' <span class="gold">(you)</span>':''}</span>`).join('')}</div>`:''}</div>`}).join('');
 }
 function applyMap(){const w=B.map==='wide';$('#radar').style.display=w?'none':'block';$('#bComp').style.display=w?'none':'grid';$('#wmap').style.display=w?'block':'none';$('#bMapK').textContent=w?'M · MINIMAP':'M · WIDE MAP';$('#bMapK').style.top=w?'268px':'240px';$('#bMapK').style.right=w?'14px':'42px';B.radarT=0}
-function renderPause(){$('#bPL').innerHTML=['Resume','Retreat'].map((t,i)=>`<button class="li${i===B.pSel?' sel':''}" data-bp="${i}"><span>${t}</span></button>`).join('')}
+const PAUSE=['Resume','Save','Load','Retreat'];
+function renderPause(){$('#bPL').innerHTML=PAUSE.map((t,i)=>`<button class="li${i===B.pSel?' sel':''}" data-bp="${i}"><span>${t}</span></button>`).join('')}
 $('#bPL').addEventListener('click',e=>{const b=e.target.closest('[data-bp]');if(!b)return;B.pSel=+b.dataset.bp;press('Enter')});
 function end(win,why){
   if(B.over)return;B.over=true;B.won=win;B.vecT=0;ring.visible=false;
@@ -1078,8 +1114,7 @@ function frame(dt,t){
   /* reinforcements while the enemy commander stands */
   B.spawnT-=dt;
   if(B.spawnT<=0&&!B.over&&alive(B.enemyCmd)){B.spawnT=28;const n=B.units.filter(u=>u.faction==='enemy'&&u.kind==='grunt'&&alive(u)).length;
-    if(n<46){const ec=B.enemyCmd;for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;const vis=makeGrunt(ec.force.col,false);vis.root.rotation.order='YXZ';world.add(vis.root);
-      B.units.push({faction:'enemy',force:ec.force,kind:'grunt',name:'Trooper',army:ec.force.name,col:ec.force.col,pos:new THREE.Vector3(ec.pos.x+Math.cos(a)*6,0,ec.pos.z+Math.sin(a)*6),yaw:0,kb:new THREE.Vector2(),cd:1,atkT:0,atkD:.42,ph:0,think:0,dead:false,deadT:0,moving:0,home:new THREE.Vector2(ec.pos.x,ec.pos.z),off:new THREE.Vector2((Math.random()-.5)*9,(Math.random()-.5)*9),hp:30,max:30,dmg:2.4,speed:4.4,reach:1.9,rad:.45,leader:ec,root:vis.root,rig:vis.rig})}
+    if(n<46){const ec=B.enemyCmd;for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;spawnGrunt(ec.force,ec,ec.pos.x+Math.cos(a)*6,ec.pos.z+Math.sin(a)*6)}
       say(`<span class="e">Order of Archamus</span> reinforcements have arrived!!`.replace('Order of Archamus',esc(B.st.enemy.join(' '))))}}
   /* physics: knockback, separation, bounds, blockers */
   const us=B.units;
@@ -1169,5 +1204,5 @@ addEventListener('keyup',e=>{keys[norm(e.key).toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 window.addEventListener('pointerdown',e=>{if(C.state()!=='battle'||!B)return;if(B.over&&B.resShown){press('Enter');return}if(!B.paused&&e.target.closest('#gl,#ui')&&!e.target.closest('button'))press('j')});
 
-window.OBB={prepare,start,frame,dbg:()=>B,world:()=>world};
+window.OBB={prepare,start,frame,snapshot,abort,dbg:()=>B,world:()=>world};
 })();
