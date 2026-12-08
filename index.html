@@ -177,6 +177,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .xtext{left:22px;top:290px;width:330px;max-height:150px;padding:8px 12px;font:500 15px/1.32 'Archivo Narrow';text-shadow:1px 1px 0 #000;overflow:hidden}
 .xtext h4{margin:0 0 3px;font:700 17px 'Archivo Narrow'}
 .xtext p{margin:0}
+.xtext .xf{margin:0 0 5px;color:#ffd84a;font:italic 700 16px 'Archivo Narrow';letter-spacing:.5px}
 .xname{position:absolute;right:28px;top:380px;text-align:right;font:italic 700 34px/1 'Archivo Narrow'}
 .xname small{display:block;margin-top:4px;font:italic 700 15px 'Archivo Narrow';letter-spacing:1px}
 </style>
@@ -539,19 +540,18 @@ const isDark=hex=>{const n=parseInt(hex.slice(1),16);return((n>>16)*.299+(n>>8&2
 const offList=()=>mode==='campaign'?CAMPAIGN.playable.map(id=>ROSTER.find(r=>r.id===id)):ROSTER.filter(r=>r.n!==freeStage().enemyCmd);
 const me=()=>offList()[chSel]||ROSTER[0];
 const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'exit',l:'Exit'}];
-/* Codex: lore entries. id = model shown beside the entry */
-const OIL='Obsidnia, the Tyro brothers (Tyromairon, Tyronihlus and Tyrotaronus), Primercer and the Apolinothanatus species';
+/* Codex: lore entries. id = model shown beside the entry; v = title (Vector), al = alignment, as in the NOSTRAVECTOR Remastered Nostrapedia */
 const CODEX=[
-  {t:'The Prime Secretary',sub:'Father of Zark and Archamus',p:['An entity that reset reality back to the Big Bang.','Two sons were born in that reset: Lord Zark, the Prime Evil, and Archamus, the Prime Good. The Prime Secretary is their father.']},
-  {t:'Lord Zark',id:'lordzark',sub:'The Prime Evil',p:['The Prime Evil, born when the Prime Secretary reset reality back to the Big Bang. Brother of Archamus, the Prime Good.','Father of the Oilkoumene, and leader of the Infernal Legion. He has sent the Legion into the Solar Sanctum to stop the Apotheosis.']},
-  {t:'Archamus',id:'archamus',sub:'The Prime Good',p:['The Prime Good. Because Lord Zark is the Prime Evil, Archamus is his counterpart and his brother: both are sons of the Prime Secretary.','Leader of the Order of Archamus. In the Solar Sanctum he has begun the Apotheosis, a rite to lift himself beyond flesh.']},
-  {t:'The Oilkoumene',sub:'Sons of Lord Zark',p:[`The Oilkoumene are ${OIL}.`,'All of them are biological brothers, and all of them are sons of Lord Zark.']},
-  {t:'Obsidnia',id:'obsidnia',sub:'Oilkoumene · Infernal Legion',p:['A member of the Oilkoumene: a son of Lord Zark and a brother of the Tyro brothers, Primercer and the Apolinothanatus species.','Fights in the Infernal Legion under Lord Zark.']},
-  {t:'Primercer',id:'primercer',sub:'Oilkoumene · Infernal Legion',p:['A member of the Oilkoumene: a son of Lord Zark and a brother of Obsidnia, the Tyro brothers and the Apolinothanatus species.','Fights in the Infernal Legion under Lord Zark.']},
-  {t:'Tyromairon',id:'tyromairon',sub:'Oilkoumene · Leader of his own forces',p:['A member of the Oilkoumene and one of the Tyro brothers: a son of Lord Zark.','Leads his own forces, with his brothers Tyrotaronus and Tyronihlus as his officers. In the Apotheosis his forces fight beside Lord Zark\'s Legion.']},
-  {t:'Tyronihlus',id:'tyronihlus',sub:'Oilkoumene · Tyromairon\'s forces',p:['A member of the Oilkoumene and one of the Tyro brothers: a son of Lord Zark.','Serves as an officer under his brother Tyromairon.']},
-  {t:'Tyrotaronus',id:'tyrotaronus',sub:'Oilkoumene · Tyromairon\'s forces',p:['A member of the Oilkoumene and one of the Tyro brothers: a son of Lord Zark.','Serves as an officer under his brother Tyromairon.']},
-  {t:'Apolinothanatus',id:'apolinothanatus',sub:'Oilkoumene · Order of Archamus',p:['Of the Apolinothanatus species, one of the Oilkoumene, and so a son of Lord Zark and a brother of Obsidnia, the Tyro brothers and Primercer.','Even so, he serves Archamus and stands guard at the Sanctum gate.']},
+  {t:'The Prime Secretary',sub:'Father of Zark and Archamus',al:'Lawful Evil',p:['An entity that reset reality back to the Big Bang.','Two sons were born in that reset: Lord Zark, the Prime Evil, and Archamus, the Prime Good. The Prime Secretary is their father.']},
+  {t:'Lord Zark',id:'lordzark',sub:'Infernal Legion',v:'The Prime Evil',al:'Chaotic Evil',p:['Born when the Prime Secretary reset reality back to the Big Bang. Brother of Archamus, the Prime Good.','Father of the Oilkoumene, and leader of the Infernal Legion. He has sent the Legion into the Solar Sanctum to stop the Apotheosis.']},
+  {t:'Archamus',id:'archamus',sub:'Order of Archamus',v:'The Prime Good',al:'Lawful Good',p:['Because Lord Zark is the Prime Evil, Archamus is his counterpart and his brother: both are sons of the Prime Secretary.','Leader of the Order of Archamus. In the Solar Sanctum he has begun the Apotheosis, a rite to rise beyond flesh.']},
+  {t:'The Oilkoumene',sub:'The species of the sons of Zark',p:['The Oilkoumene is the species that all of the sons of Lord Zark belong to: Obsidnia, Tyromairon, Tyrotaronus, Tyronihlus, Primercer and Apolinothanatus.','They are biological brothers, and each of them is a Vector. Their father is the Prime Evil, and their uncle is the Prime Good.']},
+  {t:'Obsidnia',id:'obsidnia',sub:'Oilkoumene · Infernal Legion',v:'Vector of Destruction',al:'Chaotic Evil',p:['An Oilkoumene and a son of Lord Zark. He is his father\'s right hand, and the only one of Zark\'s sons that Zark is said to trust.','Fights in the Infernal Legion under Lord Zark.']},
+  {t:'Primercer',id:'primercer',sub:'Oilkoumene · Infernal Legion',v:'Vector of Chaos',al:'Chaotic Neutral',p:['An Oilkoumene and a son of Lord Zark. He keeps no law and wants no throne. He breaks whatever is standing still.','Tyromairon is his arch-enemy, but in the Apotheosis both fight for their father. He serves in the Infernal Legion.']},
+  {t:'Tyromairon',id:'tyromairon',sub:'Oilkoumene · Leader of his own forces',v:'Vector of Darkness',al:'Neutral Evil',p:['An Oilkoumene and one of the first sons of Lord Zark. He serves no cause but his own advantage.','Leads his own forces, with his brothers Tyrotaronus and Tyronihlus as officers, beside Lord Zark\'s Legion.']},
+  {t:'Tyronihlus',id:'tyronihlus',sub:'Oilkoumene · Tyromairon\'s forces',v:'Vector of Order',al:'Lawful Evil',p:['An Oilkoumene and a son of Lord Zark. To him, order means obedience to whoever is strongest.','Serves as an officer under his older brother Tyromairon, and carries out his will without question.']},
+  {t:'Tyrotaronus',id:'tyrotaronus',sub:'Oilkoumene · Tyromairon\'s forces',v:'Vector of Neutrality',al:'True Neutral',p:['An Oilkoumene and a son of Lord Zark. He cares only for balance, not for good or evil.','In the Apotheosis he fights as an officer under his brother Tyromairon.']},
+  {t:'Apolinothanatus',id:'apolinothanatus',sub:'Oilkoumene · Order of Archamus',v:'Vector of Light',al:'Neutral Good',p:['An Oilkoumene and a son of Lord Zark. He was once the Vector of Despair (Neutral Evil), until he turned from his father.','The only son of Zark who serves Archamus, his uncle. He stands guard at the Sanctum gate.']},
   {t:'Taredesiba I',id:'taredesiba',sub:'Taredesiban Empire',p:['Ruler of the Taredesiban Empire.','The Empire\'s forces are coming to the battlefield in a later chapter.']}
 ];
 const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'];
@@ -561,7 +561,7 @@ const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'];
    ========================================================= */
 let fSel=0,xSel=0,state='boot',mode='free',sel=0,chSel=0,bSel=0,bView=null,oSel=0,introT=-1,loadDone=false,typer=0;
 const SCR=['boot','title','menu','stages','chars','brief','options','codex','load','battle'];
-function show(s){state=s;SCR.forEach(n=>$('#s-'+n).classList.toggle('on',n===s))}
+function show(s){state=s;SCR.forEach(n=>$('#s-'+n)?.classList.toggle('on',n===s))}
 const curStage=()=>mode==='campaign'?CAMPAIGN:freeStage();
 
 function renderStages(){
@@ -631,7 +631,8 @@ function renderCodex(){
   $('#xList').style.gridTemplateRows=`repeat(${Math.ceil(CODEX.length/2)},32px)`;
   $('#xList').innerHTML=CODEX.map((c,i)=>`<button class="li${i===xSel?' sel':''}" data-hover="cx" data-i="${i}"><span>${c.t}</span></button>`).join('');
   const c=CODEX[xSel];$('#xName').textContent=c.t;$('#xSub').textContent=c.sub||'';
-  $('#xText').innerHTML=c.p.map(x=>`<p>${x}</p>`).join('<p style="height:5px"></p>');
+  const fx=[c.v,c.al].filter(Boolean).join(' · ');
+  $('#xText').innerHTML=(fx?`<p class="xf">${fx}</p>`:'')+c.p.map(x=>`<p>${x}</p>`).join('<p style="height:5px"></p>');
   if(c.id){hero.visible=true;showModel(c.id)}else{want=null;hero.visible=false}
 }
 function toLoad(){

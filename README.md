@@ -66,12 +66,26 @@ In Campaign, officer select offers the six on Zark's side: Lord Zark, Obsidnia, 
 
 ## Codex
 
-The fourth cube on the main menu. It has an entry for each character, plus the Prime Secretary and the Oilkoumene, and shows the character's model next to the text. The entries are `CODEX` in `index.html`.
+The fourth cube on the main menu. It has an entry for each character, plus the Prime Secretary and the Oilkoumene, and shows the character's model next to the text. Each Vector's entry starts with their title and alignment. The entries are `CODEX` in `index.html`.
 
 The lore so far:
 
 - The Prime Secretary reset reality back to the Big Bang. Two sons were born from it: Lord Zark, the Prime Evil, and his brother Archamus, the Prime Good.
-- The Oilkoumene are Zark's sons and biological brothers to each other: Obsidnia, the Tyro brothers (Tyromairon, Tyronihlus and Tyrotaronus), Primercer and the Apolinothanatus species.
+- The Oilkoumene is the species that all of Zark's sons belong to: Obsidnia, Tyromairon, Tyrotaronus, Tyronihlus, Primercer and Apolinothanatus. They are biological brothers, and each is a Vector.
+
+| Character | Title | Alignment |
+| --- | --- | --- |
+| The Prime Secretary | | Lawful Evil |
+| Lord Zark | The Prime Evil | Chaotic Evil |
+| Archamus | The Prime Good | Lawful Good |
+| Obsidnia | Vector of Destruction | Chaotic Evil |
+| Tyromairon | Vector of Darkness | Neutral Evil |
+| Primercer | Vector of Chaos | Chaotic Neutral |
+| Tyronihlus | Vector of Order | Lawful Evil |
+| Tyrotaronus | Vector of Neutrality | True Neutral |
+| Apolinothanatus | Vector of Light (once the Vector of Despair) | Neutral Good (once Neutral Evil) |
+
+Titles and alignments follow the Nostrapedia in NOSTRAVECTOR Remastered.
 
 ## Free mode
 
