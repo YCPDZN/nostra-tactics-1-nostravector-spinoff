@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .chrome{font:italic 700 30px/1 'PT Serif',Georgia,serif;letter-spacing:1px;background:linear-gradient(#fff 0%,#e6e6ee 40%,#77778a 52%,#c9c9d8 70%,#fff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(2px 2px 0 #000)}
 .hdr{position:absolute;top:22px;right:14px;white-space:nowrap}
 .sh{text-shadow:2px 2px 0 #000}
-.cy{color:#6ff0ff;text-shadow:2px 2px 0 #000}.rd{color:#ff5a5a;text-shadow:2px 2px 0 #000}.gr{color:#b8b8b8;text-shadow:2px 2px 0 #000}
+.cy{color:#6ff0ff;text-shadow:2px 2px 0 #000}.yl{color:#ffe040;text-shadow:2px 2px 0 #000}.rd{color:#ff5a5a;text-shadow:2px 2px 0 #000}.gr{color:#b8b8b8;text-shadow:2px 2px 0 #000}
 .banner{position:absolute;left:-14px;top:62px;width:470px;height:48px;display:grid;place-items:center;clip-path:polygon(0 50%,8% 0,92% 0,100% 50%,92% 100%,8% 100%);background:linear-gradient(#3b4468 0%,#7d87ab 30%,#dfe4f6 50%,#8e97ba 62%,#2f3858 100%)}
 .banner span{font:700 28px/1 'Archivo Narrow';padding-top:2px;white-space:nowrap}
 .navy{background:linear-gradient(#3b4282 0%,#151a4a 45%,#05061a 100%);border:2px solid #9aa6ff;box-shadow:inset 0 1px 0 #d6dcff,0 0 0 1px #000}
@@ -133,6 +133,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .over .ind{padding-left:22px;display:flex;gap:36px}
 .over .vs{padding-left:120px;margin:4px 0 6px;font:700 34px/1 'Archivo Narrow';color:#fff;text-shadow:2px 2px 0 #000}
 .over .time{margin-top:34px;color:#fff;text-shadow:2px 2px 0 #000}
+.over.three{top:118px;font-size:23px}.over.three .vs{margin:1px 0 2px;font-size:28px}.over.three .time{margin-top:12px}
 .side{position:absolute;right:12px;top:110px;width:206px;display:flex;flex-direction:column;align-items:center}
 .side button{display:block;width:100%;height:36px;margin-bottom:4px;font:700 25px/32px 'Archivo Narrow';color:#fff;text-shadow:2px 2px 0 #000;text-align:center;border:2px solid transparent}
 .side button.sel{background:linear-gradient(#3b4282 0%,#151a4a 45%,#05061a 100%);border-color:#9aa6ff;box-shadow:inset 0 1px 0 #d6dcff}
@@ -549,9 +550,12 @@ const segDist=(px,pz,pts)=>{let d=1e9;for(let i=0;i<pts.length-1;i++){const [ax,
 const unitGeo=(()=>{const a=.3,b=.85,c=1.3,s=new THREE.Shape();[[-a,b],[a,b],[a,a],[b,a],[b,-a],[a,-a],[a,-c],[-a,-c],[-a,-a],[-b,-a],[-b,a],[-a,a]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new THREE.ExtrudeGeometry(s,{depth:.42,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:1});g.rotateX(-Math.PI/2);return g})();
 const arrowGeo=(()=>{const s=new THREE.Shape();[[-.13,-.5],[.13,-.5],[.13,.25],[.34,.25],[0,.7],[-.34,.25],[-.13,.25]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new THREE.ExtrudeGeometry(s,{depth:.07,bevelEnabled:false});g.rotateX(-Math.PI/2);return g})();
 const markerGeo=new THREE.ConeGeometry(.38,.8,3);markerGeo.rotateX(Math.PI);
+/* the third party's units are yellow T shapes */
+const tGeo=(()=>{const s=new THREE.Shape();[[-.9,1],[.9,1],[.9,.45],[.3,.45],[.3,-1.15],[-.3,-1.15],[-.3,.45],[-.9,.45]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new THREE.ExtrudeGeometry(s,{depth:.42,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:1});g.rotateX(-Math.PI/2);return g})();
 const MAT={
   ally:new THREE.MeshLambertMaterial({color:0x1830ff,emissive:0x081060}),
   enemy:new THREE.MeshLambertMaterial({color:0xe01818,emissive:0x400404}),
+  third:new THREE.MeshLambertMaterial({color:0xf0d018,emissive:0x403404}),
   marker:new THREE.MeshLambertMaterial({color:0x30ff40,emissive:0x0c6010})
 };
 let M=null;
@@ -559,16 +563,18 @@ function buildMap(st){
   mapRoot.traverse(o=>{if(o.userData.own){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}});
   mapRoot.clear();
   const N=mkNoise(st.seed),R=mulberry(st.seed*31+7);
-  const A=[-11.5,8.5],E=[10.5,-7.5];
+  const A=[-11.5,8.5],E=[10.5,-7.5],TQ=st.thirdCmd?[-10.5,-8]:null;
   const river=[];{let x=lerp(-4,6,R());for(let z=-16;z<=16;z+=1.6){river.push([x,z]);x=clamp(x+(R()-.5)*2.6,-15,15)}}
   const mx=lerp(-3,2,R()),mz=lerp(-1,2,R());
   const roads=[[A,[A[0]+6,A[1]],[A[0]+6,mz],[E[0]-7,mz],[E[0]-7,E[1]],E],[[mx,mz],[mx,-15]],[[E[0]-7,mz],[18,mz]],[[A[0]+6,A[1]],[A[0]+6,15]]];
+  if(TQ)roads.push([TQ,[A[0]+6,TQ[1]],[A[0]+6,mz]]);
   const H=(x,z)=>{
     const u=(x+20)/40,v=(z+15)/30;
     let h=N(u*3.4+st.seed%7,v*2.7)*5.4-1.7;
     h+=sm(.66,1,Math.max(Math.abs(u-.5),Math.abs(v-.5))*2)*5.5;
     h=lerp(h,.3,sm(6.5,3,Math.hypot(x-A[0],z-A[1])));
     h=lerp(h,.7,sm(7,3.5,Math.hypot(x-E[0],z-E[1])));
+    if(TQ)h=lerp(h,.5,sm(6,3,Math.hypot(x-TQ[0],z-TQ[1])));
     h-=sm(1.8,0,segDist(x,z,river))*1.1;
     return h;
   };
@@ -584,7 +590,7 @@ function buildMap(st){
   const stroke=(pts,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';g.lineCap='round';g.beginPath();pts.forEach((p,i)=>{const [a,b]=P(p);i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke()};
   const rect=([x,z],w,d)=>[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d],[x-w,z-d]];
   roads.forEach(r=>{stroke(r,20,'rgba(150,130,80,.35)');stroke(r,13,'rgba(36,28,14,.9)')});
-  [rect(A,4,3),rect(E,4.5,3.5)].forEach(r=>{stroke(r,22,'rgba(150,130,80,.35)');stroke(r,15,'rgba(30,24,12,.95)')});
+  [rect(A,4,3),rect(E,4.5,3.5),...(TQ?[rect(TQ,3.5,2.8)]:[])].forEach(r=>{stroke(r,22,'rgba(150,130,80,.35)');stroke(r,15,'rgba(30,24,12,.95)')});
   stroke(river,22,'rgba(20,40,120,.7)');stroke(river,14,'#2c5cff');stroke(river,5,'#9fd0ff');
   const T=tex(c);T.anisotropy=4;
   const geo=new THREE.PlaneGeometry(40,30,72,54),pa=geo.attributes.position;
@@ -593,47 +599,51 @@ function buildMap(st){
   const terr=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:T,flatShading:true}));terr.rotation.x=-Math.PI/2;terr.userData.own=true;mapRoot.add(terr);
   /* units */
   const inb=(x,z)=>[clamp(x,-17,17),clamp(z,-12.5,12.5)];
-  const place=(faction,[x,z],extra)=>{const m=new THREE.Mesh(unitGeo,MAT[faction]);m.position.set(x,H(x,z)+.04,z);m.rotation.y=Math.floor(R()*4)*Math.PI/2;m.scale.setScalar(.55);mapRoot.add(m);return Object.assign({mesh:m,pos:m.position},extra)};
+  const place=(faction,[x,z],extra)=>{const m=new THREE.Mesh(faction==='third'?tGeo:unitGeo,MAT[faction]);m.position.set(x,H(x,z)+.04,z);m.rotation.y=Math.floor(R()*4)*Math.PI/2;m.scale.setScalar(.55);mapRoot.add(m);return Object.assign({mesh:m,pos:m.position},extra)};
   const stars=()=>1+Math.floor(R()*5),tr=()=>.3+R()*.7;
   const dirAE=[E[0]-A[0],E[1]-A[1]],len=Math.hypot(...dirAE),dn=[dirAE[0]/len,dirAE[1]/len],pp=[-dn[1],dn[0]];
   /* each side is a list of forces: the commander's own, then any allied leaders with their officers.
      You keep your usual place; anyone else joins the commander's force, and leaves the other side if they were on it. */
   const myName=state==='stages'||state==='boot'?null:me().n;
-  const sideForces=k=>[{leader:st[k+'Cmd'],offs:[...st[k+'Off']],fac:st[k],morale:st.morale[k==='ally'?0:1],troops:st.troops[k==='ally'?0:1]},
+  const sideForces=k=>[{leader:st[k+'Cmd'],offs:[...st[k+'Off']],fac:st[k],morale:st.morale[k==='ally'?0:k==='third'?2:1],troops:st.troops[k==='ally'?0:k==='third'?2:1]},
     ...(st[k+'Forces']||[]).map(f=>({leader:f.cmd,offs:[...f.off],fac:f.name,morale:f.morale,troops:f.troops??.7}))];
-  const AF=sideForces('ally'),EF=sideForces('enemy');
+  const AF=sideForces('ally'),EF=sideForces('enemy'),TF=TQ?sideForces('third'):[];
   if(myName){
     for(let i=EF.length-1;i>0;i--)if(EF[i].leader===myName){EF[0].offs.push(...EF[i].offs);EF.splice(i,1)}
-    EF.forEach(f=>f.offs=f.offs.filter(n=>n!==myName));
+    EF.forEach(f=>f.offs=f.offs.filter(n=>n!==myName));TF.forEach(f=>f.offs=f.offs.filter(n=>n!==myName));
     if(!AF.some(f=>f.leader===myName||f.offs.includes(myName)))AF[0].offs.unshift(myName);
   }
   const fixed=st.offMorale||{};
-  const buildSide=(faction,forces,base,spread)=>{const list=[];
+  /* dv/pv: which way a side's officers stand out from their HQ (the third party's face the middle of the field) */
+  const buildSide=(faction,forces,base,spread,dv=faction==='ally'?dn:[-dn[0],-dn[1]],pv=pp)=>{const list=[];
     forces.forEach((f,k)=>{const youLead=f.leader===myName;
       const at=k?inb(base[0]+dn[0]*(faction==='ally'?5:-5)+pp[0]*(k%2?1:-1)*7,base[1]+dn[1]*(faction==='ally'?5:-5)+pp[1]*(k%2?1:-1)*7):base;
       f.lead=place(faction,at,{name:f.leader,rank:'Leader',force:k,morale:f.morale,troops:f.troops,you:youLead});list.push(f.lead);
       const offs=myName&&f.offs.includes(myName)?[myName,...f.offs.filter(n=>n!==myName)]:f.offs;
       f.units=offs.map((n,i)=>{const me_=n===myName;let x,z;
         if(spread&&k===0){const t=.2+.55*(i+1)/(offs.length+1),s=(R()-.5)*11;x=lerp(E[0],A[0],t)+pp[0]*s;z=lerp(E[1],A[1],t)+pp[1]*s}
-        else{const fr=me_&&!youLead,r=fr?7:3+R()*4,s=fr?0:(i%2?1:-1)*(1+R()*3),d=faction==='ally'?1:-1;x=at[0]+dn[0]*r*d+pp[0]*s;z=at[1]+dn[1]*r*d+pp[1]*s}
+        else{const fr=me_&&!youLead,r=fr?7:3+R()*4,s=fr?0:(i%2?1:-1)*(1+R()*3);x=at[0]+dv[0]*r+pv[0]*s;z=at[1]+dv[1]*r+pv[1]*s}
         const u=place(faction,inb(x,z),{name:n,rank:'Officer',force:k,morale:fixed[n]||stars(),troops:tr(),you:me_});list.push(u);return u});
-      f.col=forceCol(f.leader,faction==='ally')});
+      f.col=st.cols?.[f.leader]||forceCol(f.leader,faction==='ally')});
     return list};
   const allies=buildSide('ally',AF,A,false),enemies=buildSide('enemy',EF,E,true);
-  const squads={ally:[],enemy:[]};
+  const tv=TQ?(()=>{const l=Math.hypot(TQ[0],TQ[1]);return [-TQ[0]/l,-TQ[1]/l]})():null,thirds=TQ?buildSide('third',TF,TQ,false,tv,[-tv[1],tv[0]]):[];
+  const squads={ally:[],enemy:[],third:[]};
   /* loose troop squads for the battle: not drawn on the briefing map, where only leaders and officers have a marker */
   const spot=([x,z])=>new THREE.Vector3(x,H(x,z),z);
   for(let i=0;i<4;i++){squads.ally.push(spot(inb(A[0]+(R()-.5)*9,A[1]+(R()-.5)*6)));squads.enemy.push(spot(inb(lerp(E[0],A[0],R()*.6)+(R()-.5)*10,lerp(E[1],A[1],R()*.6)+(R()-.5)*8)))}
+  if(TQ)for(let i=0;i<3;i++)squads.third.push(spot(inb(TQ[0]+tv[0]*4+(R()-.5)*8,TQ[1]+tv[1]*4+(R()-.5)*6)));
   const marker=new THREE.Mesh(markerGeo,MAT.marker);mapRoot.add(marker);
   /* arrows */
   const arrows=[];
-  const arrow=(faction,[x,z],[dx,dz])=>{const l=Math.hypot(dx,dz);dx/=l;dz/=l;const m=new THREE.Mesh(arrowGeo,new THREE.MeshLambertMaterial({color:faction==='ally'?0x6a9cff:0xff6a6a,emissive:faction==='ally'?0x101a50:0x500808,transparent:true,depthWrite:false}));m.userData.own=true;m.rotation.y=Math.atan2(-dx,-dz);m.scale.setScalar(1.7);mapRoot.add(m);arrows.push({m,x,z,dx,dz,ph:R()})};
+  const arrow=(faction,[x,z],[dx,dz])=>{const l=Math.hypot(dx,dz);dx/=l;dz/=l;const m=new THREE.Mesh(arrowGeo,new THREE.MeshLambertMaterial({color:faction==='ally'?0x6a9cff:faction==='third'?0xffe060:0xff6a6a,emissive:faction==='ally'?0x101a50:faction==='third'?0x504008:0x500808,transparent:true,depthWrite:false}));m.userData.own=true;m.rotation.y=Math.atan2(-dx,-dz);m.scale.setScalar(1.7);mapRoot.add(m);arrows.push({m,x,z,dx,dz,ph:R()})};
   /* one arrow per officer, showing where they advance; leaders hold their HQ */
   enemies.filter(u=>u.rank==='Officer').forEach(u=>arrow('enemy',[u.pos.x-dn[0]*1.3,u.pos.z-dn[1]*1.3],[-dn[0]+(R()-.5)*.6,-dn[1]+(R()-.5)*.6]));
   allies.filter(u=>u.rank==='Officer').forEach(u=>arrow('ally',[u.pos.x+dn[0]*1.3,u.pos.z+dn[1]*1.3],[dn[0]+(R()-.5)*.4,dn[1]+(R()-.5)*.4]));
+  thirds.filter(u=>u.rank==='Officer').forEach(u=>arrow('third',[u.pos.x+tv[0]*1.3,u.pos.z+tv[1]*1.3],[tv[0]+(R()-.5)*.6,tv[1]+(R()-.5)*.6]));
   arrows.forEach(a=>a.y=H(a.x,a.z)+.25);
   arrows.H=H;
-  M={st,allies,enemies,allyForces:AF,enemyForces:EF,arrows,marker,H,squads,river,roads,A,E,you:allies.find(u=>u.you)||allies[0]};
+  M={st,allies,enemies,thirds,allyForces:AF,enemyForces:EF,thirdForces:TF,arrows,marker,H,squads,river,roads,A,E,T:TQ,you:allies.find(u=>u.you)||allies[0]};
 }
 const camT=new THREE.Vector3(0,-1,-2.5),camP=new THREE.Vector3(0,16,28),camTT=new THREE.Vector3(0,-1,-2.5),camPT=new THREE.Vector3(0,16,28);
 function focus(u){if(!u){camTT.set(0,-1,-2.5);camPT.set(0,16,28)}else{camTT.copy(u.pos);camPT.set(u.pos.x,u.pos.y+8,u.pos.z+8.5)}}
@@ -649,13 +659,24 @@ const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time
   bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, a rite that will lift him beyond flesh and make his Order untouchable. Lord Zark, the Prime Evil, will not allow a rival god to be born. He has unleashed the Infernal Legion on the Sanctum with Obsidnia and Primercer at its head, and Tyromairon marches beside him with his own forces and his brothers Tyrotaronus and Tyronihlus.',
   win:['Defeat Archamus before the rite is complete'],lose:['Lord Zark is defeated','{you} is defeated','Time runs out and the Apotheosis is complete'],
   priv:'Apolinothanatus stands guard at the Sanctum gate. While he holds it, the Order\'s reinforcements keep coming. Break him and the road to Archamus opens.'};
+/* Chapter 2 of Obsidnia's campaign: three armies on one field. Primercer's forces are a third party: they fight both
+   Obsidnia's and Tyromairon's, and show as yellow T shapes on the briefing map. Away from the Sanctum (noSanctum) */
+const SUB='Oilkoumene Sub-Officer';
+const CHAPTER2={short:'Chapter 2',title:'Chapter 2: Exodus from Obra-Spira',seed:211,time:60,noSanctum:true,
+  ally:["Obsidnia's",'Forces'],allyCmd:'Obsidnia',allyOff:[],
+  enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:['Tyronihlus','Tyrotaronus',SUB,SUB],
+  third:["Primercer's",'Forces'],thirdCmd:'Primercer',thirdOff:[SUB,SUB,SUB,SUB],
+  morale:[6,6,5],troops:[.65,.75,.6],cols:{'Primercer':'#f0d020'},
+  bg:'Obsidnia leads his own forces out of Obra-Spira. Tyromairon has set his forces across the way out, with his brothers Tyronihlus and Tyrotaronus at his side. And Primercer has come with forces of his own, answering to no one, ready to fall on whoever is nearest.',
+  win:['Defeat Tyromairon'],lose:['{you} is defeated','Time runs out'],
+  priv:'Primercer\'s forces are a third party. They will strike at Tyromairon\'s forces as readily as at yours. Let them wear each other down, but do not count on them.'};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
    need: the campaigns to finish before it opens ('all' = every other one). Until then it is listed as a silhouette,
    or not at all if hidden. A campaign with no chapters yet is open but can't be played: its missions come later. */
 const STORIES=[
-  {id:'obsidnia',chapters:[CAMPAIGN]},
+  {id:'obsidnia',chapters:[CAMPAIGN,CHAPTER2]},
   {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[]},
   {id:'archamus',need:['taredesiba'],chapters:[]},
   {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[]},
@@ -729,7 +750,10 @@ const CODEX=[
   {t:'Apolinothanatus',id:'apolinothanatus',sub:'Oilkoumene · Order of Archamus',v:'Vector of Light',al:'Neutral Good',p:['An Oilkoumene and a son of Lord Zark. He was once the Vector of Despair (Neutral Evil), until he turned from his father.','The only son of Zark who serves Archamus, his uncle. He stands guard at the Sanctum gate.']},
   {t:'Taredesiba I',id:'taredesiba',sub:'Taredesiban Empire',p:['Ruler of the Taredesiban Empire.','The Empire\'s forces are coming to the battlefield in a later chapter.']}
 ];
-const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'];
+const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'],BMENU3=['Background','Conditions','Allies','Enemies','Third Party','Private','Fight'];
+const bm=()=>curStage().third?BMENU3:BMENU;
+/* the Allies, Enemies and Third Party pages: whose forces, and their colour class */
+const SIDEV={Allies:['allyForces','allies','cy'],Enemies:['enemyForces','enemies','rd'],'Third Party':['thirdForces','thirds','yl']};
 
 /* =========================================================
    STATE + SCREENS
@@ -758,20 +782,23 @@ function renderBrief(){
   $('#bHdr').textContent=mode==='campaign'?'CAMPAIGN':'FREE MODE';
   $('#bTitle').textContent=s.title;
   $('#bSide').className='side'+(bView?' view':'');
-  $('#bSide').innerHTML=BMENU.map((b,i)=>`<button class="${i===bSel?'sel':''}" data-hover="bm" data-i="${i}"><span>${b}</span></button>`).join('');
-  $('#bOver').hidden=!!bView;$('#bInfo').hidden=!(bView==='Allies'||bView==='Enemies');$('#bBox').hidden=!['Background','Conditions','Private'].includes(bView);
+  $('#bSide').innerHTML=bm().map((b,i)=>`<button class="${i===bSel?'sel':''}" data-hover="bm" data-i="${i}"><span>${b}</span></button>`).join('');
+  $('#bOver').hidden=!!bView;$('#bInfo').hidden=!SIDEV[bView];$('#bBox').hidden=!['Background','Conditions','Private'].includes(bView);
   if(!bView){
     $('#bOver').innerHTML=`<div><span class="cy">${s.ally[0]}</span> <span class="gr">${s.ally[1]}</span></div>
       <div class="ind"><span class="gold">Commander</span><span class="cy">${s.allyCmd}</span></div>
       <div class="vs">V.S.</div>
       <div><span class="rd">${s.enemy[0]}</span> <span class="gr">${s.enemy[1]}</span></div>
       <div class="ind"><span class="gold">Commander</span><span class="rd">${s.enemyCmd}</span></div>
-      <div class="time">Maximum time ${s.time} Minutes</div>`;
+      ${s.third?`<div class="vs">V.S.</div>
+      <div><span class="yl">${s.third[0]}</span> <span class="gr">${s.third[1]}</span></div>
+      <div class="ind"><span class="gold">Commander</span><span class="yl">${s.thirdCmd}</span></div>`:''}
+      <div class="time">Maximum time ${s.time} Minutes</div>`;$('#bOver').classList.toggle('three',!!s.third);
     focus(null);
-  }else if(bView==='Allies'||bView==='Enemies'){
-    const ally=bView==='Allies',forces=ally?M.allyForces:M.enemyForces,F=forces[fSel%forces.length],u=F.lead,f=F.fac,col=F.col,list=[u,...F.units];
+  }else if(SIDEV[bView]){
+    const ally=bView==='Allies',sv=SIDEV[bView],forces=M[sv[0]],F=forces[fSel%forces.length],u=F.lead,f=F.fac,col=F.col,list=[u,...F.units];
     $('#bInfo').classList.toggle('one',forces.length<2);
-    $('#iFac').innerHTML=`<span class="${ally?'cy':'rd'}">${f[0]}</span> <span class="gr">${f[1]}</span>`;
+    $('#iFac').innerHTML=`<span class="${sv[2]}">${f[0]}</span> <span class="gr">${f[1]}</span>`;
     $('#iRank').textContent=u.rank;$('#iName').textContent=u.name+(u.you?' (you)':'');
     $('#iStars').textContent='★'.repeat(u.morale);$('#iStars').classList.toggle('many',u.morale>5);
     const fb=forceBox(col),bi=$('#bInfo');bi.style.setProperty('--fb',fb.fb);bi.style.setProperty('--fe',fb.fe);$('#iTroops').style.width=Math.round(u.troops*100)+'%';
@@ -996,7 +1023,11 @@ const slotInfo=sv=>{if(!sv)return 'Empty';const n=doneCount(sv.done||{}),dt=new 
   if(b){const tl=Math.max(0,b.snap?.time||0);return `In battle: ${esc(b.title||'')} as ${esc(b.name||'')}, ${Math.floor(tl/60)}:${String(Math.floor(tl%60)).padStart(2,'0')} left · ${when}`}
   return `${n} campaign${n===1?'':'s'} complete · ${when}`};
 function svRows(){const r=[];for(let i=0;i<SLOTS;i++)r.push({k:'slot',i});r.push({k:'file'});if(svAfter)r.push({k:'skip'});else r.push({k:'back'});return r}
-function toSaves(m,after=false,inBattle=false){svMode=m;svAfter=after;svBattle=inBattle;svSel=0;svAsk=-1;show('saves');heroTX=1.2;$('#svMsg').textContent=after?'Victory! Save your progress?':'';renderSaves()}
+function toSaves(m,after=false,inBattle=false){svMode=m;svAfter=after;svBattle=inBattle;svSel=0;svAsk=-1;show('saves');heroTX=1.2;
+  const nx=after&&nextChapter();$('#svMsg').textContent=after?`Victory! Save your progress before ${nx?nx.title:'returning to the menu'}?`:'';renderSaves()}
+/* after a campaign win (and the save offer): the next chapter not yet won, or the menu once the campaign is complete */
+function nextChapter(){const x=story(me().id),d=PROG.done[me().id]||0;return x&&d<x.chapters.length?x.chapters[d]:null}
+function goOn(){const nx=nextChapter();if(!nx){toMenu();return}chIdx=PROG.done[me().id]||0;if(nx.intro)toIntro(toBrief);else toBrief()}
 function renderSaves(){
   $('#svHdr').textContent=svMode==='save'?'SAVE':'LOAD';
   $('#svList').innerHTML=svRows().map((r,i)=>{const sel=i===svSel?' sel':'';
@@ -1004,7 +1035,7 @@ function renderSaves(){
     const l=r.k==='file'?(svMode==='save'?'Save to a file…':'Load from a file…'):r.k==='skip'?'Continue without saving':'Back';
     return `<button class="svrow one${sel}" data-hover="sv" data-i="${i}"><span>${l}</span></button>`}).join('');
 }
-function svDone(msg){$('#svMsg').textContent=msg;renderSaves();if(svAfter&&svMode==='save')setTimeout(()=>{if(state==='saves')toMenu()},1100)}
+function svDone(msg){$('#svMsg').textContent=msg;renderSaves();if(svAfter&&svMode==='save')setTimeout(()=>{if(state==='saves')goOn()},1100)}
 function applySave(sv,from){if(!sv||typeof sv!=='object'||!sv.done){sfx.buzz();$('#svMsg').textContent='That is not an Obsidnia save.';return}
   const old={...PROG.done};PROG.done=cleanDone(sv.done);
   if(sv.battle){if(!resumeBattle(sv.battle)){PROG.done=old;sfx.buzz();$('#svMsg').textContent='This battle can\'t be loaded.'}return}
@@ -1033,7 +1064,7 @@ $('#svFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.va
 function svOk(){
   const r=svRows()[svSel];
   if(r.k==='back'){sfx.back();if(svBattle)backToBattle();else{show('options');renderOptions()}return}
-  if(r.k==='skip'){sfx.back();toMenu();return}
+  if(r.k==='skip'){sfx.ok();goOn();return}
   if(r.k==='file'){if(svMode==='save')saveFile();else $('#svFile').click();return}
   const sv=readSlot(r.i);
   if(svMode==='load'&&!sv){sfx.buzz();$('#svMsg').textContent='That slot is empty.';return}
@@ -1066,11 +1097,11 @@ function key(k){
       break;
     case 'brief':
       if(!bView){
-        if(ud){bSel=(bSel+ud+BMENU.length)%BMENU.length;sfx.move();renderBrief()}
-        else if(k==='ok'){sfx.ok();if(BMENU[bSel]==='Fight')toLoad();else{bView=BMENU[bSel];fSel=0;renderBrief()}}
+        if(ud){const L=bm();bSel=(bSel+ud+L.length)%L.length;sfx.move();renderBrief()}
+        else if(k==='ok'){sfx.ok();const L=bm();if(L[bSel]==='Fight')toLoad();else{bView=L[bSel];fSel=0;renderBrief()}}
         else if(k==='back'){sfx.back();toChars()}
       }else{
-        if(lr&&(bView==='Allies'||bView==='Enemies')){const n=(bView==='Allies'?M.allyForces:M.enemyForces).length;if(n>1){fSel=(fSel+lr+n)%n;sfx.move();renderBrief()}}
+        if(lr&&SIDEV[bView]){const n=M[SIDEV[bView][0]].length;if(n>1){fSel=(fSel+lr+n)%n;sfx.move();renderBrief()}}
         else if(k==='back'||k==='ok'){sfx.back();clearInterval(typer);bView=null;renderBrief()}
       }
       break;
@@ -1094,7 +1125,7 @@ function key(k){
     case 'saves':{const n=svRows().length;
       if(ud){svSel=(svSel+ud+n)%n;svAsk=-1;sfx.move();renderSaves()}
       else if(k==='ok')svOk();
-      else if(k==='back'){sfx.back();if(svAfter)toMenu();else if(svBattle)backToBattle();else{show('options');renderOptions()}}
+      else if(k==='back'){sfx.back();if(svAfter)goOn();else if(svBattle)backToBattle();else{show('options');renderOptions()}}
       break;}
   }
 }
@@ -1190,9 +1221,9 @@ function frame(){
     if(M){
       M.arrows.forEach(a=>{const ph=(t*.45*sm2+a.ph)%1;a.m.position.set(a.x+a.dx*ph*2.2,a.y,a.z+a.dz*ph*2.2);a.m.material.opacity=Math.sin(ph*Math.PI)*.95});
       const you=M.you;M.marker.position.set(you.pos.x,you.pos.y+1.4+Math.sin(t*3)*.12,you.pos.z);M.marker.rotation.y+=dt*2;
-      const list=bView==='Allies'?M.allies:bView==='Enemies'?M.enemies:null;
-      [...M.allies,...M.enemies].forEach(u=>u.mesh.scale.setScalar(.55));
-      if(list){const fs=bView==='Allies'?M.allyForces:M.enemyForces,u=fs[fSel%fs.length].lead;u.mesh.scale.setScalar(.55+(Math.sin(t*8)>0?.12:0))}
+      const list=SIDEV[bView]?M[SIDEV[bView][1]]:null;
+      [...M.allies,...M.enemies,...M.thirds].forEach(u=>u.mesh.scale.setScalar(.55));
+      if(list){const fs=M[SIDEV[bView][0]],u=fs[fSel%fs.length].lead;u.mesh.scale.setScalar(.55+(Math.sin(t*8)>0?.12:0))}
     }
     renderer.render(mapScene,mapCam);
   }
