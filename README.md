@@ -44,6 +44,8 @@ Every officer fights in a way that fits who they are. Each one has their own fou
 | Apolinothanatus | Light: graceful | Flowing sweeps that lift him off his feet, a pirouette, then a rising full pirouette | Gliding dash |
 | Taredesiba I | The Emperor: the quickest fighter | Jab, cross, front kick (with his knee joints), then a spinning roundhouse | Flying knee |
 
+**Energy swords.** The officers who fight unarmed carry energy swords from their bracer emitters: Obsidnia (violet), Tyromairon (a black core with a crimson edge), Tyronihlus (a steady teal), Tyrotaronus (silver), Apolinothanatus (radiant gold), Taredesiba I (cyan), and Primercer, who is unpredictable, wields two at once (green and magenta) that flicker and change length. Lord Zark keeps his forearm blades and Archamus his hammer. The blades are added to the models when they load (`BLADES` and `addBlades` in `index.html`), so they appear in the menu, in battle and on the GAME OVER screen, and follow every swing.
+
 A press during a swing is held until the next blow can start, so mashing the attack button always chains the combo.
 
 ## Updating the model
