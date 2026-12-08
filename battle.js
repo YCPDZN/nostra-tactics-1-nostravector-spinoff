@@ -724,8 +724,9 @@ function bridgeFrame(dt){
   if(c.ph===0&&t>=t1+.15){c.ph=1;$('#s-battle').classList.add('cutting');A.atkT=0;
     /* he faces out of the Sanctum, so the camera stands in the open with the spire behind him */
     {const S=B.plaza,dx=A.pos.x-S.x,dz=A.pos.z-S.z;A.yaw=Math.hypot(dx,dz)>1&&Math.hypot(dx,dz)<40?Math.atan2(dx,dz):Math.atan2(c.x-A.pos.x,c.z-A.pos.z)}
-    const cl=$('#bCL');cl.innerHTML=esc(A.army);cl.style.color=A.force.col;cl.classList.toggle('dk',C.isDark(A.force.col));$('#bCN').textContent=A.name;$('#bCQ').textContent=C.S.subs==='Off'?'':'"'+BRIDGE_LINE+'"'}
-  if(c.ph===1&&t>=t2+.4){c.ph=2;$('#bCL').classList.add('on');$('#bCN').classList.add('on');C.blip(200,900,1.4,'triangle',.05)}
+    $('#bCQ').textContent=C.S.subs==='Off'?'':'"'+BRIDGE_LINE+'"'}
+  /* no name caption here: that is for meeting an officer in battle */
+  if(c.ph===1&&t>=t2+.4){c.ph=2;C.blip(200,900,1.4,'triangle',.05)}
   if(c.ph===2&&t>=t2+1){c.ph=3;$('#bCQ').classList.add('on')}
   if(c.ph>=1&&c.ph<4&&t>=t3){c.ph=4;['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'))}
   if(c.ph===4&&t>=t3+.95){c.ph=5;shatterBridge(c)}
