@@ -49,6 +49,13 @@ const css=`
 .res p{margin:10px 0 0;text-align:center;font:italic 700 18px 'Archivo Narrow';animation:blink 1.4s steps(2,jump-none) infinite}
 .bhelp{position:absolute;left:0;right:0;top:288px;text-align:center;font:700 14px 'Archivo Narrow';color:#fff;text-shadow:1px 1px 0 #000,0 0 4px #000;transition:opacity 1s}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.gover{position:absolute;inset:0;display:none;opacity:0;transition:opacity 1.2s;overflow:hidden;background:radial-gradient(ellipse at 50% 58%,#3a0808 0%,#140204 45%,#000 80%)}
+.gover.on{display:block}.gover.show{opacity:1}
+.gover canvas{position:absolute;inset:0;width:100%;height:100%}
+.gover .gw{position:absolute;left:0;right:0;top:168px;text-align:center;font-size:84px!important;letter-spacing:6px;filter:drop-shadow(4px 4px 0 #000) drop-shadow(0 0 18px rgba(255,60,20,.45))}
+.gover .gl{position:absolute;left:150px;right:150px;top:272px;height:2px;background:linear-gradient(90deg,transparent,#c8a040,transparent)}
+.gover .gs{position:absolute;left:0;right:0;top:286px;text-align:center;font:italic 700 17px 'Archivo Narrow';letter-spacing:3px;color:#c9b27a;text-shadow:2px 2px 0 #000;text-transform:uppercase}
+.gover p{position:absolute;left:0;right:0;bottom:64px;margin:0;text-align:center;font:italic 700 18px 'Archivo Narrow';color:#ffd040;text-shadow:2px 2px 0 #000;animation:blink 1.4s steps(2,jump-none) infinite}
 .cut{position:absolute;inset:0;display:none;pointer-events:none}
 .cut.on{display:block}
 #s-battle.cutting>:not(.cut){visibility:hidden}
@@ -90,6 +97,7 @@ R.innerHTML=`<div class="btime chrome" id="bT">60:00</div>
 <div class="plate"><div class="port" id="bPort"></div><div class="plead" id="bPLd"></div><div class="pname cteal" id="bPN"></div><div class="life" id="bLife"><i></i></div><div class="vec" id="bVec"><i></i></div></div>
 <div class="ko"><b class="n" id="bKO">0</b><span>K.O.<em>COUNT</em></span></div>
 <div class="flash" id="bFlash"></div>
+<div class="gover" id="bGO"><canvas id="bGOc" width="640" height="480"></canvas><div class="gw chrome">GAME OVER</div><i class="gl"></i><div class="gs" id="bGOs"></div><p>PRESS START</p></div>
 <div class="cut" id="bCut"><i class="lb t"></i><i class="lb b"></i><div class="cl" id="bCL"></div><div class="cn cteal" id="bCN"></div><div class="cq" id="bCQ"></div><div class="ck">Enter · Skip</div><div class="cb" id="bCB"></div></div>
 <div class="big cgold" id="bBig"></div>
 <div class="panel res" id="bRes"></div>
@@ -480,8 +488,9 @@ function kill(u,src){
     if(u.faction==='enemy'&&!u.cmd)B.units.forEach(g=>{if(g.leader===u&&alive(g))g.hp=Math.min(g.hp,12)});
   }
   if(u===B.enemyCmd){/* victory once his defeat has played */if(dc===true)B.cutQ.at(-1).push(()=>end(true));else if(dc)dc.after=()=>end(true);else end(true)}
+  else if(u===B.allyCmd){/* your own commander falls: their death plays (never a retreat), then DEFEAT and GAME OVER */
+    const lose=()=>end(false,`${u.name} has fallen…`);if(!B.over&&alive(B.P)||u===B.P){const c=startCut(u,'defeat',src);if(c)c.after=lose;else B.cutQ.at(-1).push(lose)}else lose()}
   else if(u===B.P)end(false,`${B.P.name} has fallen…`);
-  else if(u===B.allyCmd)end(false,`${u.name} has fallen…`);
 }
 function hitArc(range,arc,dmg,kb){
   const P=B.P,hit=[];
@@ -535,11 +544,26 @@ function end(win,why){
   const big=$('#bBig');big.textContent=win?'VICTORY':'DEFEAT';big.className='big cgold on';
   if(win)[523,659,784,1046].forEach((f,i)=>C.blip(f,f,.25,'square',.07,i*.16));else[392,330,262,196].forEach((f,i)=>C.blip(f,f*.98,.3,'triangle',.08,i*.2));
   if(why)say(why);
+  if(!win){setTimeout(()=>{if(!B||!B.over)return;gameOver(why)},2800);return}
   setTimeout(()=>{if(!B||!B.over)return;const used=B.st.time*60-Math.max(0,B.time),m=Math.floor(used/60),s=Math.floor(used%60);
     $('#bRes').innerHTML=`<div><span class="gold">K.O. count</span><b>${B.ko}</b></div><div><span class="gold">Officers defeated</span><b>${B.offKills}</b></div><div><span class="gold">Time</span><b>${m}:${String(s).padStart(2,'0')}</b></div><p class="gold">PRESS START</p>`;
     $('#bRes').className='panel res on';B.resShown=true},2600);
 }
-function finish(){document.body.classList.remove('inbattle');B.over=true;B.paused=false;$('#bPause').className='pause';disposeWorld();ring.visible=false;sparks.forEach(k=>k.s.visible=false);C.toMenu()}
+/* the GAME OVER picture: embers drifting up over a dark red glow, a broken banner and the words */
+function gameOver(why){
+  const go=$('#bGO'),c=$('#bGOc'),g=c.getContext('2d');
+  g.clearRect(0,0,640,480);
+  for(let i=0;i<140;i++){const x=Math.random()*640,y=180+Math.random()*300,r=Math.random()*2.2+.4;g.fillStyle=`rgba(255,${120+Math.random()*100|0},40,${Math.random()*.7+.15})`;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  /* a fallen standard: a snapped pole and a torn flag in the losing army's colour */
+  const col=(B.allyCmd||B.P).force.col;g.save();g.translate(560,470);g.rotate(-.42);g.scale(.8,.8);g.fillStyle='#2a1c10';g.fillRect(-3,-170,6,170);g.fillStyle=col;g.globalAlpha=.55;
+  g.beginPath();g.moveTo(3,-168);g.lineTo(92,-150);g.lineTo(70,-128);g.lineTo(96,-104);g.lineTo(40,-110);g.lineTo(20,-92);g.lineTo(3,-100);g.closePath();g.fill();g.restore();
+  g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,440,640,40);
+  $('#bGOs').textContent=why?why.replace(/…$/,''):'';
+  go.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>go.classList.add('show')));
+  $('#bBig').className='big cgold';C.blip(196,98,1.2,'triangle',.08);
+  setTimeout(()=>{if(B)B.resShown=true},900);
+}
+function finish(){$('#bGO').className='gover';document.body.classList.remove('inbattle');B.over=true;B.paused=false;$('#bPause').className='pause';disposeWorld();ring.visible=false;sparks.forEach(k=>k.s.visible=false);C.toMenu()}
 
 /* ---------------- update ---------------- */
 function nearestHostile(u,r){let best=null,bd=r*r;for(const v of B.units){if(v.faction===u.faction||!alive(v))continue;const dx=v.pos.x-u.pos.x,dz=v.pos.z-u.pos.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=v}}return best}
@@ -732,7 +756,7 @@ function cutFrame(dt){
   const inShot=t>=t1+CUT.hold*.5&&t<t4;
   if(inShot&&c.ph===0){
     c.ph=1;$('#s-battle').classList.add('cutting');
-    u.yaw=Math.atan2(P.pos.x-u.pos.x,P.pos.z-u.pos.z);u.atkT=0;u.kb.set(0,0);
+    {const f=u===P?c.src:P;if(f&&f!==u)u.yaw=Math.atan2(f.pos.x-u.pos.x,f.pos.z-u.pos.z)}u.atkT=0;u.kb.set(0,0);
     const col=u.force.col;const cl=$('#bCL');cl.innerHTML=esc(u.army);cl.style.color=col;cl.classList.toggle('dk',C.isDark(col));
     const line=K==='defeat'?pick(DEFEAT_LINES,u.name,'Defeated…'):K==='retreat'?pick(RETREAT_LINES,u.name,'Fall back!'):pick(LINES,u.name,'You will go no further!');
     $('#bCN').textContent=u.name;$('#bCQ').textContent=C.S.subs==='Off'?'':'"'+line+'"';

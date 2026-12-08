@@ -128,6 +128,8 @@ Beaten officers get a cutscene, as in Dynasty Warriors 2. This covers enemy offi
 - **Campaign:** they retreat instead of dying, so they can come back in later chapters. The screen cuts to them reeling as they say a retreat line, then they turn and run off the field. "X has retreated!!" counts as a defeat for morale and your officer count. When the enemy commander retreats, you win.
 - **Free mode:** they're defeated. It cuts to them staggering, dropping to one knee for their last words, then collapsing. The enemy commander's defeat plays before VICTORY.
 
+Your own commander never retreats. If Lord Zark falls while you fight for Zark, or Archamus falls while you fight for Archamus, his death cutscene plays in every mode, even in the Campaign. This happens whoever beats him, and even when you are the commander yourself. Then DEFEAT comes up, followed by a GAME OVER screen with the reason, an ember-lit field and your army's torn flag. Press Start (Enter) to go back to the menu.
+
 Each officer has three retreat lines and three last words (`RETREAT_LINES` and `DEFEAT_LINES` in `battle.js`). If two cutscenes come at once, the second plays straight after the first.
 
 Enemy troopers are a real threat, as in the older Dynasty Warriors games:
@@ -161,4 +163,4 @@ The stars show next to the leader's name on the target display and on your own p
 | Minimap / wide map | M or Tab | Select |
 | Pause | Esc | Start |
 
-Defeat the enemy commander to win. You lose if you fall, your commander falls, or time runs out.
+Defeat the enemy commander to win. You lose if you fall, your commander falls, or time runs out. Every defeat ends on the GAME OVER screen.
