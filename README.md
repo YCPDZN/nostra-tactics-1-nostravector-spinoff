@@ -66,7 +66,7 @@ In Campaign, officer select offers the six on Zark's side: Lord Zark, Obsidnia, 
 
 ## Codex
 
-The fourth cube on the main menu. It has an entry for each character, plus the Oilkoumene, and shows the character's model next to the text. Each Vector's entry starts with their title and alignment. The entries are `CODEX` in `index.html`.
+The fourth cube on the main menu. It has an entry for each character, plus the Oilkoumene and the Golden Chains, and shows the character's model next to the text. Each Vector's entry starts with their title and alignment. The entries are `CODEX` in `index.html`.
 
 The lore so far:
 
@@ -84,7 +84,7 @@ The lore so far:
 | Tyrotaronus | Vector of Neutrality | True Neutral |
 | Apolinothanatus | Vector of Light (once the Vector of Despair) | Neutral Good (once Neutral Evil) |
 
-Titles and alignments follow the Nostrapedia in NOSTRAVECTOR Remastered. The father of Zark and Archamus stays nameless here and has no Codex entry: this is the first game in the series, and he isn't named until a later one.
+Titles and alignments follow the Nostrapedia in NOSTRAVECTOR Remastered. The father of Zark and Archamus stays nameless here: this is the first game in the series, and he isn't named until a later one. His Codex entry is The Golden Chains, the only form he appears in, and shows golden chains instead of a model (Lawful Evil, as in Remastered).
 
 ## Free mode
 
