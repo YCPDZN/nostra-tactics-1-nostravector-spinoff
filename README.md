@@ -109,6 +109,7 @@ Campaign progress is never saved automatically. It stays in memory until you cho
 
 - **After a campaign victory**, when the save screen comes up with "Save your progress?". Pick a slot, or "Continue without saving".
 - **Any time from Options**, with Save game and Load game.
+- **During a battle**, from the pause menu (Esc), which has Resume, Save, Load and Retreat. A battle save holds the fight as it stands as well as your campaign progress: the time left, K.O. count, morale, the Vector gauge, whether the bridge is down, which officer cutscenes have played, and every unit's place, health and whether they have fallen or retreated, including reinforcements. Loading it, from the pause menu or from Options, rebuilds that battle and carries on from there, in Campaign or Free mode. Its slot shows the battle, who you were playing and the time left.
 
 Each save goes where you choose: one of three slots kept in this browser (shown with how many campaigns are complete and when you saved), or a file. Saving to a file lets you pick the folder and name where the browser supports it (Chrome and Edge), and otherwise downloads `Obsidnia save.json`. Loading from a file opens that file again. Saving over a used slot, or loading one, asks you to press Enter again to confirm. Options (volume, difficulty and so on) are still kept on their own.
 
