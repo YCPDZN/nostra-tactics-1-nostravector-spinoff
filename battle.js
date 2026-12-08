@@ -184,6 +184,8 @@ function start(){
   const bridges=[];
   const xseg=(a,b,c,d)=>{const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-6)return null;const t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+r[0]*t,a[1]+r[1]*t,Math.atan2(r[0],r[1])]:null};
   roads.forEach(rd=>{for(let i=0;i<rd.length-1;i++)for(let j=0;j<river.length-1;j++){const p=xseg(rd[i],rd[i+1],river[j],river[j+1]);if(p&&bridges.every(b=>Math.hypot(b[0]-p[0],b[1]-p[1])>30))bridges.push(p)}});
+  for(const zc of[-200,0,200]){if(bridges.some(b=>Math.abs(b[1]-zc)<90))continue;let j=0;for(let i=0;i<river.length-1;i++)if(Math.abs((river[i][1]+river[i+1][1])/2-zc)<Math.abs((river[j][1]+river[j+1][1])/2-zc))j=i;
+    const [ax,az]=river[j],[bx,bz]=river[j+1];bridges.push([(ax+bx)/2,(az+bz)/2,Math.atan2(-(bz-az),bx-ax)])}
   const hB=(x,z)=>{let dip=C.sm(26,6,segD(x,z,river))*1.6;if(dip>0)for(const b of bridges)dip*=1-C.sm(20,11,Math.hypot(x-b[0],z-b[1]));return (N(x/120+3,z/120+3)-.5)*7+(N2(x/26,z/26)-.5)*1.2-dip};
   /* zones: 0..1 weights for sanctum, scorched, riverside and meadow */
   const zone=(x,z)=>{const s=C.sm(250,100,Math.hypot(x-SH[0],z-SH[1])),f=C.sm(260,100,Math.hypot(x-IH[0],z-IH[1]))*(.75+.5*N4(x/40,z/40)),w=C.sm(70,12,segD(x,z,river));
@@ -359,7 +361,7 @@ function start(){
   const near=(x,z)=>grid.get(gk(Math.floor(x/GC),Math.floor(z/GC)))||[];
   /* units: every army wears its leader's colour */
   const allyCol=C.forceCol(st.allyCmd,true),enemyCol=C.forceCol(st.enemyCmd,false);
-  B={st,hB,groundCol,near,fx,plaza:SC_,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,mor:[st.morale[0],st.morale[1]],vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
+  B={st,hB,groundCol,near,fx,plaza:SC_,bridges,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,mor:[st.morale[0],st.morale[1]],vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
   const add=o=>{
     o.col=o.faction==='ally'?allyCol:enemyCol;o.army=o.faction==='ally'?st.allyCmd:st.enemyCmd;
     const vis=(o.model&&modelUnit(o.model))||makeGrunt(o.col,o.kind!=='grunt');
@@ -502,7 +504,25 @@ function finish(){document.body.classList.remove('inbattle');B.over=true;B.pause
 
 /* ---------------- update ---------------- */
 function nearestHostile(u,r){let best=null,bd=r*r;for(const v of B.units){if(v.faction===u.faction||!alive(v))continue;const dx=v.pos.x-u.pos.x,dz=v.pos.z-u.pos.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=v}}return best}
-function moveTo(u,x,z,spd,dt,stop=0){const dx=x-u.pos.x,dz=z-u.pos.z,d=Math.hypot(dx,dz);if(d<=stop)return d;u.mv=[dx/d,dz/d];const s=Math.min(spd*dt,d-stop);u.pos.x+=dx/d*s;u.pos.z+=dz/d*s;u.yaw+=angD(Math.atan2(dx,dz),u.yaw)*Math.min(1,dt*8);u.moving=spd;return d}
+/* the river is a barrier: only the bridges cross it */
+const RIVER_HW=6.8;
+function onBridge(x,z){for(const [bx,bz,a] of B.bridges){const dx=x-bx,dz=z-bz;if(Math.abs(dx*Math.cos(a)-dz*Math.sin(a))<5.4&&Math.abs(dx*Math.sin(a)+dz*Math.cos(a))<18)return true}return false}
+function riverHit(x,z){let best=null,bd=1e9;const R=B.river;for(let i=0;i<R.length-1;i++){const [ax,az]=R[i],[bx,bz]=R[i+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)),px=ax+dx*t,pz=az+dz*t,d=Math.hypot(x-px,z-pz);if(d<bd){bd=d;best=[px,pz,d]}}return best}
+function crossesRiver(ax,az,bx,bz){const R=B.river;for(let i=0;i<R.length-1;i++){const [cx,cz]=R[i],[dx,dz]=R[i+1],rx=bx-ax,rz=bz-az,sx=dx-cx,sz=dz-cz,den=rx*sz-rz*sx;if(Math.abs(den)<1e-9)continue;
+  const t=((cx-ax)*sz-(cz-az)*sx)/den,v=((cx-ax)*rz-(cz-az)*rx)/den;if(t>=0&&t<=1&&v>=0&&v<=1)return true}return false}
+/* where to walk to reach (x,z): straight there, or to the best bridge and over it */
+function route(u,x,z){
+  if(!crossesRiver(u.pos.x,u.pos.z,x,z))return null;
+  let best=null,bc=1e9;
+  for(const [bx,bz,a] of B.bridges){const ex=Math.sin(a)*22,ez=Math.cos(a)*22,e1=[bx+ex,bz+ez],e2=[bx-ex,bz-ez];
+    const d1=Math.hypot(u.pos.x-e1[0],u.pos.z-e1[1]),d2=Math.hypot(u.pos.x-e2[0],u.pos.z-e2[1]),[nr,fr]=d1<d2?[e1,e2]:[e2,e1];
+    const c=Math.min(d1,d2)+Math.hypot(fr[0]-x,fr[1]-z);if(c<bc){bc=c;best={nr,fr,c:[bx,bz]}}}
+  if(!best)return null;
+  const [nx,nz]=best.nr,[cx,cz]=best.c;
+  if(onBridge(u.pos.x,u.pos.z)||Math.hypot(u.pos.x-nx,u.pos.z-nz)<4||Math.hypot(u.pos.x-cx,u.pos.z-cz)<20)return best.fr;
+  return best.nr;
+}
+function moveTo(u,x,z,spd,dt,stop=0){const w=route(u,x,z);if(w){x=w[0];z=w[1];stop=0}const dx=x-u.pos.x,dz=z-u.pos.z,d=Math.hypot(dx,dz);if(d<=stop)return d;u.mv=[dx/d,dz/d];const s=Math.min(spd*dt,d-stop);u.pos.x+=dx/d*s;u.pos.z+=dz/d*s;u.yaw+=angD(Math.atan2(dx,dz),u.yaw)*Math.min(1,dt*8);u.moving=spd;return d}
 function ai(u,dt){
   u.think-=dt;u.cd-=dt;
   if(u.think<=0){u.think=.35+Math.random()*.3;u.target=nearestHostile(u,u.kind==='grunt'?15:24)}
@@ -596,6 +616,7 @@ function frame(dt,t){
       /* walk round big obstacles instead of sticking to them */
       if(k.r>3&&u.mv&&u!==B.P){let tx=-nz,tz=nx;if(tx*u.mv[0]+tz*u.mv[1]<0){tx=-tx;tz=-tz}u.pos.x+=tx*u.speed*dt*.9;u.pos.z+=tz*u.speed*dt*.9}}}
     for(const b of B.boxes){const r=u.rad,dx=u.pos.x-b.x,dz=u.pos.z-b.z,px=b.hw+r-Math.abs(dx),pz=b.hd+r-Math.abs(dz);if(px>0&&pz>0){if(px<pz)u.pos.x+=Math.sign(dx||1)*px;else u.pos.z+=Math.sign(dz||1)*pz}}
+    {const h=riverHit(u.pos.x,u.pos.z),r=RIVER_HW+u.rad;if(h&&h[2]<r&&!onBridge(u.pos.x,u.pos.z)){const nx=(u.pos.x-h[0])/(h[2]||1),nz=(u.pos.z-h[1])/(h[2]||1);u.pos.x=h[0]+nx*r;u.pos.z=h[1]+nz*r}}
     u.pos.y=B.hB(u.pos.x,u.pos.z);}
   /* units past the fog aren't drawn */
   const cx=cam.position.x,cz=cam.position.z;

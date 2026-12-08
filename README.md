@@ -83,7 +83,7 @@ Choosing Fight on the briefing loads a DW2-style battle laid out from the briefi
 
 - **The Solar Sanctum**, around Archamus's HQ: a white marble fort with a tiled plaza, a golden sun emblem, a colonnade, braziers, and a spire crowned with a turning sun. Its roads are paved and lined with golden-capped obelisks.
 - **Lord Zark's ground**, around his HQ: scorched earth, glowing lava cracks and pools with embers, a burning sigil in a basalt fort, dead trees and obsidian spikes.
-- **The river and meadows**: green banks and meadows with cypress and broadleaf trees, grass and flowers, and wooden bridges where the roads cross.
+- **The river and meadows**: green banks and meadows with cypress and broadleaf trees, grass and flowers, and wooden bridges where the roads cross. The river can't be waded: the only way over is a bridge, and there's at least one in each third of its length. Officers and troops whose target is across the water head for the nearest bridge.
 - **Between the HQs**: sandstone mesas, temple ruins with standing and fallen columns, violet crystal clusters on high ground, boulders and craters.
 - **Around the field**: a ring of mountains on the horizon.
 
