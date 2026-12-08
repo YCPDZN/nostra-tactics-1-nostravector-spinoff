@@ -26,7 +26,7 @@ const css=`
 .comp{position:absolute;right:6px;top:236px;width:30px;height:30px;border-radius:50%;border:3px solid #d8b030;background:radial-gradient(#3a3a46,#111);display:grid;place-items:center;font:700 13px 'Archivo Narrow';color:#f2e080;box-shadow:0 0 0 1px #000}
 .msgs{position:absolute;left:0;right:0;top:318px;text-align:center;font:700 24px/1.3 'Archivo Narrow';color:#d8d8d8;text-shadow:2px 2px 0 #000}
 .msgs div{transition:opacity .4s}
-.msgs .a{color:#78f0ff}.msgs .e{color:#ff6262}
+.msgs .a{color:#78f0ff}.msgs .e{color:#ff6262}.msgs .t{color:#ffe040}
 .plate{position:absolute;left:12px;bottom:14px;width:380px;height:86px}
 .port{position:absolute;left:0;bottom:0;width:76px;height:76px;border-radius:50%;border:4px solid #c8a040;box-shadow:0 0 0 2px #000,inset 0 0 0 2px #5a4010;background:#223 center/cover}
 .pname{position:absolute;left:90px;top:10px;white-space:nowrap}
@@ -165,12 +165,14 @@ let B=null;const keys={};
 const DM={Easy:.5,Normal:1,Hard:1.5,Expert:2.2};
 const msgsEl=$('#bMsgs'),radar=$('#radar'),rg=radar.getContext('2d');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nm=u=>`<span class="${u.faction==='ally'?'a':'e'}">${esc(u.name)}</span>`;
+/* a third party (a chapter with third/thirdCmd) fights both sides; it shows in yellow */
+const FCLS={ally:'a',enemy:'e',third:'t'},FCOL={ally:'#2a50ff',enemy:'#ff2a2a',third:'#ffd020'},FLIT={ally:'#9fd8ff',enemy:'#ffb0b0',third:'#fff0a0'};
+const nm=u=>`<span class="${FCLS[u.faction]||'e'}">${esc(u.name)}</span>`;
 function say(html){B.msgs.push({html,t:0});if(B.msgs.length>3)B.msgs.shift();renderMsgs()}
 function renderMsgs(){msgsEl.innerHTML=B.msgs.slice(-2).map(m=>`<div style="opacity:${m.t>3.4?0:1}">${m.html}</div>`).join('')}
 
 function needed(){
-  const M=C.M(),names=[...M.allies,...M.enemies].map(u=>u.name).concat(C.me().n);
+  const M=C.M(),names=[...M.allies,...M.enemies,...(M.thirds||[])].map(u=>u.name).concat(C.me().n);
   return [...new Set(names.map(n=>C.ROSTER.find(r=>r.n===n)).filter(Boolean))];
 }
 function prepare(done){
@@ -200,10 +202,11 @@ function start(snap){
   disposeWorld();
   /* briefing map -> field coordinates */
   const sc=([x,z])=>[x*SC,z*SC];
-  const river=M.river.map(sc),roads=M.roads.map(r=>r.map(sc)),HA=sc(M.A),HE=sc(M.E);
+  const river=M.river.map(sc),roads=M.roads.map(r=>r.map(sc)),HA=sc(M.A),HE=sc(M.E),HT=M.T?sc(M.T):null,noS=!!st.noSanctum;
   const N3=C.mkNoise(st.seed+21),N4=C.mkNoise(st.seed+33);
   /* Archamus's Solar Sanctum and Lord Zark's scorched ground sit around their own HQ, whichever side you play */
-  const SH=st.allyCmd==='Archamus'?HA:HE,IH=SH===HA?HE:HA;
+  /* a chapter away from the Sanctum (noSanctum) has none: its scorched ground sits round the enemy HQ */
+  const SH=noS?[1e6,1e6]:st.allyCmd==='Archamus'?HA:HE,IH=noS?HE:SH===HA?HE:HA;
   /* bridges where roads cross the river */
   const bridges=[];
   const xseg=(a,b,c,d)=>{const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-6)return null;const t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+r[0]*t,a[1]+r[1]*t,Math.atan2(r[0],r[1])]:null};
@@ -229,8 +232,8 @@ function start(snap){
   eg.fillStyle='#000';eg.fillRect(0,0,1024,768);
   const line=(g,P,pts,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';g.lineCap='round';g.beginPath();pts.forEach((p,i)=>{const [a,b]=P(p);i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke()};
   const dot=(g,[x,z],r,col)=>{const [a,b]=OP([x,z]);g.fillStyle=col;g.beginPath();g.arc(a,b,r*ox,0,7);g.fill()};
-  const camps=[{x:HA[0],z:HA[1],hw:80,hd:60},{x:HE[0],z:HE[1],hw:90,hd:70}];
-  const SC_=camps.find(c=>c.x===SH[0]&&c.z===SH[1]),IC=camps.find(c=>c!==SC_);
+  const camps=[{x:HA[0],z:HA[1],hw:80,hd:60},{x:HE[0],z:HE[1],hw:90,hd:70}];if(HT)camps.push({x:HT[0],z:HT[1],hw:70,hd:55});
+  const SC_=camps.find(c=>c.x===SH[0]&&c.z===SH[1])||null,IC=camps.find(c=>c.x===IH[0]&&c.z===IH[1]);
   /* scorched blotches and craters */
   for(let i=0;i<70;i++){const a=rnd()*7,r=rnd()*230,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r];dot(og,p,6+rnd()*16,`rgba(20,8,6,${.18+rnd()*.25})`)}
   for(let i=0;i<26;i++){const p=[(rnd()-.5)*W*1.7,(rnd()-.5)*D*1.7],r=4+rnd()*7;dot(og,p,r+2.5,'rgba(70,52,30,.35)');dot(og,p,r,'rgba(28,20,12,.4)')}
@@ -248,7 +251,7 @@ function start(snap){
   og.save();og.beginPath();{const [a,b]=OP(SH);og.arc(a,b,190*ox,0,7)}og.clip();
   roads.forEach(r=>{line(og,OP,r,15*ox,'rgba(240,232,210,.95)');line(og,OP,r,1*ox,'rgba(150,130,90,.6)')});og.restore();
   /* the Sanctum plaza: marble tiles and a golden sun */
-  {const c=SC_,[a,b]=OP([c.x-c.hw+6,c.z-c.hd+6]),w=(c.hw-6)*2*ox,h=(c.hd-6)*2*ox;og.fillStyle='rgba(236,228,206,.93)';og.fillRect(a,b,w,h);og.strokeStyle='rgba(150,135,100,.5)';og.lineWidth=1;
+  if(SC_){const c=SC_,[a,b]=OP([c.x-c.hw+6,c.z-c.hd+6]),w=(c.hw-6)*2*ox,h=(c.hd-6)*2*ox;og.fillStyle='rgba(236,228,206,.93)';og.fillRect(a,b,w,h);og.strokeStyle='rgba(150,135,100,.5)';og.lineWidth=1;
     for(let x=0;x<=w;x+=7*ox){og.beginPath();og.moveTo(a+x,b);og.lineTo(a+x,b+h);og.stroke()}for(let y=0;y<=h;y+=7*ox){og.beginPath();og.moveTo(a,b+y);og.lineTo(a+w,b+y);og.stroke()}
     const [sx,sy]=OP([c.x,c.z]);[og,eg].forEach((g,k)=>{g.fillStyle=k?'#5a4008':'#e0b030';g.strokeStyle=k?'#806010':'#c89018';g.lineWidth=2*ox;g.beginPath();g.arc(sx,sy,14*ox,0,7);g.fill();for(let i=0;i<16;i++){const t=i/16*Math.PI*2;g.beginPath();g.moveTo(sx+Math.cos(t)*16*ox,sy+Math.sin(t)*16*ox);g.lineTo(sx+Math.cos(t)*(i%2?24:30)*ox,sy+Math.sin(t)*(i%2?24:30)*ox);g.stroke()}})}
   /* river with reedy banks, bridge decks painted over it */
@@ -264,7 +267,7 @@ function start(snap){
   const blockers=[],boxes=[],marks=pools.map(p=>({x:p.x,z:p.z,r:p.r,c:'rgba(255,110,30,.95)'})),fx=[];
   const block=(x,z,r,mk)=>{blockers.push({x,z,r});if(mk)marks.push({x,z,r:mk.r??r,c:mk.c})};
   /* keep the ground clear where units start, inside forts, on roads and in the river */
-  const starts=[...M.allies,...M.enemies].map(u=>[u.pos.x*SC,u.pos.z*SC]).concat(['ally','enemy'].flatMap(f=>M.squads[f].map(p=>[p.x*SC,p.z*SC])));
+  const starts=[...M.allies,...M.enemies,...(M.thirds||[])].map(u=>[u.pos.x*SC,u.pos.z*SC]).concat(['ally','enemy','third'].flatMap(f=>(M.squads[f]||[]).map(p=>[p.x*SC,p.z*SC])));
   const inCamp=(x,z,m)=>camps.some(c=>Math.abs(x-c.x)<c.hw+m&&Math.abs(z-c.z)<c.hd+m);
   const clear=(x,z,r=0)=>Math.abs(x)<W-8-r&&Math.abs(z)<D-8-r&&!inCamp(x,z,22+r)&&segD(x,z,river)>16+r&&roads.every(q=>segD(x,z,q)>12+r)&&starts.every(([a,b])=>Math.hypot(x-a,z-b)>14+r)&&pools.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+4+r);
   const spot=(test,tries=60)=>{for(let i=0;i<tries;i++){const x=(rnd()-.5)*W*1.94,z=(rnd()-.5)*D*1.94;if(test(x,z))return [x,z]}return null};
@@ -282,10 +285,11 @@ function start(snap){
     for(const s of[-1,1]){wallBox(x-hw,z+s*hd,x-g,z+s*hd,mat);wallBox(x+g,z+s*hd,x+hw,z+s*hd,mat);wallBox(x+s*hw,z-hd,x+s*hw,z-g,mat);wallBox(x+s*hw,z+g,x+s*hw,z+hd,mat)}
     for(const sx of[-1,1])for(const sz of[-1,1]){tower(x+sx*hw,z+sz*hd,3.4,13,false,mat);flag(x+sx*hw,z+sz*hd,hex,19)}
     for(const s of[-1,1]){flag(x+s*(g+2),z-hd-3,hex);flag(x+s*(g+2),z+hd+3,hex);flag(x-hw-3,z+s*(g+2),hex);flag(x+hw+3,z+s*(g+2),hex)}};
-  const colOf=hq=>hq===HA?C.forceCol(st.allyCmd,true):C.forceCol(st.enemyCmd,false);
-  fort(SC_,marble,colOf(SH));fort(IC,basalt,colOf(IH));
+  const colFor=(n,a)=>st.cols?.[n]||C.forceCol(n,a),colOf=hq=>hq===HA?colFor(st.allyCmd,true):hq===HT?colFor(st.thirdCmd,false):colFor(st.enemyCmd,false);
+  if(SC_)fort(SC_,marble,colOf(SH));fort(IC,basalt,colOf(IH));
+  for(const c of camps)if(c!==SC_&&c!==IC)fort(c,stone,colOf([c.x,c.z].join()===HA.join()?HA:HT));
   /* the Sanctum spire with its sun */
-  {const [x,z]=[SC_.x,SC_.z],y=hB(x,z);own(new THREE.Mesh(new THREE.CylinderGeometry(3.4,6,46,12),marble.clone())).position.set(x,y+22,z);
+  if(SC_){const [x,z]=[SC_.x,SC_.z],y=hB(x,z);own(new THREE.Mesh(new THREE.CylinderGeometry(3.4,6,46,12),marble.clone())).position.set(x,y+22,z);
     for(const k of[.25,.55,.85])own(new THREE.Mesh(new THREE.CylinderGeometry(lerp(6,3.4,k)+.25,lerp(6,3.4,k)+.25,1.1,12),gold.clone())).position.set(x,y+46*k-1,z);
     const sun=new THREE.Group();sun.position.set(x,y+52,z);
     const core=new THREE.Mesh(new THREE.SphereGeometry(3,12,8),new THREE.MeshBasicMaterial({color:0xfff0a0}));core.userData.own=true;
@@ -296,8 +300,8 @@ function start(snap){
   const fireMat=(()=>{const [c,g]=C.cvs(32,64),gr=g.createRadialGradient(16,44,0,16,40,30);gr.addColorStop(0,'#fff6c0');gr.addColorStop(.3,'rgba(255,190,60,.95)');gr.addColorStop(.7,'rgba(255,90,10,.5)');gr.addColorStop(1,'rgba(255,40,0,0)');g.fillStyle=gr;g.fillRect(0,0,32,64);return new THREE.SpriteMaterial({map:C.tex(c),blending:THREE.AdditiveBlending,depthWrite:false})})();
   const brazier=(x,z)=>{const y=hB(x,z);own(new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,2.6,6),dark.clone())).position.set(x,y+1.3,z);own(new THREE.Mesh(new THREE.CylinderGeometry(1.1,.5,.8,8),gold.clone())).position.set(x,y+2.9,z);
     const f=new THREE.Sprite(fireMat);f.position.set(x,y+4.1,z);world.add(f);const ph=rnd()*9;fx.push(t=>{const s=1+Math.sin(t*13+ph)*.12+Math.sin(t*7.3+ph)*.1;f.scale.set(2.2*s,3.4*s,1)});block(x,z,1.2)};
-  [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const c=SC_;for(const s of[-1,1]){const gx=c.x+a*(c.hw+5)+(b?s*14:0),gz=c.z+b*(c.hd+5)+(a?s*14:0);brazier(gx,gz)}});
-  for(const s of[-1,1])for(const t of[-1,1])brazier(SC_.x+s*20,SC_.z+t*16);
+  if(SC_)[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const c=SC_;for(const s of[-1,1]){const gx=c.x+a*(c.hw+5)+(b?s*14:0),gz=c.z+b*(c.hd+5)+(a?s*14:0);brazier(gx,gz)}});
+  if(SC_)for(const s of[-1,1])for(const t of[-1,1])brazier(SC_.x+s*20,SC_.z+t*16);
   const obeliskGeo=(()=>{const g=new THREE.CylinderGeometry(.7,1.2,9,4);g.translate(0,4.5,0);g.rotateY(Math.PI/4);return g})(),capGeo=(()=>{const g=new THREE.ConeGeometry(.75,1.6,4);g.translate(0,9.8,0);g.rotateY(Math.PI/4);return g})();
   const obs=[];
   roads.forEach(rd=>{for(let i=0;i<rd.length-1;i++){const [ax,az]=rd[i],[bx,bz]=rd[i+1],L=Math.hypot(bx-ax,bz-az),nx=-(bz-az)/L,nz=(bx-ax)/L;
@@ -318,7 +322,7 @@ function start(snap){
     for(let i=-2;i<=2;i++)for(const s of[-1,1]){if(rnd()<.2)continue;const lx=s*w,lz=i*d/2,cx=x+lx*Math.cos(rot)+lz*Math.sin(rot),cz=z-lx*Math.sin(rot)+lz*Math.cos(rot),hh=rnd()<.45?1.5+rnd()*4:9+rnd()*2;cols.push({x:cx,y:hB(cx,cz)-.4,z:cz,s:1,sy:hh});block(cx,cz,1.5,{r:1.4,c:'rgba(225,220,205,.95)'})}
     for(let i=0;i<4;i++){const cx=x+(rnd()-.5)*w*3,cz=z+(rnd()-.5)*d*2.4;drums.push({x:cx,y:hB(cx,cz)+.9,z:cz,s:1,sy:2+rnd()*3,rz:Math.PI/2,ry:rnd()*6})}}
   /* colonnade round the Sanctum plaza */
-  {const c=SC_;for(let x=-c.hw+14;x<=c.hw-14;x+=14)for(const s of[-1,1]){if(Math.abs(x)<18)continue;const cx=c.x+x,cz=c.z+s*(c.hd-12);cols.push({x:cx,y:hB(cx,cz)-.4,z:cz,s:.9,sy:10});block(cx,cz,1.4)}}
+  if(SC_){const c=SC_;for(let x=-c.hw+14;x<=c.hw-14;x+=14)for(const s of[-1,1]){if(Math.abs(x)<18)continue;const cx=c.x+x,cz=c.z+s*(c.hd-12);cols.push({x:cx,y:hB(cx,cz)-.4,z:cz,s:.9,sy:10});block(cx,cz,1.4)}}
   const inst=(geo,mat,items,colors)=>{if(!items.length)return;const m=new THREE.InstancedMesh(geo,mat,items.length),o=new THREE.Object3D(),c=new THREE.Color();
     items.forEach((it,i)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(it.rx||0,it.ry||0,it.rz||0);o.scale.set(it.s*(it.sx||1),it.s*(it.sy||1),it.s*(it.sx||1));o.updateMatrix();m.setMatrixAt(i,o.matrix);if(colors)m.setColorAt(i,c.setRGB(...colors(it,i)))});
     m.frustumCulled=false;own(m);return m};
@@ -392,7 +396,7 @@ function start(snap){
   const near=(x,z)=>grid.get(gk(Math.floor(x/GC),Math.floor(z/GC)))||[];
   /* units: every army wears its leader's colour */
   /* forces: each side's commander's force first, then allied leaders' forces; each has its own colour and morale stars */
-  const forces=[...M.allyForces.map(F=>({side:'ally',name:F.leader,fac:F.fac,col:F.col,mor:F.morale})),...M.enemyForces.map(F=>({side:'enemy',name:F.leader,fac:F.fac,col:F.col,mor:F.morale}))];
+  const forces=[...M.allyForces.map(F=>({side:'ally',name:F.leader,fac:F.fac,col:F.col,mor:F.morale})),...M.enemyForces.map(F=>({side:'enemy',name:F.leader,fac:F.fac,col:F.col,mor:F.morale})),...(M.thirdForces||[]).map(F=>({side:'third',name:F.leader,fac:F.fac,col:F.col,mor:F.morale}))];
   const forceOf=(side,k)=>forces.filter(f=>f.side===side)[k||0];
   const allyCol=forces[0].col,enemyCol=forceOf('enemy').col;
   B={st,hB,groundCol,near,fx,plaza:SC_,bridges,bridgeParts,paintGap,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,forces,vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
@@ -400,7 +404,7 @@ function start(snap){
     o.force=o.force||forceOf(o.faction);o.col=o.force.col;o.army=o.force.name;
     const vis=(o.model&&modelUnit(o.model))||makeGrunt(o.col,o.kind!=='grunt');
     vis.root.rotation.order='YXZ';world.add(vis.root);
-    const u=Object.assign({pos:new THREE.Vector3(o.x,hB(o.x,o.z),o.z),yaw:o.faction==='ally'?Math.atan2(toE.x,toE.y):Math.atan2(-toE.x,-toE.y),kb:new THREE.Vector2(),cd:Math.random()*1.5,atkT:0,atkD:.42,ph:Math.random()*6,think:Math.random()*.4,dead:false,deadT:0,moving:0,home:new THREE.Vector2(o.x,o.z),off:new THREE.Vector2((rnd()-.5)*9,(rnd()-.5)*9)},o,{root:vis.root,rig:vis.rig,max:o.hp});
+    const u=Object.assign({pos:new THREE.Vector3(o.x,hB(o.x,o.z),o.z),yaw:o.faction==='ally'?Math.atan2(toE.x,toE.y):o.faction==='third'?Math.atan2(-o.x,-o.z):Math.atan2(-toE.x,-toE.y),kb:new THREE.Vector2(),cd:Math.random()*1.5,atkT:0,atkD:.42,ph:Math.random()*6,think:Math.random()*.4,dead:false,deadT:0,moving:0,home:new THREE.Vector2(o.x,o.z),off:new THREE.Vector2((rnd()-.5)*9,(rnd()-.5)*9)},o,{root:vis.root,rig:vis.rig,max:o.hp});
     B.units.push(u);return u;
   };
   const rosterId=n=>{const r=C.ROSTER.find(x=>x.n===n);return r&&r.id};
@@ -417,9 +421,15 @@ function start(snap){
     const u=add({faction:'enemy',force,kind:'officer',name:mu.name,x,z,hp:top?380+mu.morale*70:lead?330+mu.morale*50:260+mu.morale*30,dmg:top?10:lead?8:7,speed:5.4,reach:2.4,rad:.6,model:rosterId(mu.name),cmd:top});
     squad(u,top?9:8);if(lead)force.lead=u;
   });
+  /* the third party: its own leader and officers, at its own HQ */
+  (M.thirds||[]).forEach(mu=>{
+    const x=mu.pos.x*SC,z=mu.pos.z*SC,force=forceOf('third',mu.force),lead=mu.rank==='Leader',top=lead&&!mu.force;
+    const u=add({faction:'third',force,kind:'officer',name:mu.name,x,z,hp:lead?360+mu.morale*60:240+mu.morale*30,dmg:lead?9:7,speed:5.4,reach:2.4,rad:.6,model:rosterId(mu.name),cmd:top});
+    squad(u,lead?9:6);if(lead)force.lead=u;
+  });
   /* the loose troop blocks on the briefing map hold their ground, for each side's commander */
-  ['ally','enemy'].forEach(f=>M.squads[f].forEach(p=>squad({faction:f,force:forceOf(f),pos:new THREE.Vector3(p.x*SC,0,p.z*SC)},6)));
-  B.allyCmd=B.units.find(u=>u.faction==='ally'&&u.cmd);B.enemyCmd=B.units.find(u=>u.faction==='enemy'&&u.cmd);
+  ['ally','enemy','third'].forEach(f=>(M.squads[f]||[]).forEach(p=>squad({faction:f,force:forceOf(f),pos:new THREE.Vector3(p.x*SC,0,p.z*SC)},6)));
+  B.allyCmd=B.units.find(u=>u.faction==='ally'&&u.cmd);B.enemyCmd=B.units.find(u=>u.faction==='enemy'&&u.cmd);B.thirdCmd=B.units.find(u=>u.faction==='third'&&u.cmd);
   B.n0=B.units.length;B.bridges0=bridges.slice();
   if(snap)try{restore(snap)}catch(e){console.error(e)}
   B.cy=B.P.yaw;
@@ -474,7 +484,7 @@ function mapBg(){
   const [c,g]=C.cvs(416,312),k=416/(2*W),P=([x,z])=>[(x+W)*k,(z+D)*k];
   g.imageSmoothingEnabled=true;g.drawImage(c0,0,0,416,312);
   const line=(pts,lw,col)=>{g.strokeStyle=col;g.lineWidth=lw;g.lineJoin='round';g.lineCap='round';g.beginPath();pts.forEach((p,i)=>{const [a,b]=P(p);i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke()};
-  {const c=B.plaza,[a,d]=P([c.x-c.hw,c.z-c.hd]);g.fillStyle='rgba(240,232,210,.85)';g.fillRect(a,d,c.hw*2*k,c.hd*2*k)}
+  if(B.plaza){const c=B.plaza,[a,d]=P([c.x-c.hw,c.z-c.hd]);g.fillStyle='rgba(240,232,210,.85)';g.fillRect(a,d,c.hw*2*k,c.hd*2*k)}
   B.roads.forEach(r=>line(r,10*k+1,'rgba(52,38,20,.8)'));
   line(B.river,13*k+2,'#2c5cff');line(B.river,3,'rgba(160,208,255,.8)');
   g.fillStyle='rgba(230,220,190,.85)';for(const b of B.boxes){const [a,d]=P([b.x-b.hw,b.z-b.hd]);g.fillRect(a,d,Math.max(2,b.hw*2*k),Math.max(2,b.hd*2*k))}
@@ -490,7 +500,7 @@ function damage(u,dmg,src,kbF){
   if(u===B.P&&u.guard&&Math.abs(angD(Math.atan2(src.pos.x-u.pos.x,src.pos.z-u.pos.z),u.yaw))<1.75){
     /* blocked: a spark on the guard and a little push back, no damage */
     const dx=u.pos.x-src.pos.x,dz=u.pos.z-src.pos.z,l=Math.hypot(dx,dz)||1;u.kb.x+=dx/l*1.2;u.kb.y+=dz/l*1.2;u.iframe=.12;spark(u.pos,false);C.blip(1300,700,.06,'square',.05);return}
-  u.hp-=dmg*(src.faction==='enemy'?B.dm:1)*(u.faction==='enemy'&&src!==B.P&&u.kind==='officer'?.35:1);
+  u.hp-=dmg*(src.faction!=='ally'?B.dm:1)*(u.faction!=='ally'&&src!==B.P&&u.kind==='officer'?.35:1);
   if(u===B.enemyCmd&&src!==B.P&&u.hp<1)u.hp=1; /* only you can defeat the enemy commander */
   const dx=u.pos.x-src.pos.x,dz=u.pos.z-src.pos.z,l=Math.hypot(dx,dz)||1,f=kbF??(src===B.P?6:2.5);
   u.kb.x+=dx/l*f*(u.kind==='grunt'?1:.35);u.kb.y+=dz/l*f*(u.kind==='grunt'?1:.35);
@@ -501,14 +511,14 @@ function damage(u,dmg,src,kbF){
     if(u.hits>=5){u.hits=0;u.stun=0;u.down=.9;u.iframe=1.25;u.kb.x+=dx/l*4;u.kb.y+=dz/l*4;C.blip(120,50,.25,'sawtooth',.1)}}
   if(src===B.P){B.vec=Math.min(100,B.vec+1.6);C.blip(900+Math.random()*200,300,.05,'square',.05)}
   /* in the campaign, enemy officers live to fight another chapter: beaten, they retreat. In free mode they fall */
-  if(u.hp<=0&&!B.st.free&&u.faction==='enemy'&&u.kind==='officer'&&u.model){u.hp=1;u.leaving=true;
+  if(u.hp<=0&&!B.st.free&&u.faction!=='ally'&&u.kind==='officer'&&u.model){u.hp=1;u.leaving=true;
     const win=u===B.enemyCmd?()=>end(true):null;
     if(cutFor(u,src)){const c=startCut(u,'retreat',src);if(win){if(c)c.after=win;else B.cutQ.at(-1).push(win)}}
     else{retreatOfficer(u,src);if(win)win()}
     return}
   if(u.hp<=0)kill(u,src);
 }
-const stars=f=>clamp(Math.ceil(f.mor-1e-6),0,8),starTxt=f=>'★'.repeat(stars(f)),nmF=f=>`<span class="${f.side==='ally'?'a':'e'}">${esc(f.name)}</span>`;
+const stars=f=>clamp(Math.ceil(f.mor-1e-6),0,8),starTxt=f=>'★'.repeat(stars(f)),nmF=f=>`<span class="${FCLS[f.side]||'e'}">${esc(f.name)}</span>`;
 function kill(u,src){
   u.dead=true;u.deadT=0;u.hp=0;
   const dc=B.st.free&&cutFor(u,src)?startCut(u,'defeat',src)||true:null;
@@ -521,7 +531,7 @@ function kill(u,src){
   if(u.kind!=='grunt'){
     say(`${nm(src)} has defeated ${nm(u)}!!`);
     if(src===B.P)B.offKills++;
-    if(u.faction==='enemy'&&!u.cmd)B.units.forEach(g=>{if(g.leader===u&&alive(g))g.hp=Math.min(g.hp,12)});
+    if(u.faction!=='ally'&&!u.cmd)B.units.forEach(g=>{if(g.leader===u&&alive(g))g.hp=Math.min(g.hp,12)});
   }
   if(u===B.enemyCmd){/* victory once his defeat has played */if(dc===true)B.cutQ.at(-1).push(()=>end(true));else if(dc)dc.after=()=>end(true);else end(true)}
   else if(u===B.allyCmd){/* your own commander falls: their death plays (never a retreat), then DEFEAT and GAME OVER */
@@ -530,12 +540,12 @@ function kill(u,src){
 }
 function hitArc(range,arc,dmg,kb){
   const P=B.P,hit=[];
-  for(const u of B.units){if(u.faction!=='enemy'||!alive(u))continue;const dx=u.pos.x-P.pos.x,dz=u.pos.z-P.pos.z,d=Math.hypot(dx,dz);
+  for(const u of B.units){if(u.faction==='ally'||!alive(u))continue;const dx=u.pos.x-P.pos.x,dz=u.pos.z-P.pos.z,d=Math.hypot(dx,dz);
     if(d<range+u.rad&&(arc>=Math.PI||Math.abs(angD(Math.atan2(dx,dz),P.yaw))<arc)){hit.push(u);damage(u,dmg,P,kb)}}
   /* target display: an officer if one was hit, else stay on the same trooper, else the first one */
   if(hit.length){B.lastHit=hit.find(u=>u.kind!=='grunt')||(hit.includes(B.lastHit)?B.lastHit:hit[0]);B.lastHitT=3}
 }
-function faceNearest(r){const P=B.P;let best=null,bd=r;for(const u of B.units){if(u.faction!=='enemy'||!alive(u))continue;const d=Math.hypot(u.pos.x-P.pos.x,u.pos.z-P.pos.z);if(d<bd){bd=d;best=u}}if(best)P.yaw=Math.atan2(best.pos.x-P.pos.x,best.pos.z-P.pos.z)}
+function faceNearest(r){const P=B.P;let best=null,bd=r;for(const u of B.units){if(u.faction==='ally'||!alive(u))continue;const d=Math.hypot(u.pos.x-P.pos.x,u.pos.z-P.pos.z);if(d<bd){bd=d;best=u}}if(best)P.yaw=Math.atan2(best.pos.x-P.pos.x,best.pos.z-P.pos.z)}
 function press(k){
   if(!B)return;
   C.audioOn();
@@ -568,12 +578,12 @@ function comboStep(P){
     P.mv=nextMove(P,P.combo-1);P.atkD=P.atkT=P.mv?P.mv.d:P.combo===4?.42:.32;faceNearest(4.8);P.hitDone=false;P.hitN=0;P.comboT=P.atkD+.25;C.blip(300,520,.05,'triangle',.05)}
 }
 function togglePause(){B.paused=!B.paused;B.pSel=0;$('#bPause').className='pause'+(B.paused?' on':'');renderPause();C.sfx.move();
-  if(B.paused){drawMap($('#pmap').getContext('2d'),768,576,true);forceBoxes();$('#bPK').innerHTML=`<span style="color:#6f8cff">■</span> ${esc(B.st.ally.join(' '))} &nbsp; <span style="color:#ff4a4a">■</span> ${esc(B.st.enemy.join(' '))} &nbsp; <span style="color:#40ff40">▲</span> You`}}
+  if(B.paused){drawMap($('#pmap').getContext('2d'),768,576,true);forceBoxes();$('#bPK').innerHTML=`<span style="color:#6f8cff">■</span> ${esc(B.st.ally.join(' '))} &nbsp; <span style="color:#ff4a4a">■</span> ${esc(B.st.enemy.join(' '))} &nbsp; ${B.st.third?`<span style="color:#ffd020">■</span> ${esc(B.st.third.join(' '))} &nbsp; `:''}<span style="color:#40ff40">▲</span> You`}}
 /* each leader's box, as on the briefing: officers who have been defeated are no longer listed */
 function forceBoxes(){
   $('#bPF').innerHTML=B.forces.map(f=>{
     const fb=C.forceBox(f.col),lead=f.lead,offs=B.units.filter(u=>u.force===f&&u.kind!=='grunt'&&u!==lead&&alive(u));
-    return `<div class="pf" style="--fb:${fb.fb};--fe:${fb.fe}"><h5><span><span class="${f.side==='ally'?'cy':'rd'}">${esc(f.fac[0])}</span> <span class="gr">${esc(f.fac[1])}</span></span><i>${starTxt(f)}</i></h5>
+    return `<div class="pf" style="--fb:${fb.fb};--fe:${fb.fe}"><h5><span><span class="${f.side==='ally'?'cy':f.side==='third'?'yl':'rd'}">${esc(f.fac[0])}</span> <span class="gr">${esc(f.fac[1])}</span></span><i>${starTxt(f)}</i></h5>
       <div class="ld">Leader<b${alive(lead)?'':' class="gone"'}>${esc(f.name)}${lead===B.P?' <span class="gold">(you)</span>':''}${alive(lead)?'':' <span class="gr">defeated</span>'}</b></div>
       ${offs.length?`<div class="k4">Officers</div><div class="os">${offs.map(u=>`<span>${esc(u.name)}${u===B.P?' <span class="gold">(you)</span>':''}</span>`).join('')}</div>`:''}</div>`}).join('');
 }
@@ -683,7 +693,7 @@ function route(u,x,z){
 function moveTo(u,x,z,spd,dt,stop=0){const w=route(u,x,z);if(w){x=w[0];z=w[1];stop=0}const dx=x-u.pos.x,dz=z-u.pos.z,d=Math.hypot(dx,dz);if(d<=stop)return d;u.mv=[dx/d,dz/d];const s=Math.min(spd*dt,d-stop);u.pos.x+=dx/d*s;u.pos.z+=dz/d*s;u.yaw+=angD(Math.atan2(dx,dz),u.yaw)*Math.min(1,dt*8);u.moving=spd;return d}
 function ai(u,dt){
   u.think-=dt;u.cd-=dt;
-  const P=B.P,peon=u.kind==='grunt'&&u.faction==='enemy';
+  const P=B.P,peon=u.kind==='grunt'&&u.faction!=='ally';
   if(u.think<=0){u.think=.35+Math.random()*.3;
     /* enemy troops go for you when you're close, as in the old Dynasty Warriors */
     u.target=peon&&alive(P)&&P.pos.distanceTo(u.pos)<16&&Math.random()<.85?P:nearestHostile(u,u.kind==='grunt'?15:24)}
@@ -701,8 +711,9 @@ function ai(u,dt){
   }else if(u.kind==='grunt'){
     const l=alive(u.leader)?u.leader:null;
     if(l)moveTo(u,l.pos.x+u.off.x,l.pos.z+u.off.y,u.speed*.8,dt,1.2);
-  }else if(u.faction==='ally'&&!u.cmd&&B.t>6){
-    let goal=null,bd=1e9;for(const v of B.units)if(v.faction==='enemy'&&v.kind==='officer'&&alive(v)){const d=v.pos.distanceTo(u.pos);if(d<bd){bd=d;goal=v}}
+  }else if((u.faction==='ally'||u.faction==='third')&&!u.cmd&&B.t>6){
+    /* allied officers go after the enemy's; a third party's go after anyone else's */
+    let goal=null,bd=1e9;for(const v of B.units)if(v.faction!==u.faction&&v.kind==='officer'&&alive(v)){const d=v.pos.distanceTo(u.pos);if(d<bd){bd=d;goal=v}}
     if(goal)moveTo(u,goal.pos.x,goal.pos.z,u.speed*.75,dt,8);
   }else moveTo(u,u.home.x,u.home.y,u.speed*.5,dt,2);
   if(u.atkT>0){u.atkT-=dt;if(!u.hitDone&&u.atkT<u.atkD*(u.mv?1-hitsOf(u.mv)[0]:.5)){u.hitDone=true;if(T&&Math.hypot(T.pos.x-u.pos.x,T.pos.z-u.pos.z)<u.reach+.7&&!(T===P&&P.down>0))damage(T,u.dmg*(peon&&T===P?2.5:1),u)}/* troopers hit you much harder than they hit each other */}
@@ -917,7 +928,7 @@ function startCut(u,kind='meet',src=null){
   return B.cut;
 }
 /* a cutscene for this officer (leaders included) only when you beat them yourself; an ally beating them plays none */
-const cutFor=(u,src)=>u.faction==='enemy'&&u.kind==='officer'&&u.model&&!B.over&&alive(B.P)&&src===B.P;
+const cutFor=(u,src)=>u.faction!=='ally'&&u.kind==='officer'&&u.model&&!B.over&&alive(B.P)&&src===B.P;
 function nextCut(){const q=B.cutQ;while(q&&q.length&&!B.cut){const [u,kind,src,after]=q.shift();if(B.over&&kind==='retreat')continue;const c=startCut(u,kind,src);if(c&&after)c.after=after}}
 /* an officer leaves the field: it counts as a defeat for morale */
 function retreatOfficer(u,src){
@@ -1142,7 +1153,7 @@ function frame(dt,t){
     for(let i=0;i<B.bridges.length;i++){const [bx,bz]=B.bridges[i];if(Math.hypot(B.P.pos.x-bx,B.P.pos.z-bz)<44){startBridgeCut(i);break}}}
   if(B.cut){C.renderer.render(scene,cam);return}
   /* the first time you come up against a playable enemy officer, cut to them */
-  if(!B.over&&alive(B.P)&&B.t>2.5)for(const u of us)if(u.faction==='enemy'&&u.kind==='officer'&&u.model&&!u.met&&alive(u)&&u.pos.distanceTo(B.P.pos)<24){startCut(u);break}
+  if(!B.over&&alive(B.P)&&B.t>2.5)for(const u of us)if(u.faction!=='ally'&&u.kind==='officer'&&u.model&&!u.met&&alive(u)&&u.pos.distanceTo(B.P.pos)<24){startCut(u);break}
   /* camera */
   const P=B.P,fx=Math.sin(B.cy),fz=Math.cos(B.cy);
   const cp=new THREE.Vector3(P.pos.x-fx*8.6,P.pos.y+3.7,P.pos.z-fz*8.6);
@@ -1158,7 +1169,7 @@ function hud(dt){
   const pk=stars(P.force);if(B.plK!==pk){B.plK=pk;$('#bPLd').innerHTML=`${esc(B.P.army)}<i>${starTxt(P.force)}</i>`}
   B.lastHitT-=dt;
   let tg=B.lastHit&&B.lastHitT>0&&B.lastHit.pos.distanceTo(P.pos)<30?B.lastHit:null;
-  if(!tg){let bd=16;for(const u of B.units)if(u.faction==='enemy'&&u.kind==='officer'&&alive(u)){const d=u.pos.distanceTo(P.pos);if(d<bd){bd=d;tg=u}}}
+  if(!tg){let bd=16;for(const u of B.units)if(u.faction!=='ally'&&u.kind==='officer'&&alive(u)){const d=u.pos.distanceTo(P.pos);if(d<bd){bd=d;tg=u}}}
   /* DW style: the army's leader on top, then who you are fighting (the leader again, an officer, or Trooper) */
   const tl=$('#bTL'),tn=$('#bTN'),th=$('#bTH');
   if(tg){
@@ -1178,21 +1189,23 @@ function drawRadar(){
   for(const b of B.boxes){const x=c+(b.x-P.pos.x)*k,y=c+(b.z-P.pos.z)*k;g.fillRect(x-b.hw*k,y-b.hd*k,Math.max(1.5,b.hw*2*k),Math.max(1.5,b.hd*2*k))}
   g.strokeStyle='rgba(60,110,255,.7)';g.lineWidth=13*k;g.lineCap='round';g.lineJoin='round';g.beginPath();B.river.forEach(([x,z],i)=>{const a=c+(x-P.pos.x)*k,b=c+(z-P.pos.z)*k;i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke();
   for(const u of B.units){if(u.dead||u===P)continue;const x=c+(u.pos.x-P.pos.x)*k,y=c+(u.pos.z-P.pos.z)*k;if(x<0||x>128||y<0||y>128)continue;
-    g.fillStyle=u.faction==='ally'?'#2a46ff':'#ff2a2a';
-    if(u.kind==='grunt')g.fillRect(x-2,y-2,4,4);else{g.fillRect(x-4,y-4,8,8);g.strokeStyle=u.cmd?'#ffe040':'#fff';g.lineWidth=1.5;g.beginPath();g.arc(x,y,7,0,7);g.stroke()}}
+    g.fillStyle=FCOL[u.faction]||'#ff2a2a';
+    if(u.kind==='grunt')g.fillRect(x-2,y-2,4,4);else{if(u.faction==='third')tMark(g,x,y,4);else g.fillRect(x-4,y-4,8,8);g.strokeStyle=u.cmd?'#ffe040':'#fff';g.lineWidth=1.5;g.beginPath();g.arc(x,y,7,0,7);g.stroke()}}
   g.translate(c,c);g.rotate(-P.yaw+Math.PI);g.fillStyle='#40ff40';g.strokeStyle='#000';g.beginPath();g.moveTo(0,-7);g.lineTo(5,5);g.lineTo(-5,5);g.closePath();g.fill();g.stroke();
   g.restore();
   g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;g.beginPath();g.arc(c,c,60,0,7);g.stroke();
 }
 
+/* the third party's mark: a T, as on the briefing map */
+function tMark(g,x,y,r){g.fillRect(x-r,y-r,2*r,r*.75);g.fillRect(x-r*.38,y-r,r*.76,2*r)}
 function drawMap(g,w,h,big){
   const P=B.P,k=w/(2*W),s=w/208;
   g.clearRect(0,0,w,h);g.globalAlpha=big?1:.84;g.drawImage(B.mapBg,0,0,w,h);g.globalAlpha=1;
   const X=u=>(u.pos.x+W)*k,Y=u=>(u.pos.z+D)*k;
-  for(const u of B.units){if(u.dead||u===P||u.kind!=='grunt')continue;g.fillStyle=u.faction==='ally'?'#2a50ff':'#ff2a2a';g.fillRect(X(u)-s*.9,Y(u)-s*.9,s*1.8,s*1.8)}
+  for(const u of B.units){if(u.dead||u===P||u.kind!=='grunt')continue;g.fillStyle=FCOL[u.faction]||'#ff2a2a';g.fillRect(X(u)-s*.9,Y(u)-s*.9,s*1.8,s*1.8)}
   for(const u of B.units){if(u.dead||u===P||u.kind==='grunt')continue;const x=X(u),y=Y(u),r=2.6*s;
-    g.fillStyle=u.faction==='ally'?'#2a50ff':'#ff2a2a';g.fillRect(x-r,y-r,2*r,2*r);g.strokeStyle=u.cmd?'#ffe040':'#fff';g.lineWidth=s*.8;g.strokeRect(x-r-s,y-r-s,2*r+2*s,2*r+2*s);
-    if(big){g.font=`700 ${5.5*s}px 'Archivo Narrow'`;g.lineWidth=s*1.2;g.strokeStyle='#000';g.strokeText(u.name,x+r+2*s,y+2*s);g.fillStyle=u.faction==='ally'?'#9fd8ff':'#ffb0b0';g.fillText(u.name,x+r+2*s,y+2*s)}}
+    g.fillStyle=FCOL[u.faction]||'#ff2a2a';if(u.faction==='third')tMark(g,x,y,r);else g.fillRect(x-r,y-r,2*r,2*r);g.strokeStyle=u.cmd?'#ffe040':'#fff';g.lineWidth=s*.8;g.strokeRect(x-r-s,y-r-s,2*r+2*s,2*r+2*s);
+    if(big){g.font=`700 ${5.5*s}px 'Archivo Narrow'`;g.lineWidth=s*1.2;g.strokeStyle='#000';g.strokeText(u.name,x+r+2*s,y+2*s);g.fillStyle=FLIT[u.faction]||'#ffb0b0';g.fillText(u.name,x+r+2*s,y+2*s)}}
   g.save();g.translate(X(P),Y(P));g.rotate(-P.yaw+Math.PI);g.fillStyle='#40ff40';g.strokeStyle='#000';g.lineWidth=s*.8;g.beginPath();g.moveTo(0,-4.5*s);g.lineTo(3.2*s,3.2*s);g.lineTo(-3.2*s,3.2*s);g.closePath();g.fill();g.stroke();g.restore();
   g.font=`700 ${7*s}px 'Archivo Narrow'`;g.fillStyle='#f2e080';g.strokeStyle='#000';g.lineWidth=s;g.strokeText('N',w-9*s,10*s);g.fillText('N',w-9*s,10*s);
 }

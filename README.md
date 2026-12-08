@@ -97,17 +97,33 @@ In Campaign, every character has their own campaign, set in `STORIES` in `index.
 | Lord Zark | Obsidnia's, Tyromairon's and Archamus' campaigns |
 | Josiah Richards, the Prime Secretary | Every other campaign (hidden until then) |
 
-A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has a chapter, `CAMPAIGN` (The Apotheosis). To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
+A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), and Chapter 2, `CHAPTER2` (Exodus from Obra-Spira). His campaign is complete, and the campaigns it opens become available, once both are won. Choosing a campaign plays its next chapter not yet won, or Chapter 1 again once it is complete. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
 
 ### Chapter 1 intro
 
 Starting Chapter 1 in Campaign plays an intro first (`intro:'reset'` on the chapter; Free mode never shows it). At night, in a shopping centre in a reality that no longer exists, a man seen only as a black silhouette is chased down the hall by men with torches and cornered at a dry fountain. He raises his arms, his golden chains light up, everything goes white, and the universe begins again from a single point that spreads out and settles into a turning spiral. The captions say that two sons were born in that new beginning, the Prime Evil and the Prime Good, and it ends on the title CHAPTER 1, THE APOTHEOSIS before the briefing. He isn't named, and nothing says where the shopping centre was. Enter, Esc or a click skips it. It is all built in `buildIntro` and played by `introFrame` in `index.html`; the captions are `CAPS`.
 
+### Chapter 2: Exodus from Obra-Spira, and third parties
+
+Chapter 2 puts three armies on one field:
+
+| Force | Colour | Leader | Officers |
+|---|---|---|---|
+| Obsidnia's Forces (you, blue on the maps) | Purple | Obsidnia | none |
+| Tyromairon's Forces (enemy, red on the maps) | Dark red | Tyromairon | Tyronihlus, Tyrotaronus, 2 Oilkoumene Sub-Officers |
+| Primercer's Forces (third party, yellow on the maps) | Yellow | Primercer | 4 Oilkoumene Sub-Officers |
+
+The colour is each army's own (its briefing box, uniforms and flags), from `FORCE`; Primercer has none of his own, so the chapter sets his to yellow with `cols`. On the maps, allies are always blue, enemies red and third parties yellow.
+
+Primercer's forces are a **third party**: they fight both other armies, and both fight them. On the briefing map their leader and officers are yellow T shapes with yellow arrows, and the briefing has a **Third Party** page alongside Allies and Enemies. The overview lists all three armies. In battle they are yellow on the radar and maps (officers as T shapes), in messages and in the pause screen's force boxes. Third-party officers go after the nearest officer of either other army, their troopers rush you like enemy troopers do, and in the Campaign Primercer retreats when beaten rather than falling. You win by defeating Tyromairon. Oilkoumene Sub-Officers are generic officers with no model of their own. The battlefield has no Solar Sanctum (`noSanctum`): Obsidnia's and Primercer's HQs are stone forts, Tyromairon's a basalt fort in scorched ground.
+
+Any chapter can have a third party: give it `third` (the army's name), `thirdCmd` and `thirdOff`, a third entry in `morale` and `troops`, and optionally `cols` to set each leader's colour for that chapter. Its HQ goes in the top-left of the field.
+
 ## Saving and loading
 
 Campaign progress is never saved automatically. It stays in memory until you choose to save, so closing or reloading the page without saving starts you over. You can save:
 
-- **After a campaign victory**, when the save screen comes up with "Save your progress?". Pick a slot, or "Continue without saving".
+- **After a campaign victory**, when the save screen comes up before the next chapter. Pick a slot, or "Continue without saving". Either way you go straight on to the next chapter's briefing (with its intro, if it has one); once that character's campaign is complete you go back to the menu instead.
 - **Any time from Options**, with Save game and Load game.
 - **During a battle**, from the pause menu (Esc), which has Resume, Save, Load and Retreat. A battle save holds the fight as it stands as well as your campaign progress: the time left, K.O. count, morale, the Vector gauge, whether the bridge is down, which officer cutscenes have played, and every unit's place, health and whether they have fallen or retreated, including reinforcements. Loading it, from the pause menu or from Options, rebuilds that battle and carries on from there, in Campaign or Free mode. Its slot shows the battle, who you were playing and the time left.
 
