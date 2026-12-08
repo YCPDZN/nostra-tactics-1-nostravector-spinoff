@@ -546,7 +546,7 @@ function applyMap(){const w=B.map==='wide';$('#radar').style.display=w?'none':'b
 function renderPause(){$('#bPL').innerHTML=['Resume','Retreat'].map((t,i)=>`<button class="li${i===B.pSel?' sel':''}" data-bp="${i}"><span>${t}</span></button>`).join('')}
 $('#bPL').addEventListener('click',e=>{const b=e.target.closest('[data-bp]');if(!b)return;B.pSel=+b.dataset.bp;press('Enter')});
 function end(win,why){
-  if(B.over)return;B.over=true;B.vecT=0;ring.visible=false;
+  if(B.over)return;B.over=true;B.won=win;B.vecT=0;ring.visible=false;
   const big=$('#bBig');big.textContent=win?'VICTORY':'DEFEAT';big.className='big cgold on';
   if(win)[523,659,784,1046].forEach((f,i)=>C.blip(f,f,.25,'square',.07,i*.16));else[392,330,262,196].forEach((f,i)=>C.blip(f,f*.98,.3,'triangle',.08,i*.2));
   if(why)say(why);
@@ -622,7 +622,7 @@ function gameOver(why){
   $('#bBig').className='big cgold';C.blip(196,98,1.2,'triangle',.08);
   setTimeout(()=>{if(B)B.resShown=true},900);
 }
-function finish(){$('#bGO').className='gover';document.body.classList.remove('inbattle');B.over=true;B.paused=false;$('#bPause').className='pause';disposeWorld();ring.visible=false;sparks.forEach(k=>k.s.visible=false);C.toMenu()}
+function finish(){$('#bGO').className='gover';document.body.classList.remove('inbattle');B.over=true;B.paused=false;$('#bPause').className='pause';disposeWorld();ring.visible=false;sparks.forEach(k=>k.s.visible=false);C.afterBattle?C.afterBattle(!!B.won):C.toMenu()}
 
 /* ---------------- update ---------------- */
 function nearestHostile(u,r){let best=null,bd=r*r;for(const v of B.units){if(v.faction===u.faction||!alive(v))continue;const dx=v.pos.x-u.pos.x,dz=v.pos.z-u.pos.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=v}}return best}

@@ -97,7 +97,20 @@ In Campaign, every character has their own campaign, set in `STORIES` in `index.
 | Lord Zark | Obsidnia's, Tyromairon's and Archamus' campaigns |
 | Josiah Richards, the Prime Secretary | Every other campaign (hidden until then) |
 
-A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is saved in the browser with the options. For now only Obsidnia's campaign has a chapter, `CAMPAIGN` (The Apotheosis). To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
+A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has a chapter, `CAMPAIGN` (The Apotheosis). To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
+
+### Chapter 1 intro
+
+Starting Chapter 1 in Campaign plays an intro first (`intro:'reset'` on the chapter; Free mode never shows it). At night, in a shopping centre in a reality that no longer exists, a man seen only as a black silhouette is chased down the hall by men with torches and cornered at a dry fountain. He raises his arms, his golden chains light up, everything goes white, and the universe begins again from a single point that spreads out and settles into a turning spiral. The captions say that two sons were born in that new beginning, the Prime Evil and the Prime Good, and it ends on the title CHAPTER 1, THE APOTHEOSIS before the briefing. He isn't named, and nothing says where the shopping centre was. Enter, Esc or a click skips it. It is all built in `buildIntro` and played by `introFrame` in `index.html`; the captions are `CAPS`.
+
+## Saving and loading
+
+Campaign progress is never saved automatically. It stays in memory until you choose to save, so closing or reloading the page without saving starts you over. You can save:
+
+- **After a campaign victory**, when the save screen comes up with "Save your progress?". Pick a slot, or "Continue without saving".
+- **Any time from Options**, with Save game and Load game.
+
+Each save goes where you choose: one of three slots kept in this browser (shown with how many campaigns are complete and when you saved), or a file. Saving to a file lets you pick the folder and name where the browser supports it (Chrome and Edge), and otherwise downloads `Obsidnia save.json`. Loading from a file opens that file again. Saving over a used slot, or loading one, asks you to press Enter again to confirm. Options (volume, difficulty and so on) are still kept on their own.
 
 ## Codex
 
