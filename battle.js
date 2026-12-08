@@ -144,7 +144,7 @@ function makeGrunt(col,officer){
   const z=()=>new THREE.Euler();
   return {root:g,rig:{leftLeg:{o:lp,r:z()},rightLeg:{o:rp,r:z()},leftArm:{o:la,r:z()},rightArm:{o:ra,r:z()}}};
 }
-const FIND={leftLeg:['leftLeg','UpperLeg_L'],rightLeg:['rightLeg','UpperLeg_R'],leftArm:['leftArm','UpperArm_L'],rightArm:['rightArm','UpperArm_R'],head:['head','Head'],leftKnee:['LowerLeg_L'],rightKnee:['LowerLeg_R'],tail:['tail'],leftWing:['leftWing'],rightWing:['rightWing']};
+const FIND={leftLeg:['leftLeg','UpperLeg_L','LeftLeg'],rightLeg:['rightLeg','UpperLeg_R','RightLeg'],leftArm:['leftArm','UpperArm_L','LeftArm'],rightArm:['rightArm','UpperArm_R','RightArm'],head:['head','Head'],leftKnee:['LowerLeg_L'],rightKnee:['LowerLeg_R'],tail:['tail'],leftWing:['leftWing'],rightWing:['rightWing']};
 function modelUnit(id){
   const m=C.MODELS[id];if(!m)return null;
   const c=C.skelClone(m.root),w=new THREE.Group();w.add(c);
@@ -550,6 +550,7 @@ function end(win,why){
   const big=$('#bBig');big.textContent=win?'VICTORY':'DEFEAT';big.className='big cgold on';
   if(win)[523,659,784,1046].forEach((f,i)=>C.blip(f,f,.25,'square',.07,i*.16));else[392,330,262,196].forEach((f,i)=>C.blip(f,f*.98,.3,'triangle',.08,i*.2));
   if(why)say(why);
+  if(win)C.campaignWon?.();
   if(!win){setTimeout(()=>{if(!B||!B.over)return;gameOver(why)},2800);return}
   setTimeout(()=>{if(!B||!B.over)return;const used=B.st.time*60-Math.max(0,B.time),m=Math.floor(used/60),s=Math.floor(used%60);
     $('#bRes').innerHTML=`<div><span class="gold">K.O. count</span><b>${B.ko}</b></div><div><span class="gold">Officers defeated</span><b>${B.offKills}</b></div><div><span class="gold">Time</span><b>${m}:${String(s).padStart(2,'0')}</b></div><p class="gold">PRESS START</p>`;
@@ -557,7 +558,7 @@ function end(win,why){
 }
 /* the GAME OVER picture: the character you played, kneeling in defeat in their army's colour, over embers and a fallen standard */
 /* each character's own colour for their GAME OVER screen */
-const GO_COL={'Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4'};
+const GO_COL={'Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4'};
 const mixHex=(h,w)=>{const n=parseInt(h.slice(1),16),f=c=>Math.round(c+(255-c)*w);return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`};
 function goFigure(id,col){
   const u=modelUnit(id);if(!u)return null;
@@ -603,7 +604,11 @@ function gameOver(why){
   /* a fallen standard: a snapped pole and a torn flag in your army's colour */
   const flag=(x,y,r,s)=>{g.save();g.translate(x,y);g.rotate(r);g.scale(s,s);g.fillStyle='#2a1c10';g.fillRect(-3,-170,6,170);g.fillStyle=col;g.globalAlpha=.6;
     g.beginPath();g.moveTo(3,-168);g.lineTo(92,-150);g.lineTo(70,-128);g.lineTo(96,-104);g.lineTo(40,-110);g.lineTo(20,-92);g.lineTo(3,-100);g.closePath();g.fill();g.restore()};
-  flag(566,478,-.42,.8);flag(70,482,.5,.62);
+  /* Josiah Richards has no standard: his golden chains lie broken on the floor instead */
+  const chain=(x,y,a,n)=>{g.save();g.translate(x,y);g.rotate(a);g.lineWidth=4;g.globalAlpha=.85;
+    for(let i=0;i<n;i++){g.strokeStyle=i%2?'#a8801f':lit;g.beginPath();g.ellipse(i*15,Math.sin(i*.7)*4,i%2?10:11,i%2?3:6,0,0,7);g.stroke()}g.restore()};
+  if(P.model==='primesecretary'){chain(430,462,-.12,9);chain(70,470,.2,8);chain(560,440,-1.1,6)}
+  else{flag(566,478,-.42,.8);flag(70,482,.5,.62)}
   /* the character, kneeling in a pool of light */
   let fig=null;try{fig=goFigure(P.model,col)}catch(e){}
   if(fig){const fh=290,fw=fig.width*fh/fig.height,fy=446-fh;
@@ -725,6 +730,15 @@ const MOVES={
     {d:.66,h:.72,dm:2.5,arc:Math.PI,rng:4.3,kb:13,st:1,rA:[[0,0],[.45,-3.1],[.72,-.2],[1,0]],lA:[[0,0],[.45,-3.1],[.72,-.2],[1,0]],y:[[0,0],[.45,1.1],[.72,0],[1,0]],ln:[[0,0],[.45,-.2],[.72,.5],[1,0]],rL:[[0,0],[.45,-.6],[.72,0]],lL:[[0,0],[.45,-.6],[.72,0]]}],
     c:{d:.6,h:.55,dm:1.7,arc:1.2,rng:3.8,kb:15,st:14,ln:[[0,0],[.2,.55],[.8,.55],[1,0]],rA:[[0,0],[.2,.6],[.8,.6],[1,0]],lA:[[0,0],[.2,.6],[.8,.6],[1,0]]},
     v:{rA:-3,lA:-3,ln:-.1}},
+  /* Josiah Richards, the Prime Secretary: unhurried and exact. Long lashes of his golden chains that strike from well out of reach,
+     a double overhead slam, a spinning sweep that catches everyone around him, and a forward throw that drags enemies in */
+  primesecretary:{n:[
+    {d:.4,h:.55,dm:1.1,arc:1.5,rng:4.2,st:1.5,rA:[[0,0],[.3,-2.6],[.55,-1.1],[1,0]],tw:[[0,-.3],[.55,.55],[1,0]]},
+    {d:.4,h:.55,dm:1.1,arc:1.5,rng:4.2,st:1.5,lA:[[0,0],[.3,-2.6],[.55,-1.1],[1,0]],tw:[[0,.3],[.55,-.55],[1,0]]},
+    {d:.5,h:.62,dm:1.4,arc:1,rng:4.6,st:1.5,rA:[[0,0],[.4,-3.1],[.62,-1],[1,0]],lA:[[0,0],[.4,-3.1],[.62,-1],[1,0]],ln:[[0,0],[.4,-.15],[.62,.3],[1,0]]},
+    {d:.72,h:[.35,.6,.85],dm:.9,arc:Math.PI,rng:5,kb:13,st:0,rA:[[0,0],[.15,-1.6],[.9,-1.6],[1,0]],lA:[[0,0],[.15,-1.6],[.9,-1.6],[1,0]],tw:[[0,0],[.15,0],[.9,T2]]}],
+    c:{d:.62,h:.55,dm:1.7,arc:.75,rng:5.4,kb:15,st:5,rA:[[0,0],[.3,.6],[.55,-1.6],[.9,-1.6],[1,0]],lA:[[0,0],[.3,.6],[.55,-1.6],[.9,-1.6],[1,0]],ln:[[0,-.1],[.55,.3],[1,0]]},
+    v:{rA:-3,lA:-3,y:.3}},
   /* Lord Zark, the Prime Evil: savage blade sweeps from both forearms, a spinning wing-slash and a winged pounce */
   lordzark:{n:[
     {d:.3,h:.5,dm:.95,arc:1.6,st:3.5,rA:[[0,0],[.3,-2.3],[.6,-.7],[1,0]],tw:[[0,0],[.3,.75],[.6,-.75],[1,0]]},
@@ -830,6 +844,7 @@ const LINES={ /* three per officer, one picked at random; the same in every chap
   'Tyromairon':['You never saw me coming. No one ever does.','Every debt is collected in the end. Yours is due.','Darkness is patient. I have waited long enough for this.'],
   'Tyronihlus':['My brother wills your end. I obey.','Order demands obedience. You have shown none.','My brother\'s will is law, and you are breaking it.'],
   'Tyrotaronus':['I take no side but balance. Today, balance demands your fall.','Good, evil… they matter little to me. Only the scales.','Do not take it personally. The balance must be kept.'],
+  'Josiah Richards':['I reset reality once. I can do it again.','My sons have had their wars. Now you answer to me.','You stand before the Prime Secretary. Kneel.'],
   'Taredesiba I':['By the light of Archamus, I will not fall to you!','My people remember whose light saved them. So do I!','The Taredesiban Empire bows to no darkness!']};
 const DEFEAT_LINES={ /* last words, three per officer */
   'Archamus':['The light… dims… but it will rise again.','Brother… you have not won… not truly.','The Apotheosis… left unfinished…'],
@@ -840,6 +855,7 @@ const DEFEAT_LINES={ /* last words, three per officer */
   'Tyromairon':['The darkness… was not deep enough.','Every debt comes due… even mine.','You will regret… that I am gone.'],
   'Tyronihlus':['Brother… I have failed you.','Order… broken…','My orders… were to win…'],
   'Tyrotaronus':['So the scales… tip against me.','Balance… restored, I suppose.','It matters little… now.'],
+  'Josiah Richards':['Impossible… I set the rules of this reality…','My sons… finish what I started…','Even fallen… the chains remain.'],
   'Taredesiba I':['Archamus… I go to your light.','My people… will remember…','My Empire… carry on without me…']};
 const RETREAT_LINES={ /* falling back, three per officer */
   'Archamus':['I must withdraw… the Apotheosis must not fail!','Fall back! Guard the Sanctum!','This is not over. The light will return.'],
@@ -850,6 +866,7 @@ const RETREAT_LINES={ /* falling back, three per officer */
   'Tyromairon':['A wise man knows when to step into the shadows.','I will collect on this debt later.','Withdraw. Darkness can wait.'],
   'Tyronihlus':['Brother, I must withdraw. Forgive me.','Falling back, as ordered.','Retreat is also a kind of order.'],
   'Tyrotaronus':['The balance does not require my death today.','I will step aside. For now.','Neither victory nor defeat. I simply leave.'],
+  'Josiah Richards':['This reality can wait. I have all the time there is.','I will withdraw. For now.','Every chain can be forged again.'],
   'Taredesiba I':['I must regroup! By Archamus\'s light, I will return!','Fall back! The Empire must survive!','This is not the end of the Taredesibans!']};
 const pick=(T,n,d)=>{const l=T[n]||[d];return l[Math.floor(Math.random()*l.length)]};
 const CUT={fadeIn:.45,hold:.35,show:4.2,fadeOut:.4,back:.3},SHOW={meet:4.2,defeat:4.3,retreat:4.6};

@@ -43,6 +43,9 @@ Every officer fights in a way that fits who they are. Each one has their own fou
 | Archamus | The Prime Good: righteous | Overhead hammer blow, wide hammer swing, uppercut, then a leaping judgment smash | Hammer thrust |
 | Apolinothanatus | Light: graceful | Flowing sweeps that lift him off his feet, a pirouette, then a rising full pirouette | Gliding dash |
 | Taredesiba I | The Emperor: the quickest fighter | Jab, cross, front kick (with his knee joints), then a spinning roundhouse | Flying knee |
+| Josiah Richards | The Prime Secretary: unhurried and exact | Long lashes of his golden chains from each hand, a double overhead chain slam, then a spinning sweep that hits three times all round | Both chains thrown forward, the longest reach of any move |
+
+Josiah Richards's golden chains run from each hand and follow his arms (`addChains` in `index.html`).
 
 **Energy swords.** The officers who fight unarmed carry energy swords from their bracer emitters: Obsidnia (violet), Tyromairon (a black core with a crimson edge), Tyronihlus (a steady teal), Tyrotaronus (silver), Apolinothanatus (radiant gold), Taredesiba I (cyan), and Primercer, who is unpredictable, wields two at once (green and magenta) that flicker and change length. Lord Zark keeps his forearm blades and Archamus his hammer. The blades are added to the models when they load (`BLADES` and `addBlades` in `index.html`), so they appear in the menu, in battle and on the GAME OVER screen, and follow every swing.
 
@@ -76,13 +79,25 @@ Each army takes its leader's colour, set in `FORCE` in `index.html`. It colours 
 | --- | --- |
 | Lord Zark | Red |
 | Archamus | Yellow |
+| Josiah Richards | Gold |
 | Taredesiba I (Taredesiban Empire, coming) | Cyan |
 | Tyromairon | Dark red |
 | Obsidnia (chapter 3) | Dark purple |
 
 Leaders not in the list fall back to blue for allies and red for enemies.
 
-In Campaign, officer select offers the six on Zark's side: Lord Zark, Obsidnia, Primercer, Tyromairon, Tyronihlus and Tyrotaronus. The chosen one is marked "(you)" on the briefing map. The chapter is the `CAMPAIGN` object in `index.html`. `{you}` in its text is replaced with the chosen officer's name.
+In Campaign, every character has their own campaign, set in `STORIES` in `index.html`. Only Obsidnia's is available from the start. The others open as you finish campaigns:
+
+| Campaign | Opens after |
+|---|---|
+| Obsidnia | Available from the start |
+| Primercer, Taredesiba I, Tyronihlus, Tyrotaronus | Obsidnia's campaign |
+| Tyromairon | Tyronihlus', Primercer's and Tyrotaronus' campaigns |
+| Archamus | Taredesiba I's campaign |
+| Lord Zark | Obsidnia's, Tyromairon's and Archamus' campaigns |
+| Josiah Richards, the Prime Secretary | Every other campaign (hidden until then) |
+
+A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is saved in the browser with the options. For now only Obsidnia's campaign has a chapter, `CAMPAIGN` (The Apotheosis). To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
 
 ## Codex
 
@@ -104,7 +119,7 @@ The lore so far:
 | Tyrotaronus | Vector of Neutrality | True Neutral |
 | Apolinothanatus | Vector of Light (once the Vector of Despair) | Neutral Good (once Neutral Evil) |
 
-Titles and alignments follow the Nostrapedia in NOSTRAVECTOR Remastered. The Prime Secretary, father of Zark and Archamus, has no name here, only his title: this is the first game in the series, and his name doesn't come until a later one. His Codex entry shows golden chains, the only form he appears in, instead of a model (Lawful Evil, as in Remastered).
+Titles and alignments follow the Nostrapedia in NOSTRAVECTOR Remastered. The Prime Secretary, father of Zark and Archamus, has no name here, only his title: this is the first game in the series, and his name doesn't come until a later one. His Codex entry shows golden chains, the only form he appears in, instead of a model (Lawful Evil, as in Remastered). Once every other campaign is complete, his entry changes: it reveals his full name, Josiah Richards, and shows his model (`models/primesecretary.js`), and his own campaign opens. He isn't offered in Free mode.
 
 ## Free mode
 
@@ -148,7 +163,7 @@ Beaten officers get a cutscene, as in Dynasty Warriors 2. This covers enemy offi
 - **Campaign:** they retreat instead of dying, so they can come back in later chapters. The screen cuts to them reeling as they say a retreat line, then they turn and run off the field. "X has retreated!!" counts as a defeat for morale and your officer count. When the enemy commander retreats, you win.
 - **Free mode:** they're defeated. It cuts to them staggering, dropping to one knee for their last words, then collapsing. The enemy commander's defeat plays before VICTORY.
 
-Your own commander never retreats. If Lord Zark falls while you fight for Zark, or Archamus falls while you fight for Archamus, his death cutscene plays in every mode, even in the Campaign. This happens whoever beats him, and even when you are the commander yourself. Then DEFEAT comes up, followed by a GAME OVER screen for the character you were playing. Their model kneels in defeat with their name below, and the glow, embers and torn flags are in their own colour (`GO_COL` in `battle.js`): Lord Zark red, Obsidnia purple, Primercer green, Tyromairon dark red, Tyronihlus teal, Tyrotaronus silver-cyan, Archamus gold, Apolinothanatus pale gold, Taredesiba I cyan. Taredesiba I bends his knees to kneel, since his rig has knee bones. The reason is shown under GAME OVER: if you fell, it says that you have fallen; if you are still standing but your commander fell, your character is still shown and it says that Lord Zark (or Archamus) has fallen. Press Start (Enter) to go back to the menu.
+Your own commander never retreats. If Lord Zark falls while you fight for Zark, or Archamus falls while you fight for Archamus, his death cutscene plays in every mode, even in the Campaign. This happens whoever beats him, and even when you are the commander yourself. Then DEFEAT comes up, followed by a GAME OVER screen for the character you were playing. Their model kneels in defeat with their name below, and the glow, embers and torn flags are in their own colour (`GO_COL` in `battle.js`): Lord Zark red, Obsidnia purple, Primercer green, Tyromairon dark red, Tyronihlus teal, Tyrotaronus silver-cyan, Archamus gold, Apolinothanatus pale gold, Taredesiba I cyan, Josiah Richards gold. Josiah Richards has no standard: his GAME OVER shows broken golden chains on the floor instead of torn flags. Taredesiba I bends his knees to kneel, since his rig has knee bones. The reason is shown under GAME OVER: if you fell, it says that you have fallen; if you are still standing but your commander fell, your character is still shown and it says that Lord Zark (or Archamus) has fallen. Press Start (Enter) to go back to the menu.
 
 Nothing here is tied to Lord Zark or Archamus: your commander is whoever the chapter sets as `allyCmd`. To give a new chapter a new commander, set `allyCmd`/`enemyCmd` on it in `CAMPAIGN`, give him a `ROSTER` entry with a model, and optionally a colour in `FORCE` (`index.html`) and `GO_COL` plus last words in `DEFEAT_LINES` (`battle.js`). Without those he uses his army's colour and a default line. His death cutscene, "*X* has fallen" and the GAME OVER screen follow automatically. One thing is still per-commander: the battlefield puts Archamus's Solar Sanctum around his HQ and Lord Zark's scorched ground around any other commander's.
 

@@ -245,9 +245,10 @@ const fit=()=>tv.style.setProperty('--k',Math.min(innerWidth/640,innerHeight/480
 addEventListener('resize',fit);fit();
 
 /* ---------- settings ---------- */
-const DEF={diff:'Normal',music:5,sfx:7,sound:'Stereo',vib:'On',subs:'On',drift:5,map:'Minimap',muted:false};
+const DEF={diff:'Normal',music:5,sfx:7,sound:'Stereo',vib:'On',subs:'On',drift:5,map:'Minimap',muted:false,done:{}};
 const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('obsidnia-2001')||'{}'))}catch(e){}
+if(!S.done||typeof S.done!=='object')S.done={};
 const save=()=>{try{localStorage.setItem('obsidnia-2001',JSON.stringify(S))}catch(e){}};
 
 /* ---------- audio ---------- */
@@ -329,7 +330,7 @@ const rim=new THREE.DirectionalLight(0x8ab8ff,1.6);rim.position.set(5,4,-5);scen
 const hero=new THREE.Group();scene.add(hero);
 let rig={},heroX=0,heroTX=0,heroSpin=0,want='obsidnia';
 const MODELS={};window.OBSIDNIA_MODELS=window.OBSIDNIA_MODELS||{};
-const FIND={head:['head','Head'],jaw:['jaw'],body:['body'],tail:['tail'],leftArm:['leftArm'],rightArm:['rightArm'],leftWing:['leftWing'],rightWing:['rightWing']};
+const FIND={head:['head','Head'],jaw:['jaw'],body:['body'],tail:['tail'],leftArm:['leftArm','LeftArm'],rightArm:['rightArm','RightArm'],leftWing:['leftWing'],rightWing:['rightWing']};
 function prep(gltf){
   const root=gltf.scene;root.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
@@ -390,11 +391,32 @@ function addBlades(id,root){
     arm.add(g);
   }
 }
+/* Josiah Richards fights with golden chains: one runs from each hand, along the arm and tilted forward like the blades,
+   so every swing lashes it out. Built in world space, then moved into the arm's own space so it follows the arm */
+function addChains(root){
+  root.updateMatrixWorld(true);const V=THREE.Vector3;
+  const gold=new THREE.MeshPhongMaterial({color:0xd9a72e,specular:0xfff2b8,shininess:110,emissive:0x5a3a06,emissiveIntensity:.55});
+  const link=new THREE.TorusGeometry(.09,.03,6,12);link.scale(1,1.65,1);
+  for(const [name,s] of [['RightArm',1],['LeftArm',-1]]){
+    const arm=root.getObjectByName(name);if(!arm)continue;
+    const box=new THREE.Box3().setFromObject(arm),sh=arm.getWorldPosition(new V()),hand=new V((box.min.x+box.max.x)/2,box.min.y+.12,(box.min.z+box.max.z)/2);
+    const fa=hand.clone().sub(sh).normalize(),fw=new V(0,0,1).sub(fa.clone().multiplyScalar(fa.z)).normalize();
+    const dir=fa.clone().multiplyScalar(Math.cos(.65)).add(fw.multiplyScalar(Math.sin(.65))).normalize(),side=new V(s,0,0);
+    /* a loose wave down its length, ending in a heavy shackle */
+    const L=1.75,pts=[0,.25,.5,.75,1].map((t,i)=>hand.clone().addScaledVector(dir,L*t).addScaledVector(side,Math.sin(t*Math.PI*1.5)*.14).add(new V(0,-Math.sin(t*Math.PI)*.12,0)));
+    const cur=new THREE.CatmullRomCurve3(pts),n=Math.round(cur.getLength()/.19),mats=[];
+    arm.updateMatrixWorld(true);const inv=arm.matrixWorld.clone().invert();
+    for(let i=0;i<=n;i++){const u=i/n,m=new THREE.Object3D();m.position.copy(cur.getPoint(u));m.quaternion.setFromUnitVectors(new V(0,1,0),cur.getTangent(u).normalize());m.rotateY(i%2?Math.PI/2:0);m.updateMatrix();mats.push(inv.clone().multiply(m.matrix))}
+    const im=new THREE.InstancedMesh(link,gold,mats.length);mats.forEach((m,i)=>im.setMatrixAt(i,m));im.frustumCulled=false;im.name='goldenChain'+(s>0?'R':'L');arm.add(im);
+    const end=new THREE.Object3D();end.position.copy(cur.getPoint(1));end.quaternion.setFromUnitVectors(new V(0,1,0),cur.getTangent(1).normalize());end.updateMatrix();
+    const sk=new THREE.Mesh(new THREE.TorusGeometry(.17,.045,8,20,Math.PI*1.7),gold);sk.frustumCulled=false;sk.matrixAutoUpdate=false;sk.matrix.copy(inv.clone().multiply(end.matrix));arm.add(sk);
+  }
+}
 const b64buf=b64=>{const bin=atob(b64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);return buf.buffer};
 function getModel(o,cb){
   if(MODELS[o.id])return cb(MODELS[o.id]);
   const go=()=>{const b=o.id==='obsidnia'?window.OBSIDNIA_GLB:window.OBSIDNIA_MODELS[o.id];if(!b)return cb(null);
-    try{new GLTFLoader().parse(b64buf(b),'',g=>{MODELS[o.id]=prep(g);try{addBlades(o.id,MODELS[o.id].root)}catch(e){console.error(e)}cb(MODELS[o.id])},e=>{console.error(e);cb(null)})}catch(e){console.error(e);cb(null)}};
+    try{new GLTFLoader().parse(b64buf(b),'',g=>{MODELS[o.id]=prep(g);try{addBlades(o.id,MODELS[o.id].root);if(o.id==='primesecretary')addChains(MODELS[o.id].root)}catch(e){console.error(e)}cb(MODELS[o.id])},e=>{console.error(e);cb(null)})}catch(e){console.error(e);cb(null)}};
   if(o.id==='obsidnia'||window.OBSIDNIA_MODELS[o.id])go();
   else{const sc=document.createElement('script');sc.src=o.file;sc.onload=go;sc.onerror=()=>cb(null);document.head.append(sc)}
 }
@@ -423,9 +445,18 @@ function mkChains(){
   return {root:g,rig:{}};
 }
 const PROC={chains:mkChains};
-function showModel(id){
+/* a character you haven't opened yet is shown as a black silhouette. The model is shared with the battle,
+   so its own materials are put back as soon as something else is shown */
+const silMat=new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide});
+let silRoot=null;
+function silhouette(root,on){
+  if(!on&&silRoot){silRoot.traverse(o=>{if(o.isMesh&&o.userData.realMat){o.material=o.userData.realMat;delete o.userData.realMat}});silRoot=null}
+  if(on&&root){root.traverse(o=>{if(o.isMesh&&!o.userData.realMat){o.userData.realMat=o.material;o.material=o.userData.blade?new THREE.MeshBasicMaterial({visible:false}):silMat}});silRoot=root}
+}
+function showModel(id,sil){
+  silhouette(null,false);
   if(PROC[id]){want=id;MODELS[id]=MODELS[id]||PROC[id]();hero.clear();rig={};hero.add(MODELS[id].root);return}
-  want=id;getModel(ROSTER.find(r=>r.id===id),m=>{if(want!==id)return;hero.clear();rig={};if(m){hero.add(m.root);rig=m.rig}});
+  want=id;getModel(ROSTER.find(r=>r.id===id),m=>{if(want!==id)return;silhouette(null,false);hero.clear();rig={};if(m){hero.add(m.root);rig=m.rig;if(sil)silhouette(m.root,true)}});
 }
 
 /* the three cubes */
@@ -576,12 +607,36 @@ const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time
   allyOff:['Obsidnia','Primercer'],enemyOff:['Apolinothanatus'],bridgeCut:true,
   /* allied forces fighting on the same side under their own leader */
   allyForces:[{cmd:'Tyromairon',off:['Tyrotaronus','Tyronihlus'],name:["Tyromairon's",'Forces'],morale:5,troops:.6}],
-  playable:['lordzark','obsidnia','primercer','tyromairon','tyronihlus','tyrotaronus'],
   bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, a rite that will lift him beyond flesh and make his Order untouchable. Lord Zark, the Prime Evil, will not allow a rival god to be born. He has unleashed the Infernal Legion on the Sanctum with Obsidnia and Primercer at its head, and Tyromairon marches beside him with his own forces and his brothers Tyrotaronus and Tyronihlus.',
   win:['Defeat Archamus before the rite is complete'],lose:['Lord Zark is defeated','{you} is defeated','Time runs out and the Apotheosis is complete'],
   priv:'Apolinothanatus stands guard at the Sanctum gate. While he holds it, the Order\'s reinforcements keep coming. Break him and the road to Archamus opens.'};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
+/* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
+   need: the campaigns to finish before it opens ('all' = every other one). Until then it is listed as a silhouette,
+   or not at all if hidden. A campaign with no chapters yet is open but can't be played: its missions come later. */
+const STORIES=[
+  {id:'obsidnia',chapters:[CAMPAIGN]},
+  {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[]},
+  {id:'archamus',need:['taredesiba'],chapters:[]},
+  {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[]},
+  {id:'primercer',need:['obsidnia'],chapters:[]},
+  {id:'taredesiba',need:['obsidnia'],chapters:[]},
+  {id:'tyronihlus',need:['obsidnia'],chapters:[]},
+  {id:'tyrotaronus',need:['obsidnia'],chapters:[]},
+  {id:'primesecretary',need:'all',hidden:true,chapters:[]}
+];
+const story=id=>STORIES.find(x=>x.id===id);
+const storyDone=id=>{const x=story(id);return !!x&&x.chapters.length>0&&(S.done[id]||0)>=x.chapters.length};
+const storyOpen=id=>{const x=story(id);if(!x)return false;if(!x.need)return true;
+  return (x.need==='all'?STORIES.filter(y=>y.id!==id).map(y=>y.id):x.need).every(storyDone)};
+/* the chapter to play: the next one not yet won, or the first again once the campaign is done */
+const storyChapter=id=>{const x=story(id),n=x.chapters.length;if(!n)return -1;const d=S.done[id]||0;return d<n?d:0};
+let chIdx=0;
+const poss=n=>n.endsWith('s')?n+"'":n+"'s",andList=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
+const needText=x=>x.need==='all'?'Complete every campaign':`Complete ${andList(x.need.map(id=>poss(ROSTER.find(r=>r.id===id).n)))} campaign${x.need.length>1?'s':''}`;
+/* a campaign win: count the chapter, and from then on the campaigns it opens become available */
+function campaignWon(){if(mode!=='campaign')return;const id=me().id,d=S.done[id]||0;if(chIdx>=d){S.done[id]=chIdx+1;save()}}
 const SIDES=[{id:'order',label:'Order of Archamus',sub:'Start under Archamus'},{id:'infernal',label:'Infernal Legion',sub:'Start under Lord Zark'}];
 let sideSel=0,stPick=false;
 function freeStage(){
@@ -602,21 +657,28 @@ const ROSTER=[
   {id:'tyronihlus',n:'Tyronihlus',file:'models/tyronihlus.js',st:[['Life',76],['Vector',70,1],['Attack',84],['Defense',78],['Speed',72]],w:'Weapon: Energy sword (bracer emitter)'},
   {id:'tyrotaronus',n:'Tyrotaronus',file:'models/tyrotaronus.js',st:[['Life',82],['Vector',86,1],['Attack',74],['Defense',84],['Speed',62]],w:'Weapon: Energy sword (bracer emitter)'},
   {id:'primercer',n:'Primercer',file:'models/primercer.js',st:[['Life',80],['Vector',84,1],['Attack',88],['Defense',72],['Speed',76]],w:'Weapon: Twin energy swords and chaos spikes'},
-  {id:'apolinothanatus',n:'Apolinothanatus',file:'models/apolinothanatus.js',st:[['Life',80],['Vector',92,1],['Attack',82],['Defense',74],['Speed',70]],w:'Weapon: Radiant energy sword'}
+  {id:'apolinothanatus',n:'Apolinothanatus',file:'models/apolinothanatus.js',st:[['Life',80],['Vector',92,1],['Attack',82],['Defense',74],['Speed',70]],w:'Weapon: Radiant energy sword'},
+  /* campaign only, and only once every other campaign is done: not offered in Free mode */
+  {id:'primesecretary',n:'Josiah Richards',file:'models/primesecretary.js',secret:true,st:[['Life',98],['Vector',99,1],['Attack',92],['Defense',94],['Speed',64]],w:'Weapon: Golden chains'}
 ];
 /* each army's colour, keyed by its leader: briefing boxes, troop uniforms, battle names */
-const FORCE={'Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80'};
+const FORCE={'Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80'};
 const forceCol=(leader,ally)=>FORCE[leader]||(ally?'#3a66ff':'#e03030');
 /* briefing box in the army's colour: a dark fill with a lighter border */
 const forceBox=hex=>{const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255],f=Math.max(...c)<150?.62:.4;
   return {fb:`rgba(${c.map(v=>Math.round(v*f)).join(',')},.86)`,fe:`rgb(${c.map(v=>Math.round(v+(255-v)*.4)).join(',')})`}};
 const isDark=hex=>{const n=parseInt(hex.slice(1),16);return((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)<90};
-const offList=()=>mode==='campaign'?CAMPAIGN.playable.map(id=>ROSTER.find(r=>r.id===id)):ROSTER.filter(r=>r.n!==freeStage().enemyCmd);
+/* lock: not open yet (a silhouette, with what opens it); soon: open, but its missions aren't in yet */
+const offList=()=>mode==='campaign'?STORIES.filter(x=>!x.hidden||storyOpen(x.id)).map(x=>{const open=storyOpen(x.id);
+    return {...ROSTER.find(r=>r.id===x.id),lock:!open,soon:open&&!x.chapters.length,needTxt:open?'':needText(x),done:storyDone(x.id)}})
+  :ROSTER.filter(r=>!r.secret&&r.n!==freeStage().enemyCmd);
 const me=()=>offList()[chSel]||ROSTER[0];
 const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'exit',l:'Exit'}];
 /* Codex: lore entries. id = model shown beside the entry; v = title (Vector), al = alignment, as in the NOSTRAVECTOR Remastered Nostrapedia */
 const CODEX=[
-  {t:'The Prime Secretary',id:'chains',sub:'Father of Zark and Archamus',al:'Lawful Evil',p:['An entity with no name, only a title. Where he appears at all, he appears as golden chains.','He reset reality back to the Big Bang, and two sons were born in that reset: Lord Zark, the Prime Evil, and Archamus, the Prime Good.']},
+  /* alt: what the entry becomes once every other campaign is done and his own opens */
+  {t:'The Prime Secretary',id:'chains',sub:'Father of Zark and Archamus',al:'Lawful Evil',
+    alt:{t:'Josiah Richards',id:'primesecretary',sub:'The Prime Secretary',p:['The Prime Secretary\'s real name is Josiah Richards. He reset reality back to the Big Bang, and Lord Zark and Archamus were born in that reset.','He works from somewhere called the BC Government Complex in Hendon, a place unknown to this reality. Now he takes the field himself.']},p:['An entity with no name, only a title. Where he appears at all, he appears as golden chains.','He reset reality back to the Big Bang, and two sons were born in that reset: Lord Zark, the Prime Evil, and Archamus, the Prime Good.']},
   {t:'Lord Zark',id:'lordzark',sub:'Infernal Legion',v:'The Prime Evil',al:'Chaotic Evil',p:['Born when his father, the Prime Secretary, reset reality back to the Big Bang. Archamus is his brother.','Father of the Oilkoumene and leader of the Infernal Legion, which he has sent into the Solar Sanctum to stop the Apotheosis.']},
   {t:'Archamus',id:'archamus',sub:'Order of Archamus',v:'The Prime Good',al:'Lawful Good',p:['Because Lord Zark is the Prime Evil, Archamus is his counterpart and his brother: both are sons of the Prime Secretary.','Leader of the Order of Archamus. In the Solar Sanctum he has begun the Apotheosis, a rite to rise beyond flesh.']},
   {t:'The Oilkoumene',sub:'The species of the sons of Zark',p:['The Oilkoumene is the species that all of the sons of Lord Zark belong to: Obsidnia, Tyromairon, Tyrotaronus, Tyronihlus, Primercer and Apolinothanatus.','They are biological brothers, and each of them is a Vector. Their father is the Prime Evil, and their uncle is the Prime Good.']},
@@ -636,7 +698,7 @@ const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'];
 let fSel=0,xSel=0,state='boot',mode='free',sel=0,chSel=0,bSel=0,bView=null,oSel=0,introT=-1,loadDone=false,typer=0;
 const SCR=['boot','title','menu','stages','chars','brief','options','codex','load','battle'];
 function show(s){state=s;SCR.forEach(n=>$('#s-'+n)?.classList.toggle('on',n===s))}
-const curStage=()=>mode==='campaign'?CAMPAIGN:freeStage();
+const curStage=()=>mode==='campaign'?story(me().id)?.chapters[chIdx]||CAMPAIGN:freeStage();
 
 function renderStages(){
   const s=freeStage();
@@ -647,10 +709,10 @@ function renderStages(){
 }
 function renderChars(){
   $('#cList').style.gridTemplateRows=`repeat(${Math.ceil(offList().length/2)},36px)`;
-  $('#cList').innerHTML=offList().map((o,i)=>`<button class="li${i===chSel?' sel':''}${o.lock?' lock':''}" data-hover="ch" data-i="${i}"><span>${o.n}</span></button>`).join('');
+  $('#cList').innerHTML=offList().map((o,i)=>`<button class="li${i===chSel?' sel':''}${o.lock||o.soon?' lock':''}" data-hover="ch" data-i="${i}"><span>${o.ln||o.n}</span></button>`).join('');
   const o=me();
-  $('#cName').textContent=o.n;showModel(o.id);
-  $('#cStats').innerHTML=o.st.map(([k,v,mu])=>`<div class="st${mu?' mu':''}"><span>${k}</span><i style="--w:${v}%"></i></div>`).join('')+`<div class="wpn">${o.w}</div>`;
+  $('#cName').textContent=o.n;showModel(o.id,o.lock);
+  $('#cStats').innerHTML=o.st.map(([k,v,mu])=>`<div class="st${mu?' mu':''}"><span>${k}</span><i style="--w:${v}%"></i></div>`).join('')+(o.lock?`<div class="wpn" style="color:#ffd040">${o.needTxt}</div>`:o.soon?`<div class="wpn" style="color:#ffd040">Campaign coming soon</div>`:`<div class="wpn">${o.w}${o.done?' <span style="color:#ffd040">· Complete</span>':''}</div>`);
 }
 function renderBrief(){
   const s=curStage(),myName=me().n,sw=x=>x.replaceAll('{you}',myName),uniq=l=>[...new Set(l.map(sw))];
@@ -703,8 +765,8 @@ function toOptions(){show('options');oSel=0;renderOptions()}
 function toCodex(){show('codex');heroTX=1.2;renderCodex()}
 function renderCodex(){
   $('#xList').style.gridTemplateRows=`repeat(${Math.ceil(CODEX.length/2)},32px)`;
-  $('#xList').innerHTML=CODEX.map((c,i)=>`<button class="li${i===xSel?' sel':''}" data-hover="cx" data-i="${i}"><span>${c.t}</span></button>`).join('');
-  const c=CODEX[xSel];$('#xName').textContent=c.t;$('#xSub').textContent=c.sub||'';
+  $('#xList').innerHTML=CODEX.map((c,i)=>`<button class="li${i===xSel?' sel':''}" data-hover="cx" data-i="${i}"><span>${c.alt&&storyOpen('primesecretary')&&c.alt.t||c.t}</span></button>`).join('');
+  const c0=CODEX[xSel],c=c0.alt&&storyOpen('primesecretary')?{...c0,...c0.alt}:c0;$('#xName').textContent=c.t;$('#xSub').textContent=c.sub||'';
   const fx=[c.v,c.al].filter(Boolean).join(' · ');
   $('#xText').innerHTML=(fx?`<p class="xf">${fx}</p>`:'')+c.p.map(x=>`<p>${x}</p>`).join('<p style="height:5px"></p>');
   if(c.id){hero.visible=true;showModel(c.id)}else{want=null;hero.visible=false}
@@ -719,7 +781,7 @@ function toLoad(){
 }
 function setSel(i,quiet){if(i!==sel&&!quiet)sfx.move();sel=i;labels.forEach((b,k)=>b.classList.toggle('on',k===i))}
 function start(){if(state!=='title')return;sfx.ok();introT=0;cubes.forEach(c=>c.g.position.set(c.home.x*3,c.home.y+6,-16));toMenu()}
-function confirmMenu(){sfx.ok();const id=MODES[sel].id;if(id==='campaign'){mode='campaign';chSel=0;toChars()}else if(id==='free'){chSel=0;toStages()}else if(id==='codex')toCodex();else toOptions()}
+function confirmMenu(){sfx.ok();const id=MODES[sel].id;if(id==='campaign'){mode='campaign';chSel=Math.max(0,offList().findIndex(o=>!o.lock&&!o.soon));toChars()}else if(id==='free'){chSel=0;toStages()}else if(id==='codex')toCodex();else toOptions()}
 function ready(){show('title')}
 
 /* ---------- input ---------- */
@@ -738,7 +800,7 @@ function key(k){
       break;
     case 'chars':
       if(ud){const n=offList().length;chSel=(chSel+ud+n)%n;sfx.move();renderChars()}
-      else if(k==='ok'){sfx.ok();toBrief()}
+      else if(k==='ok'){const o=me();if(o.lock||o.soon)sfx.back();else{if(mode==='campaign')chIdx=storyChapter(o.id);sfx.ok();toBrief()}}
       else if(k==='back'){sfx.back();mode==='free'?toStages(true):toMenu()}
       break;
     case 'brief':
@@ -865,7 +927,7 @@ function frame(){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.OBC={forceCol,forceBox,isDark,save,THREE,skelClone:V.skelClone,renderer,scene,hero,MODELS,ROSTER,getModel,me,curStage,show,toMenu,S,sfx,blip,audioOn,mkNoise,mulberry,cvs,tex,clamp,lerp,sm,
+window.OBC={campaignWon,forceCol,forceBox,isDark,save,THREE,skelClone:V.skelClone,renderer,scene,hero,MODELS,ROSTER,getModel,me,curStage,show,toMenu,S,sfx,blip,audioOn,mkNoise,mulberry,cvs,tex,clamp,lerp,sm,
   state:()=>state,M:()=>M,mode:()=>mode,setLoadDone:v=>{loadDone=v}};
 }
 </script>
