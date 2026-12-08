@@ -51,7 +51,15 @@ const css=`
 .inbattle .mute{display:none!important}
 .pause{position:absolute;inset:0;background:rgba(0,0,20,.86);display:none}
 .pause.on{display:block}
-.pause .pl{left:430px;top:200px;width:186px;padding:10px}
+.pcol{position:absolute;left:416px;top:96px;width:212px;display:flex;flex-direction:column;gap:6px}
+.pause .pl{position:static;padding:6px 10px}.pause .pl .li{height:30px;line-height:30px}
+.pf{padding:3px 8px 5px;background:var(--fb);border:2px solid var(--fe);box-shadow:inset 0 0 0 1px #000;font:700 14px/1.25 'Archivo Narrow';text-shadow:1px 1px 0 #000}
+.pf h5{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:0;font:700 15px/1.3 'Archivo Narrow';white-space:nowrap}
+.pf h5 i{font-style:normal;color:#ffe23a;font-size:10px;letter-spacing:0}
+.pf .ld{color:#f4a88e}.pf .ld b{color:#fff;margin-left:6px}
+.pf .k4{color:#8fff8f}
+.pf .os{display:grid;grid-template-columns:1fr 1fr;column-gap:6px;padding-left:4px}
+.pf .os span{color:#e8e4f4;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pause h3{position:absolute;left:0;right:0;top:34px;text-align:center;margin:0;font-size:44px}
 #pmap{position:absolute;left:24px;top:100px;width:384px;height:288px;border:2px solid #6c76d0;box-shadow:0 0 0 1px #000}
 .pause .pk{position:absolute;left:24px;top:396px;font:700 13px 'Archivo Narrow';color:#cfd3ff;text-shadow:1px 1px 0 #000}
@@ -69,7 +77,7 @@ R.innerHTML=`<div class="btime chrome" id="bT">60:00</div>
 <div class="flash" id="bFlash"></div>
 <div class="big cgold" id="bBig"></div>
 <div class="panel res" id="bRes"></div>
-<div class="pause" id="bPause"><h3 class="chrome">PAUSE</h3><canvas id="pmap" width="768" height="576"></canvas><div class="pk" id="bPK"></div><div class="panel list pl" id="bPL"></div></div>`;
+<div class="pause" id="bPause"><h3 class="chrome">PAUSE</h3><canvas id="pmap" width="768" height="576"></canvas><div class="pk" id="bPK"></div><div class="pcol"><div class="pf" id="bPFa"></div><div class="pf" id="bPFe"></div><div class="panel list pl" id="bPL"></div></div></div>`;
 $('#ui').append(R);
 
 /* ---------------- world ---------------- */
@@ -318,7 +326,18 @@ function press(k){
   }
 }
 function togglePause(){B.paused=!B.paused;B.pSel=0;$('#bPause').className='pause'+(B.paused?' on':'');renderPause();C.sfx.move();
-  if(B.paused){drawMap($('#pmap').getContext('2d'),768,576,true);$('#bPK').innerHTML=`<span style="color:#6f8cff">■</span> ${esc(B.st.ally.join(' '))} &nbsp; <span style="color:#ff4a4a">■</span> ${esc(B.st.enemy.join(' '))} &nbsp; <span style="color:#40ff40">▲</span> You`}}
+  if(B.paused){drawMap($('#pmap').getContext('2d'),768,576,true);forceBoxes();$('#bPK').innerHTML=`<span style="color:#6f8cff">■</span> ${esc(B.st.ally.join(' '))} &nbsp; <span style="color:#ff4a4a">■</span> ${esc(B.st.enemy.join(' '))} &nbsp; <span style="color:#40ff40">▲</span> You`}}
+/* each leader's box, as on the briefing: officers who have been defeated are no longer listed */
+function forceBoxes(){
+  [['ally','#bPFa',0],['enemy','#bPFe',1]].forEach(([f,id,i])=>{
+    const el=$(id),lead=f==='ally'?B.allyCmd||B.P:B.enemyCmd,col=f==='ally'?B.allyCol:B.enemyCol,fb=C.forceBox(col),fac=f==='ally'?B.st.ally:B.st.enemy;
+    el.style.setProperty('--fb',fb.fb);el.style.setProperty('--fe',fb.fe);
+    const offs=B.units.filter(u=>u.faction===f&&u.kind!=='grunt'&&u!==lead&&alive(u));
+    el.innerHTML=`<h5><span><span class="${f==='ally'?'cy':'rd'}">${esc(fac[0])}</span> <span class="gr">${esc(fac[1])}</span></span><i>${'★'.repeat(B.st.morale[i])}</i></h5>
+      <div class="ld">Leader<b>${esc(lead.name)}${lead===B.P?' <span class="gold">(you)</span>':''}</b></div>
+      <div class="k4">Officers</div><div class="os">${offs.map(u=>`<span>${esc(u.name)}${u===B.P?' <span class="gold">(you)</span>':''}</span>`).join('')||'<span class="gr">None</span>'}</div>`;
+  });
+}
 function applyMap(){const w=B.map==='wide';$('#radar').style.display=w?'none':'block';$('#bComp').style.display=w?'none':'grid';$('#wmap').style.display=w?'block':'none';$('#bMapK').textContent=w?'M · MINIMAP':'M · WIDE MAP';$('#bMapK').style.top=w?'268px':'240px';$('#bMapK').style.right=w?'14px':'42px';B.radarT=0}
 function renderPause(){$('#bPL').innerHTML=['Resume','Retreat'].map((t,i)=>`<button class="li${i===B.pSel?' sel':''}" data-bp="${i}"><span>${t}</span></button>`).join('')}
 $('#bPL').addEventListener('click',e=>{const b=e.target.closest('[data-bp]');if(!b)return;B.pSel=+b.dataset.bp;press('Enter')});

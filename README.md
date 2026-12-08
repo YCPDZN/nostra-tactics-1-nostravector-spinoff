@@ -69,7 +69,7 @@ HUD: Morale bar, target and map at top right. Portrait, name, life and Vector ga
 
 The target display works like Dynasty Warriors: the army's leader on top in the army's colour, then the unit you hit. Hitting Archamus shows "Archamus / Archamus", hitting his officer shows "Archamus / Apolinothanatus", and hitting one of his soldiers shows "Archamus / Trooper". Your own plate does the same, for example "Lord Zark / Obsidnia".
 
-Map: M (or Tab, or Select on a gamepad) switches between the minimap (the area around you) and the wide map (the whole field). Options › Battle map sets which one a battle starts with, and the last one you used is remembered. The pause screen shows the whole field with officer names.
+Map: M (or Tab, or Select on a gamepad) switches between the minimap (the area around you) and the wide map (the whole field). Options › Battle map sets which one a battle starts with, and the last one you used is remembered. The pause screen shows the whole field with officer names, and each side's box in its army colour, as on the briefing: leader, morale stars and officers. An officer who has been defeated is removed from their leader's officer list.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
