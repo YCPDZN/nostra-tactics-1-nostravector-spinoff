@@ -98,7 +98,7 @@ Each army takes its leader's colour, set in `FORCE` in `index.html`. It colours 
 | Archamus | Yellow |
 | Primercer | Green |
 | Josiah Richards | Gold |
-| Taredesiba I (Taredesiban Empire, coming) | Cyan |
+| Taredesiba I (Taredesiban Empire) | Cyan |
 | Tyromairon | Dark red |
 | Obsidnia (chapter 3) | Dark purple |
 
@@ -191,7 +191,7 @@ Win by defeating Taredesiba I, who stands alone at the head of his troops (with 
 
 Behind the fade back to battle the five change places, then scatter to five points fanned out from the camp, each leading troops of his own. They are identical, with the same name, banner, colour, model, life and moves, and each has his own army in the pause screen's force boxes. Only one is real. Beating a duplicate makes it vanish in a flash ("That Taredesiba I was only a duplicate!!") and costs its army morale; its troops fight on. Beating the real one wins as before. Reinforcements now arrive round any of the five, so they don't give the real one away.
 
-The camp burns for the rest of the battle. Its fire drains the life of anyone not on Taredesiba's side who stands in it, but never their last point: it leaves them for the enemy to finish. The fire, the duplicates and their troops survive saving and loading mid-battle. It only happens when you fight against him: playing the Taredesiban side in Free mode, there is no fire.
+The camp burns for the rest of the battle. Its fire drains the life of anyone not on Taredesiba's side who stands in it, but never their last point: it leaves them for the enemy to finish. The fire, the duplicates and their troops survive saving and loading mid-battle. Playing the Taredesiban side (his campaign's Chapter 1, or Free mode) the fire is his and yours: see Taredesiba I's campaign.
 
 ### The ending
 
@@ -286,6 +286,26 @@ The two sieges use the castle from the Defense of Obra-Spira (`castle:` the lead
 - Primercer walks into a ring of green fire, laughing, and is gone.
 
 The book: no one saw him do it. He never took the throne, he was Archamus's disciple only until it stopped being fun, and he has never stayed anywhere long enough to be found.
+
+## Taredesiba I's campaign
+
+Opens once Obsidnia's campaign is complete. Taredesiba I leads the Taredesiban Empire in all five chapters, alone at the head of his troops with no officers (`TARE_TIMPUR`, `HAMA_PRIME`, `MINTROPOLIS`, `TARE_CONQRIX` and `TARE_OBRA` in `index.html`). It has no ending of its own yet: winning Chapter 5 brings up the save screen ("Taredesiba I's campaign is complete!") and opens Archamus's campaign.
+
+| Chapter | Battle | Enemy | Win by |
+|---|---|---|---|
+| 1 | **Battle of Timpur**, Obsidnia's last mission from Taredesiba's side, at night | Obsidnia, with Horpmala, Alenia, Trigor'garen'dur, Gor'er'garen'dur and Hamadalia IX | defeating Obsidnia |
+| 2 | **Offensive on Hamadalia Prime**, a desert world (`land:'desert'`) | Hamadalia IX, with Varrox, Cassivex, Septimar, Aurelix and Decimor | defeating Hamadalia IX |
+| 3 | **Siege of Mintropolis**, city of the Minotaurus Scourge (`land:'mintropolis'`), 45 minutes | Horpmala, with Gorvath, Skarnox, Velkrath, Murgash, Thraxis and Zhulgor, holding his castle | destroying the castle, or defeating Horpmala |
+| 4 | **War on the Conqrix Empire**, on Steca: his version, without Horpmala or Hamadalia IX, whom he has beaten | Obsidnia, with Alenia, Archamostra, Trigor'garen'dur and Gor'er'garen'dur | defeating Obsidnia |
+| 5 | **Siege of Obra-Spira**, at night, 45 minutes: one of the hardest fights in the game | Tyromairon, with Tyrotaronus, Tyronihlus, Primercer, Librae, Skotarion and Nyxaeon, holding his castle | destroying the castle, or defeating Tyromairon |
+
+**The burning camp, from his side** (`tareFire:'ally'`, in `battle.js`). In Chapter 1 the fire is Taredesiba's own trick. When a Conqrix officer breaks into his camp, or after five minutes, the same cutscene plays with you as Taredesiba: he turns on the nearest Conqrix officer, raises his blade, the camp goes up in flames, and four duplicates of him appear. You stay where you are; the duplicates go out to points fanned across the field, each leading troops of his own, and fight as allied officers. The fire hurts only his enemies, never below their last point. A beaten duplicate vanishes ("One of your duplicates has vanished!!"). Free mode's Battle of Timpur from the Taredesiban side works the same way, even if you play an officer under him.
+
+**Hamadalia Prime** is gold sand with paler dunes under a hot orange sky, red sandstone mesas and mountains, and an oasis river of turquoise water with palms and scrub only along its banks. **Mintropolis** stands on black basalt and ash under a sky lit red from below: its river is lava, its trees are dead, no grass grows, the ground round Horpmala's city is scorched and cracked with lava, and his castle is built of black stone. Both are themes in `start()` in `battle.js` (`DS` and `MT`, with `landLight` for their daylight), and the briefing map takes their colours too.
+
+**Toughness** (`tough` on a chapter). The Siege of Obra-Spira has `tough:1.45`: the enemy's officers and leader have 45% more life and hit about a quarter harder, their reinforcements come that much more often (and more of them can be on the field), and the castle wears down that much more slowly. It only ever strengthens the enemy side; Free mode turns it off when you hold the castle.
+
+**In Free mode** all four new battles can be played from either side once Taredesiba has reached them: Offensive on Hamadalia Prime, Siege of Mintropolis (from the Minotaurus side, hold until time runs out: *Mintropolis has held!!*), War on the Conqrix Empire, and Siege of Obra-Spira (from Tyromairon's side, hold until dawn).
 
 ## Saving and loading
 
