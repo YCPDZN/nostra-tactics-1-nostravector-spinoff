@@ -239,14 +239,14 @@ Win by defeating Primercer, or by holding the castle until time runs out (30 min
 
 ### Chapter 5: War with the Conqrix Empire
 
-Tyromairon takes the war to Steca, against his brother Obsidnia, now Emperor of the Conqrix Empire.
+What if Tyromairon had taken the war to Steca, against his brother Obsidnia, Emperor of the Conqrix Empire?
 
 | Army | Leader | Officers |
 |---|---|---|
 | Tyromairon's Forces (you) | Tyromairon | Tyrotaronus, Librae, Tyronihlus |
 | Conqrix Empire (enemy) | Obsidnia | Alenia, Archamostra, Horpmala, Trigor'garen'dur, Gor'er'garen'dur |
 
-This battle is **hypothetical**: it never happened. It is there only so that each brother's campaign has five chapters. Nothing else in the game follows from it, and no ending speaks of it. Win by defeating Obsidnia. Winning it completes the campaign, and plays that brother's own ending (`ending:'self'`: the brother you play).
+This battle is a **what if**: it never happened, and its briefing (in Campaign and in Free mode) opens by saying so. It is there only so that each brother's campaign has five chapters. Nothing else in the game follows from it, and no ending speaks of it. Win by defeating Obsidnia. Winning it completes the campaign, and plays that brother's own ending (`ending:'self'`: the brother you play).
 
 **Archamostra** is Obsidnia's son, an Oilkoumene on his father's model in a cobalt of his own (`of:'obsidnia'`, `tint`). He has his own encounter, defeat and retreat lines, his own moveset and GAME OVER colour, a Codex entry, and he can be played in Free mode.
 

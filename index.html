@@ -1005,13 +1005,13 @@ const OBRA_DEF={short:'Chapter 4',title:'Chapter 4: Defense of Obra-Spira',seed:
   win:['Defeat Primercer','Hold the castle until dawn'],lose:['{you} is defeated','Tyromairon is defeated','The castle falls'],
   priv:'Primercer\'s troops will head straight for the castle, and every one of them inside its walls brings it closer to falling. Drive them out, and strike at Primercer when he comes himself.'};
 /* Chapter 5: Tyromairon takes his forces to Steca, against Obsidnia and the Conqrix Empire */
-/* hypothetical: this battle never happened. It is here only so that the Tyro brothers' campaigns have five chapters,
+/* a what if: this battle never happened, and its briefing says so. It is here only so that the Tyro brothers' campaigns have five chapters,
    and no ending speaks of it */
 const CONQRIX_WAR={short:'Chapter 5',title:'Chapter 5: War with the Conqrix Empire',seed:529,time:60,noSanctum:true,land:'steca',
   ally:["Tyromairon's",'Forces'],allyCmd:'Tyromairon',allyOff:['Tyrotaronus','Librae','Tyronihlus'],
   enemy:['Conqrix','Empire'],enemyCmd:'Obsidnia',enemyOff:['Alenia','Archamostra',HORP,"Trigor'garen'dur",GOR],
   morale:[7,8],troops:[.8,.9],
-  bg:`Tyromairon takes the war to Steca, against his brother Obsidnia, now Emperor of the Conqrix Empire. Alenia, Obsidnia's son Archamostra, ${HORP}, Trigor'garen'dur and ${GOR} stand with him.`,
+  bg:`What if? This battle never happened. But had Tyromairon taken the war to Steca, against his brother Obsidnia, Emperor of the Conqrix Empire, Alenia, Obsidnia's son Archamostra, ${HORP}, Trigor'garen'dur and ${GOR} would have stood with Obsidnia.`,
   win:['Defeat Obsidnia'],lose:['{you} is defeated','Tyromairon is defeated','Time runs out'],
   priv:`Obsidnia has five officers with him, and ${HORP} and ${GOR} hit harder than anyone on the field. Do not let them surround Tyromairon.`,
   ending:'self'};  /* each brother who wins it gets his own ending: his film, then his book (ending.js) */
@@ -1120,7 +1120,7 @@ function obraDefFree(){const A=OBRA_DEF,base={...A,short:'Defense of Obra-Spira'
 const WAR_SIDES=[{id:'tyromairon',label:"Tyromairon's Forces",sub:'Invade Steca'},{id:'conqrix',label:'Conqrix Empire',sub:'Defend Steca under Obsidnia'}];
 function warFree(){const A=CONQRIX_WAR,base={...A,short:'War with the Conqrix Empire',title:'War with the Conqrix Empire',free:true,intro:null,ending:null};
   if(sideSel===0)return base;
-  return {...flip(base),bg:'Tyromairon has brought his forces to Steca to make war on his brother Obsidnia and the Conqrix Empire.',
+  return {...flip(base),bg:'What if? This battle never happened. But had Tyromairon brought his forces to Steca to make war on his brother Obsidnia, the Conqrix Empire would have stood against him.',
     win:['Defeat Tyromairon'],lose:['{you} is defeated','Obsidnia is defeated','Time runs out'],priv:'Tyromairon has only his brothers and his wife with him. Strike at him before they can close ranks.'}}
 const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',label:'Exodus from Obra-Spira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree},{id:'steca',label:'Invasion of Steca',ch:CHAPTER3,sides:STECA_SIDES,make:stecaFree},{id:'minotaurus',label:'Minotaurus and Hamadalians',ch:CHAPTER4,sides:MINO_SIDES,make:minoFree},{id:'taredesiban',label:'Battle of Timpur',ch:CHAPTER5,sides:TARE_SIDES,make:tareFree},
   {id:'disciple',label:'The Disciple of Archamus',ch:DISCIPLE,sides:DISC_SIDES,make:discipleFree},{id:'obradef',label:'Defense of Obra-Spira',ch:OBRA_DEF,sides:OBRADEF_SIDES,make:obraDefFree},{id:'conqrixwar',label:'War with the Conqrix Empire',ch:CONQRIX_WAR,sides:WAR_SIDES,make:warFree}];
