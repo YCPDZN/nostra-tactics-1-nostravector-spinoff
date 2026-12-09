@@ -307,9 +307,7 @@ function audioOn(){
     AC=new (window.AudioContext||window.webkitAudioContext)();
     master=AC.createGain();master.connect(AC.destination);
     musicG=AC.createGain();sfxG=AC.createGain();musicG.connect(master);sfxG.connect(master);
-    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520;lp.Q.value=3;lp.connect(musicG);
-    [[55,'sawtooth',.05],[55.4,'sawtooth',.05],[82.4,'square',.025],[110,'triangle',.04]].forEach(([f,t,v])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(lp);o.start()});
-    const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.08;lg.gain.value=280;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
+    /* background drone removed */
     applyVol();
   }catch(e){AC=null}
 }
