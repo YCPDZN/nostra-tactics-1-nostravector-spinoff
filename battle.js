@@ -489,11 +489,11 @@ function start(snap){
    Troopers sent in as reinforcements are added again after the starting units. */
 function snapshot(){
   const idx=new Map(B.units.map((u,i)=>[u,i])),r=(x,k=100)=>Math.round(x*k)/k;
-  return {v:1,n0:B.n0,time:r(B.time),t:r(B.t),ko:B.ko,offKills:B.offKills,vec:r(B.vec),spawnT:r(B.spawnT),dm:B.dm,bridgeDone:!!B.bridgeDone,
+  return {v:1,n0:B.n0,time:r(B.time),t:r(B.t),ko:B.ko,offKills:B.offKills,vec:r(B.vec),spawnT:r(B.spawnT),dm:B.dm,bridgeDone:!!B.bridgeDone,fire:!!B.fireDone,
     gone:B.bridges0.filter(b=>!B.bridges.includes(b)).map(b=>[b[0],b[1]]),mor:B.forces.map(f=>f.mor),items:B.items.map(it=>[r(it.x),r(it.z),it.big?1:0]),
     units:B.units.map((u,i)=>{const o={x:r(u.pos.x),z:r(u.pos.z),y:r(u.yaw,1000),hp:r(u.hp,10)};
       if(u.dead||u.leaving)o.d=1;if(u.retreated)o.r=1;if(u.met)o.m=1;
-      if(i>=B.n0)o.s={fo:B.forces.indexOf(u.force),l:idx.has(u.leader)?idx.get(u.leader):-1};
+      if(i>=B.n0){o.s={fo:B.forces.indexOf(u.force),l:idx.has(u.leader)?idx.get(u.leader):-1};if(u.dupe)o.s.k=1}
       return o})};
 }
 function spawnGrunt(f,ld,x,z){const vis=makeGrunt(f.col,false);vis.root.rotation.order='YXZ';world.add(vis.root);
@@ -502,6 +502,8 @@ function spawnGrunt(f,ld,x,z){const vis=makeGrunt(f.col,false);vis.root.rotation
 function restore(s){
   B.time=s.time;B.t=s.t;B.ko=s.ko|0;B.offKills=s.offKills|0;B.vec=s.vec;B.spawnT=s.spawnT;if(s.dm)B.dm=s.dm;B.bridgeDone=!!s.bridgeDone;
   $('#bKO').textContent=B.ko;
+  /* Timpur after the fire: the camp burns and the duplicates' armies exist before morale and units are put back */
+  if(s.fire&&B.st.tareFire&&B.enemyCmd){B.fireDone=true;igniteCamp(true);tareForces()}
   (s.mor||[]).forEach((m,i)=>{if(B.forces[i])B.forces[i].mor=m});
   if(Array.isArray(s.items)){clearItems();for(const [x,z,b] of s.items)addItem(x,z,b)}
   for(const [x,z] of s.gone||[]){const i=B.bridges.findIndex(b=>Math.abs(b[0]-x)<.01&&Math.abs(b[1]-z)<.01);if(i<0)continue;
@@ -509,10 +511,11 @@ function restore(s){
   /* a save from a different version of the battle can't be matched unit for unit: keep the rest, start the units fresh */
   if(s.n0!==B.n0||!Array.isArray(s.units))return;
   s.units.forEach((o,i)=>{let u=B.units[i];
-    if(!u){if(!o.s)return;const f=B.forces[o.s.fo]||B.forces[B.forces.length-1],ld=B.units[o.s.l]||B.enemyCmd||f.lead;u=spawnGrunt(f,ld,o.x,o.z)}
+    if(!u){if(!o.s)return;const f=B.forces[o.s.fo]||B.forces[B.forces.length-1],ld=B.units[o.s.l]||B.enemyCmd||f.lead;u=o.s.k?spawnDupe(f,o.x,o.z):spawnGrunt(f,ld,o.x,o.z)}
     u.pos.set(o.x,B.hB(o.x,o.z),o.z);u.yaw=o.y;u.hp=o.hp;u.met=!!o.m;
     if(o.d||u.hp<=0){u.dead=true;u.gone=true;u.deadT=9;u.hp=0;u.root.visible=false;if(o.r)u.retreated=true}
     u.root.position.copy(u.pos);u.root.rotation.y=u.yaw});
+  if(B.fireDone&&alive(B.enemyCmd))B.enemyCmd.home.set(B.enemyCmd.pos.x,B.enemyCmd.pos.z);
 }
 /* leave a battle without its ending: used when a save is loaded from the pause menu */
 function abort(){if(!B)return;B.over=true;B.paused=false;B.cut=null;$('#bGO').className='gover';$('#bPause').className='pause';$('#bCut')?.classList.remove('on');$('#s-battle').classList.remove('cutting');
@@ -551,6 +554,8 @@ function damage(u,dmg,src,kbF){
     u.atkT=0;u.combo=0;u.stun=.32;u.iframe=.2;u.hits=(u.hitsT>0?u.hits:0)+1;u.hitsT=1.4;
     if(u.hits>=5){u.hits=0;u.stun=0;u.down=.9;u.iframe=1.25;u.kb.x+=dx/l*4;u.kb.y+=dz/l*4;C.blip(120,50,.25,'sawtooth',.1)}}
   if(src===B.P){B.vec=Math.min(100,B.vec+1.6);C.blip(900+Math.random()*200,300,.05,'square',.05)}
+  /* a duplicate Taredesiba I vanishes when beaten, in every mode */
+  if(u.hp<=0&&u.dupe){vanishDupe(u,src);return}
   /* in the campaign, enemy officers live to fight another chapter: beaten, they retreat. In free mode they fall */
   if(u.hp<=0&&!B.st.free&&u.faction!=='ally'&&u.kind==='officer'&&u.model&&!u.sub){u.hp=1;u.leaving=true;
     const win=foeCmd(u)?checkWin:null;
@@ -1051,8 +1056,8 @@ function retreatOfficer(u,src){
   say(`${nm(u)} has retreated!!`);if(src===B.P)B.offKills++;
   B.units.forEach(v=>{if(v.leader===u&&alive(v))v.hp=Math.min(v.hp,12)});
 }
-function skipCut(){const c=B.cut;if(!c)return;const out=c.kind==='bridge'?c.out:CUT.fadeIn+CUT.hold+c.show,fin=c.kind==='bridge'?.45:CUT.fadeIn;
-  if(c.kind==='bridge'){if(c.t<fin)c.t=out+c.t/fin*.45;else if(c.t<out)c.t=out;else return;C.sfx.move();return}
+function skipCut(){const c=B.cut;if(!c)return;const scr=c.kind==='bridge'||c.kind==='fire',out=scr?c.out:CUT.fadeIn+CUT.hold+c.show,fin=scr?.45:CUT.fadeIn;
+  if(scr){if(c.t<fin)c.t=out+c.t/fin*.45;else if(c.t<out)c.t=out;else return;C.sfx.move();return}
   /* jump to the fade back to battle, at the same darkness the screen has now */
   if(c.t<CUT.fadeIn)c.t=out+c.t/CUT.fadeIn*CUT.fadeOut;else if(c.t<out)c.t=out;else return;C.sfx.move()}
 /* the defeated officer staggers, drops to a knee for their last words, then falls; the retreating one reels, then turns and runs */
@@ -1225,10 +1230,125 @@ function bridgeFrame(dt){
   for(const k of sparks){if(!k.s.visible)continue;k.t-=dt;const sc=(k.big?2.2:1.3)*Math.max(0,k.t)/(k.big?.32:.2)*(c.ph>=4?3:1);k.s.scale.setScalar(.2+sc);if(k.t<=0)k.s.visible=false}
   C.renderer.render(scene,cam);
 }
+/* ---------------- Chapter 5, the Battle of Timpur: Taredesiba I burns his own camp ----------------
+   Once, in a chapter with tareFire: when you enter his camp, or after FIRE_T seconds of battle. He raises his gauntlet
+   and the camp goes up in flames; then four duplicates of him appear around him, and all five scatter across the
+   field, each leading troops of his own. They look and fight alike, and only one is real: beating a duplicate makes
+   it vanish, and beating the real Taredesiba I wins as usual. The camp burns for the rest of the battle. Its fire
+   hurts anyone not on his side who stands in it, but never takes their last scrap of life */
+const FIRE_T=300,FIRE_LINES=['You want my camp? Then take it in ashes!','Now… which of us will you fight?'];
+const fireTex=(()=>{const [c,g]=C.cvs(32,64),rg=g.createRadialGradient(16,46,1,16,40,24);rg.addColorStop(0,'rgba(255,250,210,1)');rg.addColorStop(.3,'rgba(255,190,60,.95)');rg.addColorStop(.65,'rgba(235,70,10,.55)');rg.addColorStop(1,'rgba(120,10,0,0)');g.fillStyle=rg;g.fillRect(0,0,32,64);return C.tex(c)})();
+const smokeTex=(()=>{const [c,g]=C.cvs(32,32),rg=g.createRadialGradient(16,16,0,16,16,16);rg.addColorStop(0,'rgba(40,34,34,.75)');rg.addColorStop(1,'rgba(40,34,34,0)');g.fillStyle=rg;g.fillRect(0,0,32,32);return C.tex(c)})();
+const flameMat=new THREE.SpriteMaterial({map:fireTex,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false}),smokeMat=new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false});
+/* the camp catches fire: flames along its walls and through it, smoke rising, an orange light. now: no growing in */
+function igniteCamp(now){
+  if(B.fire)return;const c=B.camps[1],t0=performance.now()/1000-(now?99:0),fl=[],sm=[],r=Math.random;
+  for(let i=0;i<54;i++){let x,z;if(i<30){const e=i%4,k=r()*2-1;x=c.x+(e<2?k*c.hw:(e===2?-1:1)*c.hw);z=c.z+(e<2?(e?1:-1)*c.hd:k*c.hd)}else{/* inside, but clear of the middle where he stands */do{x=c.x+(r()*2-1)*(c.hw-8);z=c.z+(r()*2-1)*(c.hd-8)}while(Math.hypot(x-c.x,z-c.z)<26)}
+    const s=new THREE.Sprite(flameMat);s.renderOrder=2;world.add(s);fl.push({s,x,z,y:B.hB(x,z),w:5+r()*5,h:8+r()*9,ph:r()*7,at:i<30?(i/30)*1.3:.4+r()*1.6})}
+  for(let i=0;i<16;i++){const x=c.x+(r()*2-1)*c.hw*.8,z=c.z+(r()*2-1)*c.hd*.8,s=new THREE.Sprite(smokeMat);world.add(s);sm.push({s,x,z,y:B.hB(x,z),ph:r()*6,at:.8+r()*1.5})}
+  const light=new THREE.PointLight(0xff7a28,0,260,1.1);light.position.set(c.x,B.hB(c.x,c.z)+20,c.z);world.add(light);
+  B.fire={c,t0,fl,sm,light,warned:false};
+  const anim=()=>{const f=B.fire;if(!f)return;const T=performance.now()/1000-f.t0;
+    for(const o of f.fl){const g=clamp((T-o.at)/.7),fl=1+Math.sin(T*9+o.ph)*.12+Math.sin(T*23+o.ph*2)*.06;o.s.visible=g>0;o.s.scale.set(o.w*g*fl,o.h*g*(2-fl),1);o.s.position.set(o.x,o.y+o.h*g*.42,o.z)}
+    for(const o of f.sm){const g=clamp((T-o.at)/1.5),k=((T*.16+o.ph)%1);o.s.visible=g>0;o.s.position.set(o.x+k*6,o.y+10+k*46,o.z);o.s.scale.setScalar((8+k*26)*g);o.s.material.opacity=1}
+    f.light.intensity=clamp(T/1.2)*(2+Math.sin(T*11)*.35)};
+  B.fire.anim=anim;B.fx.push(anim);anim();
+}
+/* the burning camp: anyone not on Taredesiba I's side loses life while they stand in it, down to 1 */
+function burnFrame(dt){const c=B.fire.c;
+  for(const u of B.units){if(!alive(u)||u.faction==='enemy'||u.leaving)continue;if(Math.abs(u.pos.x-c.x)>c.hw-3||Math.abs(u.pos.z-c.z)>c.hd-3)continue;
+    u.hp=Math.max(Math.min(u.hp,1),u.hp-(u===B.P?u.max*.035:u.kind==='grunt'?3:u.max*.02)*dt);
+    if(u===B.P&&!B.fire.warned){B.fire.warned=true;say('The camp is ablaze! Get out of the fire!!')}}}
+/* the four duplicates' armies: Taredesiba I's name, banner, colour and morale */
+function tareForces(){if(B.dupeF)return B.dupeF;const f0=B.enemyCmd.force;
+  B.dupeF=[0,1,2,3].map(()=>{const f={side:'enemy',name:f0.name,fac:f0.fac,col:f0.col,mor:f0.mor};B.forces.push(f);return f});return B.dupeF}
+function spawnDupe(f,x,z){const T=B.enemyCmd,vis=modelUnit(T.model);vis.root.rotation.order='YXZ';world.add(vis.root);
+  const u={faction:'enemy',force:f,kind:'officer',name:T.name,army:f.name,col:f.col,model:T.model,dupe:true,met:true,pos:new THREE.Vector3(x,B.hB(x,z),z),yaw:T.yaw,kb:new THREE.Vector2(),cd:1,atkT:0,atkD:.42,ph:Math.random()*6,think:0,dead:false,deadT:0,moving:0,
+    home:new THREE.Vector2(x,z),off:new THREE.Vector2(0,0),hp:T.max,max:T.max,dmg:T.dmg,speed:T.speed,reach:T.reach,rad:T.rad,root:vis.root,rig:vis.rig};
+  vis.root.position.copy(u.pos);vis.root.rotation.y=u.yaw;f.lead=u;B.units.push(u);return u}
+/* a beaten duplicate: a flash of light and it is gone. Its army fights on without it */
+function vanishDupe(u,src){u.dead=true;u.gone=true;u.hp=0;u.root.visible=false;
+  for(let i=0;i<4;i++){const k=sparks[sparkI++%sparks.length];k.s.position.set(u.pos.x+(Math.random()-.5)*2,u.pos.y+.6+Math.random()*2.4,u.pos.z+(Math.random()-.5)*2);k.t=.32;k.big=true;k.s.visible=true}
+  u.force.mor=Math.max(0,stars(u.force)-2);if(src===B.P)B.offKills++;
+  C.blip(1200,200,.5,'triangle',.07);say(`That ${nm(u)} was only a duplicate!!`)}
+/* five places round the camp, fanned out towards the middle of the field, clear of the river, walls and rocks */
+function scatterSpots(c){const out=[],a0=Math.atan2(-c.z,-c.x);
+  const ok=(x,z)=>{const h=riverHit(x,z);return !(h&&h[2]<RIVER_HW+6)&&!B.boxes.some(b=>Math.abs(x-b.x)<b.hw+3&&Math.abs(z-b.z)<b.hd+3)&&B.near(x,z).every(q=>Math.hypot(x-q.x,z-q.z)>q.r+2)};
+  for(let i=0;i<5;i++){let p=null;for(let k=0;k<16&&!p;k++){const a=a0+(i-2)*.6+(k?(Math.random()-.5)*.5:0),r=Math.max(c.hw,c.hd)+30+Math.random()*40+k*5;
+      const x=clamp(c.x+Math.cos(a)*r,-W+20,W-20),z=clamp(c.z+Math.sin(a)*r,-D+20,D-20);if(ok(x,z))p=[x,z]}out.push(p||[c.x,c.z])}
+  return out}
+function startFireCut(){
+  B.fireDone=true;
+  B.cut={kind:'fire',t:0,ph:0,padPrev:{},out:9.4,len:10.15,dupes:[]};
+  $('#bCut').classList.add('on');$('#bCB').style.opacity=0;['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'));
+  C.blip(140,50,.6,'sawtooth',.07);
+}
+/* a shot on him from an angle with no wall or rock in the way, hiding whatever stands between */
+function heroShot(A,c,yOff,dist,h,lookY,front){
+  if(c.aOff===undefined){const clear=(px,pz)=>!B.boxes.some(b=>Math.abs(px-b.x)<b.hw+1.2&&Math.abs(pz-b.z)<b.hd+1.2)&&!B.near(px,pz).some(q=>Math.hypot(px-q.x,pz-q.z)<q.r+1);
+    c.aOff=[0,.7,-.7,1.4,-1.4,2.2,-2.2,Math.PI].find(o=>[[.3,9],[0,6],[.2,13]].every(([an,d])=>{const y=A.yaw+o+an;return clear(A.pos.x+Math.sin(y)*d,A.pos.z+Math.cos(y)*d)&&clear(A.pos.x+Math.sin(y)*d*.5,A.pos.z+Math.cos(y)*d*.5)}))??0}
+  const yw=A.yaw+c.aOff+yOff,cx=A.pos.x+Math.sin(yw)*dist,cz=A.pos.z+Math.cos(yw)*dist;
+  cam.position.set(cx,A.pos.y+h,cz);cam.lookAt(A.pos.x,A.pos.y+lookY,A.pos.z);
+  const dx=A.pos.x-cx,dz=A.pos.z-cz,l=Math.hypot(dx,dz)||1;
+  for(const v of B.units){if(v===A||v.gone||c.dupes.includes(v))continue;const px=v.pos.x-cx,pz=v.pos.z-cz,along=(px*dx+pz*dz)/l,side=Math.abs(px*dz-pz*dx)/l;v.root.visible=v.pos.distanceTo(A.pos)<120&&!(along>-1.5&&along<l+.6&&side<1.6)&&Math.hypot(px,pz)>2.2&&!(front&&along<l-3)}}
+function fireFrame(dt){
+  const c=B.cut,A=B.enemyCmd;c.t+=dt;
+  try{const p=[...(navigator.getGamepads?.()||[])].find(Boolean);if(p){const b=p.buttons||[],now=!!(b[0]?.pressed||b[2]?.pressed||b[9]?.pressed);if(now&&!c.padPrev.s)skipCut();c.padPrev.s=now}}catch(e){}
+  const t=c.t,t1=.45,t2=.75,t3=3.7,t4=6.1,t5=c.out,t6=c.len;
+  let blk;if(t<t1)blk=t/t1;else if(t<t2)blk=1;else if(t<t5)blk=1-clamp((t-t2)/.35);else if(t<t5+.45)blk=(t-t5)/.45;else blk=1-clamp((t-t5-.45)/.3);
+  $('#bCB').style.opacity=blk;
+  const cap=(on,txt)=>{const q=$('#bCQ');if(txt!==undefined)q.textContent=C.S.subs==='Off'?'':'"'+txt+'"';q.classList.toggle('on',on)};
+  if(c.ph===0&&t>=t1+.15){c.ph=1;$('#s-battle').classList.add('cutting');A.atkT=0;A.kb.set(0,0);
+    {const P=B.P;A.yaw=Math.atan2(P.pos.x-A.pos.x,P.pos.z-A.pos.z)}cap(false,FIRE_LINES[0])}
+  if(c.ph===1&&t>=t2+.7){c.ph=2;cap(true)}
+  if(c.ph===2&&t>=t3){c.ph=3;cap(false);igniteCamp(false);C.blip(90,30,1,'sawtooth',.09);C.blip(300,60,.8,'square',.05)}
+  if(c.ph===3&&t>=t4){c.ph=4;c.aOff=undefined;if(c.fog){scene.fog.near=c.fog[0];scene.fog.far=c.fog[1];c.fog=null}
+    /* four duplicates in a ring round him, each appearing in a flash */
+    const fs=tareForces();for(let i=0;i<4;i++){const a=A.yaw+Math.PI*.5+i*Math.PI*2/5+Math.PI*.2,x=A.pos.x+Math.sin(a)*5.5,z=A.pos.z+Math.cos(a)*5.5;
+      const u=spawnDupe(fs[i],x,z);u.yaw=A.yaw;u.root.visible=false;u.at=t4+.45+i*.32;c.dupes.push(u)}
+    cap(false,FIRE_LINES[1])}
+  if(c.ph===4&&t>=t4+1.9){c.ph=5;cap(true)}
+  /* behind the black, the five change places and scatter, each with troops of his own */
+  if(c.ph<9&&t>=t5+.45){c.ph=9;cap(false);$('#s-battle').classList.remove('cutting');if(c.fog){scene.fog.near=c.fog[0];scene.fog.far=c.fog[1];c.fog=null}
+    igniteCamp(false);
+    if(!c.dupes.length){const fs=tareForces();for(let i=0;i<4;i++){const a=i*Math.PI/2,u=spawnDupe(fs[i],A.pos.x+Math.sin(a)*5.5,A.pos.z+Math.cos(a)*5.5);c.dupes.push(u)}}
+    const all=[A,...c.dupes],spots=scatterSpots(B.fire.c),order=all.map(()=>Math.random());
+    const ps=all.map(u=>u.pos.clone());all.forEach((u,i)=>{const j=all.map((_,k)=>k).sort((a,b)=>order[a]-order[b])[i];u.pos.copy(ps[j]);u.root.visible=true;u.home.set(spots[i][0],spots[i][1])});
+    for(const u of c.dupes)for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;spawnGrunt(u.force,u,u.pos.x+Math.cos(a)*4,u.pos.z+Math.sin(a)*4)}
+    const H=A.rig.head;if(H)H.o.rotation.x=H.r.x;B.snap=true}
+  if(t>=t6){B.cut=null;$('#bCut').classList.remove('on');$('#bCB').style.opacity=0;
+    say(`${nm(A)} has set his camp on fire!!`);say(`Five ${nm(A)} now lead the Taredesibans. Find the real one!!`);nextCut();C.renderer.render(scene,cam);return}
+  const R=A.rig,set=(n,x)=>{const q=R[n];if(q)q.o.rotation.x=q.r.x+x};
+  const place=u=>{u.root.position.set(u.pos.x,u.pos.y,u.pos.z);u.root.rotation.set(0,u.yaw,0)};
+  if(c.ph>=1&&c.ph<3){
+    /* shot A: he raises his gauntlet, then brings it down */
+    const k=clamp((t-t2)/(t3-t2)),up=clamp((t-t2-.3)/.6),down=clamp((t-t3+.75)/.25);
+    heroShot(A,c,lerp(.35,.15,k),lerp(6.2,5.2,k),lerp(1.2,1.4,k),1.5);
+    set('rightArm',lerp(-2.9*up,-1.2,down));set('leftArm',-.55);set('leftLeg',0);set('rightLeg',0);if(R.head)R.head.o.rotation.x=R.head.r.x-.2*up;
+    A.root.visible=true;place(A);
+    if(down>0&&!c.flash){c.flash=1;const f=$('#bFlash');f.style.transition='none';f.style.opacity=.7;requestAnimationFrame(()=>{f.style.transition='opacity .6s';f.style.opacity=0});spark(A.pos,true)}
+  }else if(c.ph>=3&&c.ph<4){
+    /* shot B: the camp goes up in flames */
+    /* the fog is pushed back for this one wide shot, so the whole camp shows */
+    if(!c.fog){c.fog=[scene.fog.near,scene.fog.far];scene.fog.near=140;scene.fog.far=460}
+    const F=B.fire.c,k=t-t3,toC=Math.atan2(-F.z,-F.x),r=Math.max(F.hw,F.hd)+lerp(46,32,clamp(k/2.4)),sh=Math.max(0,1-k/1.4)*.7;
+    cam.position.set(F.x+Math.cos(toC)*r+(Math.random()-.5)*sh,B.hB(F.x,F.z)+lerp(44,36,clamp(k/2.4))+(Math.random()-.5)*sh,F.z+Math.sin(toC)*r);cam.lookAt(F.x,B.hB(F.x,F.z)+2,F.z);
+    for(const v of B.units)if(!v.gone)v.root.visible=Math.hypot(v.pos.x-F.x,v.pos.z-F.z)<220;
+  }else if(c.ph>=4&&c.ph<9){
+    /* shot C: the duplicates appear round him */
+    const k=clamp((t-t4)/(t5-t4));heroShot(A,c,lerp(.2,.05,k),lerp(15,13.5,k),lerp(4.2,3.6,k),1.4,true);
+    set('rightArm',-.55);set('leftArm',-.55);if(R.head)R.head.o.rotation.x=R.head.r.x;A.root.visible=true;place(A);
+    for(const u of c.dupes){if(!u.root.visible&&t>=u.at){u.root.visible=true;spark(u.pos,true);C.blip(700,1400,.25,'triangle',.05)}place(u);const r=u.rig;for(const n of ['rightArm','leftArm'])if(r[n])r[n].o.rotation.x=r[n].r.x-.55}
+  }
+  for(const k of sparks){if(!k.s.visible)continue;k.t-=dt;const sc=(k.big?2.2:1.3)*Math.max(0,k.t)/(k.big?.32:.2);k.s.scale.setScalar(.2+sc);if(k.t<=0)k.s.visible=false}
+  /* the flames, flags and the horizon's mountain ring (which follows the camera) keep moving through the cutscene */
+  for(const f of B.fx)f(B.t);
+  C.renderer.render(scene,cam);
+}
 function frame(dt,t){
   if(!B)return;
   if(B.paused){C.renderer.render(scene,cam);return}
-  if(B.cut){B.cut.kind==='bridge'?bridgeFrame(dt):cutFrame(dt);return}
+  if(B.cut){B.cut.kind==='bridge'?bridgeFrame(dt):B.cut.kind==='fire'?fireFrame(dt):cutFrame(dt);return}
   B.t+=dt;
   if(!B.over){B.time-=dt;if(B.time<=0){B.time=0;B.st.timeWin?end(true,'The Apotheosis is complete!!'):end(false,'Time is up…')}}
   const m=Math.floor(B.time/60),s=Math.floor(B.time%60);$('#bT').textContent=`${m}:${String(s).padStart(2,'0')}`;
@@ -1240,8 +1360,9 @@ function frame(dt,t){
   /* reinforcements while the enemy commander stands */
   B.spawnT-=dt;
   if(B.spawnT<=0&&!B.over&&alive(B.enemyCmd)){B.spawnT=28;const n=B.units.filter(u=>u.faction==='enemy'&&u.kind==='grunt'&&alive(u)).length;
-    if(n<46){const ec=B.enemyCmd;for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;spawnGrunt(ec.force,ec,ec.pos.x+Math.cos(a)*6,ec.pos.z+Math.sin(a)*6)}
+    if(n<46){const ec=B.fireDone?(l=>l[Math.floor(Math.random()*l.length)])([B.enemyCmd,...B.units.filter(u=>u.dupe&&alive(u))]):B.enemyCmd;for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;spawnGrunt(ec.force,ec,ec.pos.x+Math.cos(a)*6,ec.pos.z+Math.sin(a)*6)}
       say(`<span class="e">Order of Archamus</span> reinforcements have arrived!!`.replace('Order of Archamus',esc(B.st.enemy.join(' '))))}}
+  if(B.fire)burnFrame(dt);
   /* physics: knockback, separation, bounds, blockers */
   const us=B.units;
   for(const u of us){if(u.dead)continue;
@@ -1266,6 +1387,9 @@ function frame(dt,t){
   /* Chapter 1 on Zark's side: the first bridge you come near, Archamus brings down */
   if(B.st.bridgeCut&&!B.bridgeDone&&!B.over&&alive(B.P)&&alive(B.enemyCmd)&&B.t>2.5&&B.P.faction==='ally'){
     for(let i=0;i<B.bridges.length;i++){const [bx,bz]=B.bridges[i];if(Math.hypot(B.P.pos.x-bx,B.P.pos.z-bz)<44){startBridgeCut(i);break}}}
+  /* the Battle of Timpur: once you enter Taredesiba I's camp, or once the battle has gone on long enough, he sets it on fire */
+  if(B.st.tareFire&&!B.fireDone&&!B.cut&&!B.over&&alive(B.P)&&alive(B.enemyCmd)&&B.t>2.5&&B.P.faction==='ally'){const c=B.camps[1];
+    if(B.t>=FIRE_T||Math.abs(B.P.pos.x-c.x)<c.hw&&Math.abs(B.P.pos.z-c.z)<c.hd)startFireCut()}
   if(B.cut){C.renderer.render(scene,cam);return}
   /* the first time you come up against a playable enemy officer, cut to them */
   if(!B.over&&alive(B.P)&&B.t>2.5)for(const u of us)if(u.faction!=='ally'&&u.kind==='officer'&&u.model&&!u.sub&&!u.met&&alive(u)&&u.pos.distanceTo(B.P.pos)<24){startCut(u);break}

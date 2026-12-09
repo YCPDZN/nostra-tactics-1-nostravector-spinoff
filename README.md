@@ -169,7 +169,7 @@ Two invaders come for Steca at once, and they fight each other as well as you. I
 
 Both have encounter, defeat and retreat lines and Codex entries. Free mode offers the battle (as *Minotaurus and Hamadalians*) from any of the three armies once Chapter 3 is won; whichever side you lead, both other leaders must fall. Long chapter titles shrink, and wrap onto two lines if they must, to fit their banners.
 
-### Chapter 5: Invasion of the Taredesibans
+### Chapter 5: Battle of Timpur
 
 With the Hamadalians and the Minotaurus Scourge now marching under his banner, Obsidnia turns the Conqrix Empire against the Taredesiban Empire.
 
@@ -178,7 +178,17 @@ With the Hamadalians and the Minotaurus Scourge now marching under his banner, O
 | Conqrix Empire (you) | Purple | Obsidnia | Horpmala, Alenia, Trigor'garen'dur, Gor'er'garen'dur, Hamadalia IX |
 | Taredesiban Empire (enemy) | Cyan | Taredesiba I | none |
 
-Win by defeating Taredesiba I, who stands alone at the head of his troops (with reinforcements while he stands). The field has no Solar Sanctum and none of Zark's scorched ground (`noScorch`). Free mode offers it from either side once Chapter 4 is won.
+Win by defeating Taredesiba I, who stands alone at the head of his troops (with reinforcements while he stands). The field has no Solar Sanctum and none of Zark's scorched ground (`noScorch`). Free mode offers it, as the Battle of Timpur, from either side once Chapter 4 is won.
+
+**The burning camp** (`tareFire`, in `battle.js`). Once in the battle, when you enter Taredesiba I's camp or after five minutes of fighting (`FIRE_T`), whichever comes first, a cutscene plays:
+
+1. Taredesiba I raises his blade and brings it down: "You want my camp? Then take it in ashes!"
+2. A wide shot of his camp going up in flames, wall by wall.
+3. Back on him, four duplicates of him appear round him one by one, each in a flash: "Now… which of us will you fight?"
+
+Behind the fade back to battle the five change places, then scatter to five points fanned out from the camp, each leading troops of his own. They are identical, with the same name, banner, colour, model, life and moves, and each has his own army in the pause screen's force boxes. Only one is real. Beating a duplicate makes it vanish in a flash ("That Taredesiba I was only a duplicate!!") and costs its army morale; its troops fight on. Beating the real one wins as before. Reinforcements now arrive round any of the five, so they don't give the real one away.
+
+The camp burns for the rest of the battle. Its fire drains the life of anyone not on Taredesiba's side who stands in it, but never their last point: it leaves them for the enemy to finish. The fire, the duplicates and their troops survive saving and loading mid-battle. It only happens when you fight against him: playing the Taredesiban side in Free mode, there is no fire.
 
 ### The ending
 
