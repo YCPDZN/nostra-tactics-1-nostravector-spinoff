@@ -729,6 +729,83 @@ FILMS.tyronihlus={need:['tyronihlus','tyrotaronus'],
     if(ph==='end')nP=k<.4?mix(POINT,OVER,ez(k/.4)):k<.6?mix(OVER,SLASH,eo((k-.4)/.2)):mix(SLASH,STAND,ez((k-1.2)/1));
     if(ph==='oath'||ph==='oath2')nP=ph==='oath2'?RAISE:mix(STAND,RAISE,ez((k-1.2)/.9));
     put(N,0,0,0,nYaw,nP,talk(s,TYN,k))}};
+/* Primercer: What Happens to Rulers. As NOSTRAVECTOR's Codex has it: no one saw him do it, but he is why the
+   Oilkoumene Empire fell. He talks the Rim out of paying, watches Obra-Spira burn, and is gone before Tyromairon
+   comes looking for him: he has never stayed anywhere long enough to be found */
+const PRM='PRIMERCER',RIMK='A KING OF THE RIM';Object.assign(WHO,{[PRM]:'#9aff3a',[RIMK]:'#e8c878'});
+function burnTex(seed){const R=C.mulberry(seed),[c,g]=C.cvs(256,128);g.fillStyle='#1a0604';g.fillRect(0,0,256,128);
+  for(let i=0;i<260;i++){const x=R()*256,y=R()*128,r=2+R()*9,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(255,${120+R()*100|0},40,.95)`);gr.addColorStop(1,'rgba(255,60,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}return C.tex(c)}
+FILMS.primercer={need:['primercer','tyromairon','tyrotaronus'],
+  build(D){const S=D.S;D.sets={};D.looks={};const mk=n=>{const G=new THREE.Group();S.add(G);D.sets[n]=G;return G};
+    /* a world of the Rim at dusk, and its three kings */
+    {const G=mk('rim');D.looks.rim={bg:new THREE.Color(0x3a2a24),fog:new THREE.Fog(0x6a4a3a,40,240)};
+      G.add(skyDome(skyTex([[0,'#0c1418'],[.38,'#1e3438'],[.49,'#8a5a3a'],[.54,'#f0b070'],[.58,'#4a3028'],[1,'#1a1210']])));
+      G.add(new THREE.HemisphereLight(0xffc8a0,0x30241c,1.1));const k=new THREE.DirectionalLight(0xffb070,1.6);k.position.set(-8,5,-12);G.add(k);const r=new THREE.DirectionalLight(0x9aff3a,1.1);r.position.set(6,5,8);G.add(r);
+      const gr=new THREE.Mesh(new THREE.PlaneGeometry(400,400),LB(0xffffff,{map:grainTex([96,78,62],21)}));gr.rotation.x=-Math.PI/2;G.add(gr);
+      /* its city on the horizon: domes and towers */
+      const R=C.mulberry(23),st=LB(0x8a7466);for(let i=0;i<30;i++){const a=-.6+R()*1.2+Math.PI*(i%2),d=110+R()*60,x=Math.sin(a)*d,z=Math.cos(a)*d,h=8+R()*30;
+        const t=new THREE.Mesh(new THREE.CylinderGeometry(2+R()*3,3+R()*3,h,8),st);t.position.set(x,h/2,z);G.add(t);const dm=new THREE.Mesh(new THREE.SphereGeometry(3+R()*3,12,8,0,6.3,0,1.6),st);dm.position.set(x,h,z);G.add(dm);
+        const w=glowS(0xffc070,3,.6);w.position.set(x,h*.7,z);G.add(w)}
+      D.gfire=glowS(0x9aff3a,3,0);G.add(D.gfire)}
+    /* above Obra-Spira: a black rock in the dark, the world burning below it, and the fleets going in */
+    {const G=mk('void');D.looks.void={bg:new THREE.Color(0x030208),fog:null};
+      G.add(starsP(1200,280,71,1.5));const gx=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshBasicMaterial({map:galaxyTex(29),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,opacity:.5}));gx.position.set(60,70,-160);gx.rotation.z=.5;G.add(gx);
+      G.add(new THREE.HemisphereLight(0x8a7aa0,0x200808,.9));const k=new THREE.DirectionalLight(0xff8a4a,1.8);k.position.set(0,-6,-10);G.add(k);const r=new THREE.DirectionalLight(0x9aff3a,1);r.position.set(4,6,8);G.add(r);
+      const t=burnTex(17);D.planet=new THREE.Mesh(new THREE.SphereGeometry(34,48,32),new THREE.MeshPhongMaterial({color:0x2a1010,map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.9}));D.planet.position.set(0,-30,-78);G.add(D.planet);
+      D.pglow=glowS(0xff5a20,110,.35);D.pglow.position.copy(D.planet.position);G.add(D.pglow);
+      const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(3.2,1),PH(0x15121c,{specular:0x4a4a5a,shininess:30}));rock.scale.set(1.5,.42,1.3);rock.position.set(0,-1.3,0);G.add(rock);
+      D.fleet=[];const R=C.mulberry(5);for(let i=0;i<40;i++){const f=glowS(i%3?0xffd0a0:0xaaccff,1.2,.9);G.add(f);const a=R()*6.28,from=new V3(Math.cos(a)*140,20+R()*60,Math.sin(a)*60+40);D.fleet.push({f,from,ph:R()})}
+      D.emb=glowS(0x9aff3a,4,0);D.emb.position.set(.3,.6,.2);G.add(D.emb);D.fall=glowS(0xff3a4a,6,0);G.add(D.fall);
+      /* the rift he leaves by: a ring of green fire */
+      D.rift=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(1.7,.16,8,48),new THREE.MeshBasicMaterial({color:0x9aff3a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));D.rift.add(ring);
+      const core=new THREE.Mesh(new THREE.CircleGeometry(1.6,40),new THREE.MeshBasicMaterial({color:0x0a1a04,transparent:true,opacity:.92,side:THREE.DoubleSide}));D.rift.add(core);const rg=glowS(0x9aff3a,7,.6);D.rift.add(rg);
+      D.rift.position.set(0,1.9,-3.6);G.add(D.rift)}
+    D.A={prim:figure('primercer',3.05),mair:figure('tyromairon',3.05)};
+    for(let i=1;i<=3;i++){const F=figure('tyrotaronus',2.6,true);if(!F)continue;F.mats.forEach(m=>m.color.lerp(new THREE.Color(['#b08a5a','#8a6a7a','#6a8a7a'][i-1]),.5));F.model.traverse(o=>{if(o.userData.blade)o.visible=false});try{crown(F)}catch(e){}D.A['k'+i]=F}
+    for(const k in D.A)if(D.A[k])S.add(D.A[k].root)},
+  tick(D,dt,s,k){if(s.set!=='void')return;D.planet.rotation.y+=dt*.03;D.rift.rotation.z+=dt*1.6;D.rift.visible=s.ph==='rift';
+    const burn=s.ph==='after'||s.ph==='tym'?.32:.9;D.planet.material.emissiveIntensity=burn;D.pglow.material.opacity=burn*.38;
+    for(const o of D.fleet){const u=(E.t*.08+o.ph)%1;o.f.visible=burn>.5;o.f.position.copy(o.from).lerp(D.planet.position,u);o.f.material.opacity=.9*Math.sin(u*Math.PI)}},
+  shots:[
+    {set:'rim',ph:'rim',dur:6.5,card:{g:'The Rim of Cyrannus',t:'WHAT HAPPENS TO RULERS',s:'The Oilkoumene Empire'},cam:[[9,5,-12],[6,3.6,-8],[0,1.6,2]]},
+    {set:'rim',ph:'rim',who:PRM,text:'Eleven worlds of the Rim. Eleven little crowns, all paying my brother for the honour of kneeling.',cam:[[1.4,2.3,7.4],[1.1,2.4,6.6],'prim']},
+    {set:'rim',ph:'rim',who:PRM,text:'So stop paying him. Just stop. And see what happens.',spread:true,cam:[[-.9,1.9,3.6],[-.7,2,3],'prim']},
+    {set:'rim',ph:'rim',who:RIMK,text:'And when the Emperor comes for us?',cam:[[2.2,2.1,1],[1.9,2.1,1.5],'k2']},
+    {set:'rim',ph:'rim',who:PRM,text:'Oh, he will not have time for you. I promise.',min:4.8,laugh:true,fout:true,cam:[[2.4,1.7,2.8],[1.8,1.8,2.2],'prim']},
+    {set:'void',ph:'watch',dur:6.5,fin:true,card:{g:'Obra-Spira',t:'',s:'That same night'},cam:[[5,4.2,9],[3,3.2,6.6],[0,-6,-60]]},
+    {set:'void',ph:'watch',who:PRM,text:'There it goes. The first world he ever took.',cam:[[1.4,2.2,-3.8],[1.1,2.3,-3.2],'prim']},
+    {set:'void',ph:'watch',who:PRM,text:'Chaos is not a ruler, brother. It is what happens to rulers.',min:5,fout:true,cam:[[-.6,1.9,-2.6],[-.5,2,-2.2],'prim']},
+    {set:'void',ph:'after',dur:6,fin:true,cam:[[6,3.4,6.4],[4.6,2.8,5],[0,1.2,0]]},
+    {set:'void',ph:'tym',who:TYM,text:'Primercer! I know whose work this was.',cam:[[1.4,2.3,-3.6],[1.1,2.4,-3],'mair']},
+    {set:'void',ph:'tym',who:TYM,text:'Run, then. Wherever you go, I will collect what you owe me.',min:4.6,fout:true,cam:[[-1.2,2,-2.8],[-1,2.1,-2.4],'mair']},
+    {set:'void',ph:'rift',dur:7,fin:true,end:true,cam:[[5.4,2.6,5],[4.2,2.3,3.8],[0,1.7,-2.4]]}],
+  act(D,s,k,dt,once){const A=D.A,ph=s.ph;
+    if(ph==='rim'){const p=s.spread?mix(STAND,SPREAD,ez(k/.8)):s.laugh?Object.assign({},STAND,{head:-.25+Math.sin(k*9)*.06*(k>1.4&&k<3.4?1:0),lean:-.06}):s.who===PRM?mix(STAND,P({ra:-.9,raz:.3,la:-.2,head:.04}),.7):GUARD;
+      put(A.prim,0,0,0,0,p,talk(s,PRM,k));
+      [[-2.2,4.4],[0,4.8],[2.2,4.4]].forEach(([x,z],i)=>{const F=A['k'+(i+1)];if(F)put(F,x,0,z,Math.PI,Object.assign({},kneelOf(F),{head:s.who===RIMK&&i===1?-.25:.45}),s.who===RIMK&&i===1?talk(s,RIMK,k):0)});
+      D.gfire.position.set(0,1.6,0);D.gfire.material.opacity=s.laugh?clamp((k-2.4)/.6)*.9:0;D.gfire.scale.setScalar(3+(s.laugh?clamp(k-2.4)*5:0));
+      if(s.laugh&&once('fire',2.4)){spark2(new V3(0,1.4,0),{n:160,sp:9,up:3,c1:0x9aff3a,c2:0xeaffa0,life:1});C.blip(90,30,.9,'sawtooth',.08);E.flA=.5;$('#enFl').style.background='#9aff3a'}
+      if(s.laugh)for(const t of [1.5,1.8,2.1])if(once('l'+t,t))C.blip(520,300,.12,'triangle',.03)}
+    if(ph==='watch')put(A.prim,0,0,0,Math.PI,s.who?mix(STAND,P({la:-.6,laz:.5,head:.1}),.6):STAND,talk(s,PRM,k));
+    if(ph==='after'||ph==='tym'){/* he is long gone: Tyromairon comes down onto the rock, and finds only embers */
+      D.emb.material.opacity=ph==='after'?Math.max(0,.8-k*.12):0;
+      if(ph==='after'){const u=clamp((k-1.2)/1.4);D.fall.position.set(0,lerp(50,1.4,eo(u)),0);D.fall.scale.set(3,u<1?18:6,1);D.fall.material.opacity=u<=0?0:u<1?.9:Math.max(0,.9-(k-2.6)*1.2);
+        if(once('land',2.6)){spark2(new V3(0,.2,0),{n:120,sp:7,up:2,c1:0xff3a4a,c2:0xffffff});E.flA=.6;$('#enFl').style.background='#ffd0d0';C.blip(90,30,.8,'sawtooth',.08);E.shake=.8}
+        if(k>2.5)put(A.mair,0,0,0,Math.PI*.9+Math.sin(k*.9)*.5,mix(kneelOf(A.mair),GUARD,ez((k-2.7)/1.2)))}
+      else{D.fall.material.opacity=0;put(A.mair,0,0,0,Math.PI,s.text.startsWith('Run')?mix(GUARD,POINT,ez((k-.4)/.6)):GUARD,talk(s,TYM,k))}}
+    else{D.emb.material.opacity=0;if(D.fall)D.fall.material.opacity=0}
+    if(ph==='rift'){/* and he walks into a ring of green fire, laughing, and is gone */
+      const u=clamp(k/4.2),z=lerp(2.4,-3.6,u),gone=k>4.3;D.rift.scale.setScalar(k<.6?ez(k/.6):gone?Math.max(.001,1-ez((k-4.6)/1.2)):1);
+      if(!gone)put(A.prim,0,0,z,Math.PI,u<1?run(STAND,k*6,.4):STAND);
+      if(once('in',4.3)){spark2(new V3(0,1.8,-3.4),{n:160,sp:7,up:1,c1:0x9aff3a,c2:0xeaffa0,life:1});E.flA=.55;$('#enFl').style.background='#9aff3a';C.blip(140,900,.5,'sawtooth',.05)}
+      for(const t of [2.6,2.9,3.2,3.5])if(once('l'+t,t))C.blip(560,320,.12,'triangle',.03)}}};
+BOOKS.primercer={id:'primercer',name:'Primercer',sub:'Vector of Chaos',glow:['#3a7010','#14300a'],rim:[0x9aff3a,0x4a9a1a],emb:'rgba(180,255,90,.9)',pages:[
+  `<div class="kk">Primercer · The Ending</div><h3>What Happens to Rulers</h3><div class="orn">◆ ◆ ◆</div>
+   <p class="dc">No one saw him do it. The worlds of the Rim simply stopped paying. Half of Cyrannus took up arms, and the fleets reached Obra-Spira before morning.</p>`,
+  `<p>By the time Tyromairon understood whose work it was, he had no empire left to defend. Primercer was the reason the Oilkoumene Empire fell.</p>
+   <p>He did not take the throne. He has never wanted one. Chaos, he says, is not a ruler; it is what happens to rulers.</p>`,
+  `<p>He had been Archamus’s disciple for a while, too, until it stopped being fun. He serves no one, and nothing for long.</p>
+   <p>Tyromairon has been trying to collect on that debt ever since, and Primercer has never stayed anywhere long enough to be found.</p><div class="end">THE END</div><div class="sig"></div><div class="done">Primercer’s campaign is complete.</div>`]};
 /* their books: what became of them, and nothing more */
 Object.assign(BOOKS,{
   tyromairon:{id:'tyromairon',name:'Tyromairon',sub:'Vector of Darkness<br>Emperor of the Oilkoumene',glow:['#7a1020','#3a0610'],rim:[0xff2a3a,0x8c0f1c],emb:'rgba(255,90,100,.9)',pages:[

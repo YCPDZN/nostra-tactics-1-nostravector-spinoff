@@ -18,7 +18,7 @@ On phones and tablets it fits the screen in either orientation; landscape gives 
 | --- | --- |
 | `index.html` | The menu: scene, cubes, panels, audio and input |
 | `battle.js` | The battle: field, soldiers, officers, combat, HUD, victory and defeat |
-| `ending.js` | The endings: Obsidnia's and each Tyro brother's cutscene after Chapter 5, then the ending book |
+| `ending.js` | The endings: Obsidnia's, Primercer's and each Tyro brother's cutscene after Chapter 5, then the ending book |
 | `three-bundle.js` | three.js r160 with GLTFLoader and SkeletonUtils, bundled for offline use |
 | `fonts.css` | Archivo Narrow and PT Serif, embedded |
 | `model.js` | The Obsidnia model as base64, so the page can load it from disk |
@@ -266,7 +266,7 @@ All three appear in Free mode once the chapter before them has been won, from ei
 
 ## Primercer's campaign
 
-After the Apotheosis and the Exodus from Obra-Spira, where he leads his own forces as the third party, Primercer has become Archamus's disciple (as he does in the brothers' Chapter 3). In all three of his last chapters he leads his own forces with his four sub-officers, Kaotheron, Ataxion, Dysnomar and Strobion (`PRIM_OFF`). His campaign has no ending film; winning Chapter 5 completes it.
+After the Apotheosis and the Exodus from Obra-Spira, where he leads his own forces as the third party, Primercer has become Archamus's disciple (as he does in the brothers' Chapter 3). In all three of his last chapters he leads his own forces with his four sub-officers, Kaotheron, Ataxion, Dysnomar and Strobion (`PRIM_OFF`). Winning Chapter 5 completes his campaign and plays his own ending (`ending:'primercer'`).
 
 | Chapter | Battle | Enemy | Win by |
 |---|---|---|---|
@@ -275,6 +275,17 @@ After the Apotheosis and the Exodus from Obra-Spira, where he leads his own forc
 | 5 | **Siege of Steca** (`STECA_SIEGE`), 45 minutes | Obsidnia, with Alenia, Horpmala, Hamadalia IX and Gor'er'garen'dur, holding his castle on Steca | destroying the castle, or defeating Obsidnia |
 
 The two sieges use the castle from the Defense of Obra-Spira (`castle:` the leader whose HQ it is): your troops make for it, and every one inside its walls wears it down. In Free mode, the Battle against Apolinothanatus and the Siege of Steca can be played from either side once Primercer has reached them. From the Conqrix side of the Siege of Steca you hold the castle: win by defeating Primercer or holding out until time runs out (*Steca has held!!*), and lose if the castle falls. The Siege of Obra-Spira is Free mode's Defense of Obra-Spira, from Primercer's side.
+
+### His ending
+
+**What Happens to Rulers** (`FILMS.primercer` and `BOOKS.primercer` in `ending.js`; watch it with `?ending=primercer`). It follows NOSTRAVECTOR's Codex: Primercer is why the Oilkoumene Empire fell, though no one saw him do it.
+
+- On a world of the Rim at dusk, Primercer talks three crowned kings of the Rim into no longer paying his brother. When one asks what happens when the Emperor comes for them, he promises that Tyromairon will not have time, and laughs in a burst of green fire.
+- That same night he stands on a black rock above Obra-Spira, watching it burn as the fleets go in: "Chaos is not a ruler, brother. It is what happens to rulers."
+- Later Tyromairon comes down onto the rock and finds only green embers. He swears to collect what Primercer owes him.
+- Primercer walks into a ring of green fire, laughing, and is gone.
+
+The book: no one saw him do it. He never took the throne, he was Archamus's disciple only until it stopped being fun, and he has never stayed anywhere long enough to be found.
 
 ## Saving and loading
 

@@ -1041,7 +1041,8 @@ const STECA_SIEGE={short:'Chapter 5',title:'Chapter 5: Siege of Steca',seed:719,
   morale:[7,7],troops:[.95,.75],
   bg:`Primercer has brought his forces to Steca and laid siege to it. Obsidnia, Emperor of the Conqrix Empire, holds it from his castle, with Alenia, ${HORP}, ${HAMA} and ${GOR}.`,
   win:['Destroy the castle','Defeat Obsidnia'],lose:['{you} is defeated','Time runs out'],
-  priv:`Get your troops inside the castle walls and keep them there: every one of them wears the castle down. ${GOR} and ${HORP} hit hardest; do not fight them in the open.`};  /* each brother who wins it gets his own ending: his film, then his book (ending.js) */
+  priv:`Get your troops inside the castle walls and keep them there: every one of them wears the castle down. ${GOR} and ${HORP} hit hardest; do not fight them in the open.`,
+  ending:'primercer'};  /* winning it ends his campaign with his own ending (ending.js) */  /* each brother who wins it gets his own ending: his film, then his book (ending.js) */
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
@@ -1155,7 +1156,7 @@ function apolinFree(){const A=APOLIN,base={...A,short:'Battle against Apolinotha
   return {...flip(base),bg:'Primercer, the disciple of Archamus, has come to meet Apolinothanatus in battle before the Solar Sanctum, with his four sub-officers.',
     win:['Defeat Primercer'],lose:['{you} is defeated','Apolinothanatus is defeated','Time runs out'],priv:'Primercer answers to no one, and his sub-officers fight as wildly as he does. Hold together and let them come to you.'}}
 const SSIEGE_SIDES=[{id:'primercer',label:"Primercer's Forces",sub:'Bring the castle down'},{id:'conqrix',label:'Conqrix Empire',sub:'Hold the castle under Obsidnia'}];
-function stecaSiegeFree(){const A=STECA_SIEGE,base={...A,short:'Siege of Steca',title:'Siege of Steca',free:true,intro:null};
+function stecaSiegeFree(){const A=STECA_SIEGE,base={...A,short:'Siege of Steca',title:'Siege of Steca',free:true,intro:null,ending:null};
   if(sideSel===0)return base;
   return {...flip(base),timeWin:'Steca has held!!',bg:'Primercer has laid siege to Steca. Obsidnia holds it from his castle, and Primercer will stop at nothing to bring it down.',
     win:['Defeat Primercer','Hold the castle until time runs out'],lose:['{you} is defeated','Obsidnia is defeated','The castle falls'],priv:'Primercer\'s troops will head straight for the castle, and every one of them inside its walls brings it closer to falling. Drive them out.'}}
