@@ -768,12 +768,13 @@ let padPrev={};
 function player(dt){
   const P=B.P;let ix=0,iz=0;
   if(keys.d||keys.arrowright)ix+=1;if(keys.a||keys.arrowleft)ix-=1;if(keys.w||keys.arrowup)iz+=1;if(keys.s||keys.arrowdown)iz-=1;
+  if(TC.id!==null){ix+=TC.x;iz+=TC.y}
   let p=null;try{p=[...(navigator.getGamepads?.()||[])].find(Boolean)}catch(e){}
   if(p){const ax=p.axes||[],b=p.buttons||[];if(Math.abs(ax[0])>.2)ix+=ax[0];if(Math.abs(ax[1])>.2)iz-=ax[1];if(b[14]?.pressed)ix-=1;if(b[15]?.pressed)ix+=1;if(b[12]?.pressed)iz+=1;if(b[13]?.pressed)iz-=1;
     const now={j:b[2]?.pressed||b[0]?.pressed,k:b[3]?.pressed,l:b[1]?.pressed,m:b[8]?.pressed,Escape:b[9]?.pressed};
     for(const k in now)if(now[k]&&!padPrev[k])press(B.over&&k==='j'?'Enter':k);padPrev=now;}
   P.stun=(P.stun||0)-dt;P.down=(P.down||0)-dt;P.hitsT=(P.hitsT||0)-dt;
-  const held=keys.shift||keys.u||!!(p&&(p.buttons[4]?.pressed||p.buttons[5]?.pressed));
+  const held=keys.shift||keys.u||TC.guard||!!(p&&(p.buttons[4]?.pressed||p.buttons[5]?.pressed));
   P.guard=held&&P.stun<=0&&P.down<=0&&P.atkT<=0&&B.vecT<=0;
   if(P.stun>0||P.down>0){ix=0;iz=0}
   const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
@@ -1312,6 +1313,50 @@ addEventListener('keydown',e=>{if(C.state()!=='battle')return;const k=norm(e.key
 addEventListener('keyup',e=>{keys[norm(e.key).toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 window.addEventListener('pointerdown',e=>{if(C.state()!=='battle'||!B)return;if(B.over&&B.resShown){press('Enter');return}if(!B.paused&&e.target.closest('#gl,#ui')&&!e.target.closest('button'))press('j')});
+
+/* touch controls: a stick and buttons outside the 640x480 frame (in the black bars in landscape, under the picture in
+   portrait), shown on touch screens while a battle is being fought. Tapping the picture still attacks */
+const TC={x:0,y:0,id:null,guard:false,touch:matchMedia('(pointer:coarse)').matches};
+{const st=document.createElement('style');st.textContent=`
+#tc{position:fixed;inset:0;pointer-events:none;z-index:6;display:none;--b:clamp(46px,14.5vmin,66px);--s:clamp(92px,29vmin,136px);font:italic 700 12px/1 'Archivo Narrow',sans-serif;color:#eef;-webkit-user-select:none;user-select:none}
+#tc.on{display:block}
+#tc>*{pointer-events:auto;touch-action:none;position:absolute}
+.tcst{left:max(14px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:var(--s);height:var(--s);border-radius:50%;
+  background:radial-gradient(circle,rgba(40,44,90,.55) 0 55%,rgba(20,22,50,.75) 56%);border:2px solid #555a8a;box-shadow:inset 0 0 12px #000}
+.tcst i{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c8ccff,#5a60a8 60%,#262a5a);border:2px solid #1a1c3a;box-shadow:0 2px 6px #000}
+.tcb{width:var(--b);height:var(--b);border-radius:50%;display:grid;place-items:center;text-align:center;border:2px solid #555a8a;background:radial-gradient(circle at 40% 35%,rgba(70,76,150,.85),rgba(16,18,44,.85));
+  box-shadow:0 2px 6px #000;text-shadow:1px 1px 0 #000;padding:0;color:inherit;font:inherit}
+.tcb.dn{filter:brightness(1.7);transform:scale(.94)}
+.tcb[data-tk=j]{right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:calc(var(--b)*1.25);height:calc(var(--b)*1.25);border-color:#c8a040;font-size:14px}
+.tcb[data-tk=k]{right:calc(max(14px,env(safe-area-inset-right)) + var(--b)*1.25 + 8px);bottom:max(16px,env(safe-area-inset-bottom))}
+.tcb[data-tk=l]{right:max(14px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + var(--b)*1.25 + 8px);border-color:#b070ff}
+.tcb[data-tk=g]{right:calc(max(14px,env(safe-area-inset-right)) + var(--b)*1.25 + 8px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + var(--b)*1.25 + 8px)}
+.tcb.sm{width:calc(var(--b)*.75);height:calc(var(--b)*.75);font-size:11px;top:max(12px,env(safe-area-inset-top));bottom:auto}
+.tcb[data-tk=Escape]{right:max(14px,env(safe-area-inset-right))}
+.tcb[data-tk=m]{right:calc(max(14px,env(safe-area-inset-right)) + var(--b)*.75 + 8px)}
+`;document.head.append(st)}
+const tcEl=document.createElement('div');tcEl.id='tc';
+tcEl.innerHTML=`<div class="tcst" id="tcSt"><i></i></div><button class="tcb" data-tk="j">ATTACK</button><button class="tcb" data-tk="k">CHARGE</button>
+<button class="tcb" data-tk="l">VECTOR</button><button class="tcb" data-tk="g">GUARD</button><button class="tcb sm" data-tk="Escape">❚❚</button><button class="tcb sm" data-tk="m">MAP</button>`;
+document.body.append(tcEl);
+const tcSt=$('#tcSt'),tcKnob=tcSt.firstChild,buzz=()=>{if(C.S.vib!=='Off')try{navigator.vibrate?.(8)}catch(e){}};
+function tcMove(e){const r=tcSt.getBoundingClientRect(),R=r.width/2;let dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
+  TC.x=Math.abs(dx)<.15?0:dx;TC.y=Math.abs(dy)<.15?0:-dy;tcKnob.style.transform=`translate(${dx*R*.62}px,${dy*R*.62}px)`}
+function tcEnd(e){if(e.pointerId!==TC.id)return;TC.id=null;TC.x=TC.y=0;tcKnob.style.transform=''}
+tcSt.addEventListener('pointerdown',e=>{e.preventDefault();TC.id=e.pointerId;tcSt.setPointerCapture(e.pointerId);C.audioOn();tcMove(e)});
+tcSt.addEventListener('pointermove',e=>{if(e.pointerId===TC.id)tcMove(e)});
+tcSt.addEventListener('pointerup',tcEnd);tcSt.addEventListener('pointercancel',tcEnd);
+tcEl.querySelectorAll('.tcb').forEach(b=>{const k=b.dataset.tk;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('dn');buzz();if(k==='g'){TC.guard=true;C.audioOn()}else press(k)});
+  const up=()=>{b.classList.remove('dn');if(k==='g')TC.guard=false};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+  b.addEventListener('contextmenu',e=>e.preventDefault())});
+addEventListener('touchstart',()=>{TC.touch=true},{passive:true,capture:true});
+/* shown only while the battle can be played: not when paused, in a cutscene, or over */
+let tcWas=false;
+function tcShow(){const on=TC.touch&&C.state()==='battle'&&!!B&&!B.paused&&!B.cut&&!B.over;if(on===tcWas)return;tcWas=on;tcEl.classList.toggle('on',on);
+  if(!on){TC.id=null;TC.x=TC.y=0;TC.guard=false;tcKnob.style.transform='';tcEl.querySelectorAll('.dn').forEach(b=>b.classList.remove('dn'))}
+  else $('#bHelp').textContent='Stick moves · ATTACK combo · CHARGE · VECTOR attack · hold GUARD · tap the picture to attack'}
+(function tcLoop(){tcShow();requestAnimationFrame(tcLoop)})();
 
 window.OBB={prepare,start,frame,snapshot,abort,mkGrunt:makeGrunt,dbg:()=>B,world:()=>world};
 })();

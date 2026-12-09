@@ -10,6 +10,8 @@ Open `index.html` in a browser. It works offline and straight from disk, with no
 
 Controls: mouse or touch, arrow keys with Enter and Esc, or a gamepad (D-pad or stick, A to confirm, B to go back).
 
+On phones and tablets it fits the screen in either orientation; landscape gives the biggest picture. In battle, touch screens get an on-screen stick and ATTACK, CHARGE, VECTOR, GUARD (hold), MAP and pause buttons, placed in the black bars in landscape and under the picture in portrait. Tapping the picture also attacks, skips cutscenes and closes the results.
+
 ## Files
 
 | File | What it is |

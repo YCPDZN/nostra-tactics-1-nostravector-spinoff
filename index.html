@@ -14,7 +14,7 @@
    LAYOUT: everything is laid out in a fixed 640x480 stage, scaled to fit with black bars. */
 html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#fff;font:500 18px/1.25 'Archivo Narrow',Arial Narrow,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-#tv{position:absolute;left:50%;top:50%;width:640px;height:480px;transform:translate(-50%,-50%) scale(var(--k,1));overflow:hidden;background:#000}
+#tv{position:fixed;left:50%;top:50%;width:640px;height:480px;transform:translate(-50%,-50%) scale(var(--k,1));overflow:hidden;background:#000}
 #gl{position:absolute;inset:0;width:640px;height:480px}
 #ui{position:absolute;inset:0;pointer-events:none}
 #ui button,#ui [data-hover]{pointer-events:auto}
@@ -286,8 +286,9 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- fit the 640x480 TV ---------- */
 const tv=$('#tv');
-const fit=()=>tv.style.setProperty('--k',Math.min(innerWidth/640,innerHeight/480));
-addEventListener('resize',fit);fit();
+/* the visible size: on phones innerWidth can be wider than the screen, so read the root's client box */
+const fit=()=>{const e=document.documentElement;tv.style.setProperty('--k',Math.min(e.clientWidth/640,e.clientHeight/480))};
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));visualViewport?.addEventListener('resize',fit);fit();
 
 /* ---------- settings ---------- */
 const DEF={diff:'Normal',music:5,sfx:7,sound:'Stereo',vib:'On',subs:'On',drift:5,map:'Minimap',muted:false};
