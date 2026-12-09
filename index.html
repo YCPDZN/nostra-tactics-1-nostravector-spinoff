@@ -925,10 +925,9 @@ const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time
    Obsidnia's and Tyromairon's, and show as yellow T shapes on the briefing map. Away from the Sanctum (noSanctum) */
 /* Oilkoumene sub-officers: generic officers with names of their own. In battle they use the Oilkoumene model
    (a clone of Tyrotaronus's) tinted towards their army's colour, and fight like him. No encounter or defeat cutscenes */
-/* Librae, Tyromairon's wife: an Oilkoumene sub-officer in a rose colour of her own on either side (LIBRAE in ROSTER) */
-const SUBS={Librae:{model:'tyrotaronus',tint:'#c45a8a'},Skotarion:{model:'tyrotaronus'},Nyxaeon:{model:'tyrotaronus'},Kaotheron:{model:'tyrotaronus'},Ataxion:{model:'tyrotaronus'},Dysnomar:{model:'tyrotaronus'},Strobion:{model:'tyrotaronus'},
-  /* Chapter 3: Gor'er'garen'dur's brother, on his model in a steel tint; Alenia on her own model, in her own colours (keep) */
-  "Trigor'garen'dur":{model:'gorer',tint:'#6a7890'},Alenia:{model:'alenia',keep:true},
+const SUBS={Skotarion:{model:'tyrotaronus'},Nyxaeon:{model:'tyrotaronus'},Kaotheron:{model:'tyrotaronus'},Ataxion:{model:'tyrotaronus'},Dysnomar:{model:'tyrotaronus'},Strobion:{model:'tyrotaronus'},
+  /* Chapter 3: Gor'er'garen'dur's brother, on his model in a steel tint */
+  "Trigor'garen'dur":{model:'gorer',tint:'#6a7890'},
   /* Chapter 4: Hamadalia IX's sub-officers look like him without his helmet; the Minotaurus are Horpmala's kind, each in a colour of its own */
   Varrox:{model:'hamadalian',keep:true},Cassivex:{model:'hamadalian',keep:true},Septimar:{model:'hamadalian',keep:true},Aurelix:{model:'hamadalian',keep:true},Decimor:{model:'hamadalian',keep:true},
   Gorvath:{model:'horpmala',tint:'#7a7a86'},Skarnox:{model:'horpmala',tint:'#d8c8a0'},Velkrath:{model:'horpmala',tint:'#5aa040'},
@@ -1077,8 +1076,8 @@ const ROSTER=[
   {id:'horpmala',n:HORP,st:[['Life',98],['Vector',88,1],['Attack',96],['Defense',72],['Speed',70]],w:'Weapon: Claws, horns and wings'},
   /* the bare-headed Hamadalian sub-officers' model: not offered as a character of its own */
   {id:'hamadalian',n:'Hamadalian',npc:true,st:[['Life',70],['Vector',60,1],['Attack',70],['Defense',80],['Speed',60]],w:'Weapon: Energy gladius and scutum'},
-  /* Librae: a sub-officer, not offered as a character. Her model is the Oilkoumene one (Tyrotaronus's) in her own colour */
-  {id:'librae',n:'Librae',npc:true,of:'tyrotaronus',tint:'#c45a8a',st:[['Life',70],['Vector',72,1],['Attack',72],['Defense',74],['Speed',72]],w:'Weapon: Energy sword (bracer emitter)'},
+  /* Librae, Tyromairon's wife: the Oilkoumene model (Tyrotaronus's) in a rose colour of her own, on either side */
+  {id:'librae',n:'Librae',of:'tyrotaronus',tint:'#c45a8a',st:[['Life',70],['Vector',78,1],['Attack',78],['Defense',66],['Speed',88]],w:'Weapon: Energy sword (bracer emitter)'},
   {id:'alenia',n:'Alenia',st:[['Life',74],['Vector',94,1],['Attack',78],['Defense',70],['Speed',80]],w:'Weapon: Crystal staff'},
   {id:'gorer',n:GOR,st:[['Life',94],['Vector',72,1],['Attack',96],['Defense',90],['Speed',44]],w:'Weapon: War hammer, twin blades and shoulder cannon'},
   /* campaign only, and only once every other campaign is done: not offered in Free mode */
@@ -1112,7 +1111,7 @@ const CODEX=[
   {t:'Tyromairon',id:'tyromairon',sub:'Oilkoumene · Leader of his own forces',v:'Vector of Darkness',al:'Neutral Evil',p:['An Oilkoumene and one of the first sons of Lord Zark. He serves no cause but his own advantage.','Leads his own forces, with his brothers Tyrotaronus and Tyronihlus as officers, beside Lord Zark\'s Legion. His wife is Librae, an Oilkoumene too.']},
   {t:'Tyronihlus',id:'tyronihlus',sub:'Oilkoumene · Tyromairon\'s forces',v:'Vector of Order',al:'Lawful Evil',p:['An Oilkoumene and a son of Lord Zark. To him, order means obedience to whoever is strongest.','Serves as an officer under his older brother Tyromairon, and carries out his will without question.']},
   {t:'Tyrotaronus',id:'tyrotaronus',sub:'Oilkoumene · Tyromairon\'s forces',v:'Vector of Neutrality',al:'True Neutral',p:['An Oilkoumene and a son of Lord Zark. He cares only for balance, not for good or evil.','In the Apotheosis he fights as an officer under his brother Tyromairon.']},
-  {t:'Librae',id:'librae',sub:'Oilkoumene · Wife of Tyromairon',p:['A female Oilkoumene, and the wife of Tyromairon.','In the Apotheosis she fights under Archamus, against her husband and his brothers. In the Exodus from Obra-Spira she stands at Tyromairon\'s side.']},
+  {t:'Librae',id:'librae',sub:'Oilkoumene · Wife of Tyromairon',p:['A female Oilkoumene, and the wife of Tyromairon. She fights like a duellist: quick lunges, crossing cuts and a long running thrust.','In the Apotheosis she fights under Archamus, against her husband and his brothers. In the Exodus from Obra-Spira she stands at Tyromairon\'s side.']},
   {t:'Apolinothanatus',id:'apolinothanatus',sub:'Oilkoumene · Order of Archamus',v:'Vector of Light',al:'Neutral Good',p:['An Oilkoumene and a son of Lord Zark. He was once the Vector of Despair (Neutral Evil), until he turned from his father.','The only son of Zark who serves Archamus, his uncle. He stands guard at the Sanctum gate.']},
   {t:'Alenia',id:'alenia',sub:'Empress of the Conqrix Empire',p:['Empress of the Conqrix Empire. On Steca she stands at Gor\'er\'garen\'dur\'s side when Obsidnia\'s forces invade.','She fights with a crystal staff. Her crown of living crystal glows with the same purple light as the staff.'],
     alt:{when:()=>(PROG.done.obsidnia||0)>=3,p:['Empress of the Conqrix Empire. After the invasion of Steca she rules it beside its new Emperor, Obsidnia.','She is to be Obsidnia\'s wife. She fights with a crystal staff, and her crown of living crystal glows with the same purple light.']}},

@@ -29,7 +29,7 @@ Keep `index.html`, `battle.js`, `ending.js`, `three-bundle.js`, `fonts.css`, `mo
 
 ## Officers
 
-Obsidnia, Tyromairon, Archamus, Lord Zark, Taredesiba I, Tyronihlus, Tyrotaronus, Apolinothanatus and Primercer. Each one's stats and weapon are in the `ROSTER` array in `index.html` (placeholder numbers). To add an officer, pack the `.glb` into `models/<id>.js` in the same format and add a `ROSTER` entry with `file:'models/<id>.js'`.
+Obsidnia, Tyromairon, Archamus, Lord Zark, Taredesiba I, Tyronihlus, Tyrotaronus, Apolinothanatus and Primercer, and in Free mode also Hamadalia IX, Horpmala, Librae, Alenia and Gor'er'garen'dur. Each one's stats and weapon are in the `ROSTER` array in `index.html` (placeholder numbers). To add an officer, pack the `.glb` into `models/<id>.js` in the same format and add a `ROSTER` entry with `file:'models/<id>.js'`.
 
 ### Healing items
 
@@ -57,6 +57,8 @@ Every officer fights in a way that fits who they are. Each one has their own fou
 | Archamus | The Prime Good: righteous | Overhead hammer blow, wide hammer swing, uppercut, then a leaping judgment smash | Hammer thrust |
 | Apolinothanatus | Light: graceful | Flowing sweeps that lift him off his feet, a pirouette, then a rising full pirouette | Gliding dash |
 | Taredesiba I | The Emperor: the quickest fighter | Jab, cross, front kick (with his knee joints), then a spinning roundhouse | Flying knee |
+| Alenia | The Empress: poised and precise | Crystal-staff sweeps from each side, a thrust, then the crystal raised for a burst of light all round her | Gliding thrust |
+| Librae | A duellist's footwork | A lunging thrust, a backhand cut, two crossing cuts, then a leap that brings her blade down all round her | A long running thrust, the fastest charge |
 | Josiah Richards | The Prime Secretary: unhurried and exact | Long lashes of his golden chains from each hand, a double overhead chain slam, then a spinning sweep that hits three times all round | Both chains thrown forward, the longest reach of any move |
 
 Josiah Richards's golden chains run from each hand and follow his arms (`addChains` in `index.html`).
@@ -79,7 +81,7 @@ Chapter 1: The Apotheosis, the Infernal Legion against the Order of Archamus.
 
 - Infernal Legion: Lord Zark (leader, 6★) with officers Obsidnia and Primercer.
 - Tyromairon's Forces, allied with the Legion: Tyromairon (leader, 5★) with officers Tyrotaronus and Tyronihlus. They fight as a separate force in dark red, with their own leader, stars and officers.
-- Order of Archamus: Archamus (leader, 7★) with officer Apolinothanatus and sub-officer Librae.
+- Order of Archamus: Archamus (leader, 7★) with officers Apolinothanatus and Librae.
 
 On the briefing's Allies and Enemies pages only the leaders are shown, with yellow morale stars and troops. When a side has more than one force, left and right switch between their leaders. Officers are listed under their leader without stars; a leader with no officers has no Officers box.
 
@@ -125,12 +127,12 @@ Chapter 2 puts three armies on one field:
 | Force | Colour | Leader | Officers |
 |---|---|---|---|
 | Obsidnia's Forces (you, blue on the maps) | Purple | Obsidnia | none |
-| Tyromairon's Forces (enemy, red on the maps) | Dark red | Tyromairon | Tyronihlus, Tyrotaronus, and sub-officers Librae, Skotarion and Nyxaeon |
+| Tyromairon's Forces (enemy, red on the maps) | Dark red | Tyromairon | Tyronihlus, Tyrotaronus, Librae, and sub-officers Skotarion and Nyxaeon |
 | Primercer's Forces (third party, yellow on the maps) | Green | Primercer | Sub-officers Kaotheron, Ataxion, Dysnomar and Strobion |
 
 The colour is each army's own (its briefing box, uniforms and flags), from `FORCE`. On the maps, allies are always blue, enemies red and third parties yellow.
 
-Primercer's forces are a **third party**: they fight both other armies, and both fight them. On the briefing map their leader and officers are yellow T shapes with yellow arrows, and the briefing has a **Third Party** page alongside Allies and Enemies. The overview lists all three armies. In battle they are yellow on the radar and maps (officers as T shapes), in messages and in the pause screen's force boxes. Third-party officers go after the nearest officer of either other army, their troopers rush you like enemy troopers do, and in the Campaign Primercer retreats when beaten rather than falling. You win by defeating Tyromairon. The sub-officers are Oilkoumene with names of their own (`SUBS` in `index.html`). In battle they use the Oilkoumene model, a clone of Tyrotaronus's, tinted towards their army's colour with a blade to match, and fight with his moves. They have no encounter or defeat cutscenes, and in the Campaign they fall when beaten instead of retreating. Librae, Tyromairon's wife, is the exception to the army colour: she keeps a rose colour of her own (`tint` in `SUBS`) on either side. The battlefield has no Solar Sanctum (`noSanctum`): Obsidnia's and Primercer's HQs are stone forts, Tyromairon's a basalt fort in scorched ground.
+Primercer's forces are a **third party**: they fight both other armies, and both fight them. On the briefing map their leader and officers are yellow T shapes with yellow arrows, and the briefing has a **Third Party** page alongside Allies and Enemies. The overview lists all three armies. In battle they are yellow on the radar and maps (officers as T shapes), in messages and in the pause screen's force boxes. Third-party officers go after the nearest officer of either other army, their troopers rush you like enemy troopers do, and in the Campaign Primercer retreats when beaten rather than falling. You win by defeating Tyromairon. The sub-officers are Oilkoumene with names of their own (`SUBS` in `index.html`). In battle they use the Oilkoumene model, a clone of Tyrotaronus's, tinted towards their army's colour with a blade to match, and fight with his moves. They have no encounter or defeat cutscenes, and in the Campaign they fall when beaten instead of retreating. The battlefield has no Solar Sanctum (`noSanctum`): Obsidnia's and Primercer's HQs are stone forts, Tyromairon's a basalt fort in scorched ground.
 
 Any chapter can have a third party: give it `third` (the army's name), `thirdCmd` and `thirdOff`, a third entry in `morale` and `troops`, and optionally `cols` to set each leader's colour for that chapter. Its HQ goes in the top-left of the field.
 
@@ -141,7 +143,7 @@ Obsidnia travels to Steca, a planet of blue land and red rivers, to take it from
 | Force | Colour | Leader | Officers |
 |---|---|---|---|
 | Obsidnia's Forces (you) | Purple | Obsidnia | none |
-| Conqrix Tribes (enemy) | Bronze | Gor'er'garen'dur | Trigor'garen'dur (his brother) and Alenia, both sub-officers |
+| Conqrix Tribes (enemy) | Bronze | Gor'er'garen'dur | Alenia, and his brother Trigor'garen'dur as a sub-officer |
 
 Steca is its own world (`land:'steca'`): blue ground, grass and trees, dark blue roads, glowing red rivers, purple mountains under a violet sky, and none of Zark's scorched ground or lava. The briefing map is blue with red rivers too. Win by defeating Gor'er'garen'dur.
 
@@ -218,7 +220,7 @@ The lore so far:
 
 - The Prime Secretary, an entity with no name, only a title, reset reality back to the Big Bang, and two sons were born from it: Lord Zark, the Prime Evil, and his brother Archamus, the Prime Good.
 - The Oilkoumene is the species that all of Zark's sons belong to: Obsidnia, Tyromairon, Tyrotaronus, Tyronihlus, Primercer and Apolinothanatus. They are biological brothers, and each is a Vector.
-- Librae is a female Oilkoumene, married to Tyromairon. She is a sub-officer, not a playable character: under Archamus in the Apotheosis, and under Tyromairon in the Exodus from Obra-Spira. Her Codex entry shows the Oilkoumene model in her own colour (`of` and `tint` on her `ROSTER` entry, which has `npc` so she isn't offered as a character).
+- Librae is a female Oilkoumene, married to Tyromairon. She is an officer under Archamus in the Apotheosis, and under Tyromairon in the Exodus from Obra-Spira, and playable in Free mode. She uses the Oilkoumene model in a rose colour of her own on either side (`of` and `tint` on her `ROSTER` entry).
 
 | Character | Title | Alignment |
 | --- | --- | --- |
@@ -298,7 +300,7 @@ Enemy troopers are a real threat, as in the older Dynasty Warriors games:
 - Every hit stops your combo and staggers you for a moment. Five hits in a row knock you down, and you're briefly safe while you get up.
 - Stand still in a crowd and it will kill you. Keep moving, guard, or clear them with the Vector attack, which works even while you're staggered.
 
-Encounters work like Dynasty Warriors 2: the first time you come within reach of a playable enemy officer, the screen fades to black and cuts to them. The battle freezes, and in a letterboxed shot the officer turns to face you and strikes a pose. Their leader's name and their own name come up, and they say a line. Then it fades back to the battle. Each officer gets one cutscene per battle. Enter, J, Space or Esc (A, X or Start on a gamepad) skips it, and Options › Subtitles Off hides the line. Each officer has three lines, and one is picked at random each time. They're the same in every chapter and in free mode. The lines are `LINES` in `battle.js`.
+Encounters work like Dynasty Warriors 2: the first time you come within reach of a playable enemy officer, the screen fades to black and cuts to them. The battle freezes, and in a letterboxed shot the officer turns to face you and strikes a pose. Their leader's name and their own name come up, and they say a line. Then it fades back to the battle. Each officer gets one cutscene per battle. Enter, J, Space or Esc (A, X or Start on a gamepad) skips it, and Options › Subtitles Off hides the line. Each officer has three lines, and one is picked at random each time. They're the same in every chapter and in free mode, except where an officer has lines for one army: a key `Name@Leader` is used when they fight under that leader. Librae speaks differently under Archamus than at her husband's side, and Alenia differently defending Steca under Gor'er'garen'dur than as Obsidnia's Empress. The lines are `LINES` in `battle.js`, and `RETREAT_LINES` and `DEFEAT_LINES` work the same way.
 
 The target display works like Dynasty Warriors: the army's leader on top in the army's colour, then the unit you hit. Hitting Archamus shows "Archamus / Archamus", hitting his officer shows "Archamus / Apolinothanatus", and hitting one of his soldiers shows "Archamus / Trooper". Your own plate does the same, for example "Lord Zark / Obsidnia".
 

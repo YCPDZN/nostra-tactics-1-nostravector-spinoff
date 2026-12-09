@@ -650,7 +650,7 @@ function end(win,why){
 }
 /* the GAME OVER picture: the character you played, kneeling in defeat in their army's colour, over embers and a fallen standard */
 /* each character's own colour for their GAME OVER screen */
-const GO_COL={'Hamadalia IX':'#28c8c0','Horpmala':'#ff5a14','Alenia':'#a050f0',"Gor'er'garen'dur":'#c08a3a','Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4'};
+const GO_COL={'Hamadalia IX':'#28c8c0','Horpmala':'#ff5a14','Alenia':'#a050f0','Librae':'#c45a8a',"Gor'er'garen'dur":'#c08a3a','Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4'};
 const mixHex=(h,w)=>{const n=parseInt(h.slice(1),16),f=c=>Math.round(c+(255-c)*w);return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`};
 function goFigure(id,col){
   const u=modelUnit(id);if(!u)return null;
@@ -928,6 +928,15 @@ const MOVES={
     {d:.6,h:.7,dm:2.1,arc:Math.PI,rng:4.3,kb:12,st:1,rA:[[0,0],[.5,-2.8],[.85,-1.4],[1,0]],lA:[[0,0],[.5,-2.8],[.85,-1.4],[1,0]],tw:[[0,0],[.9,T2]],y:[[0,0],[.55,.65],[1,0]]}],
     c:{d:.55,h:.6,dm:1.6,arc:1.3,rng:4,kb:12,st:14,y:[[0,0],[.2,.4],[.8,.4],[1,0]],rA:[[0,0],[.3,.8],[.6,-1.9],[1,0]],lA:[[0,0],[.3,.8],[.6,-1.9],[1,0]],ln:[[0,0],[.3,.3],[.6,0]]},
     v:{rA:-2.7,lA:-2.7,y:.4}},
+  /* Librae, Tyromairon's wife: a duellist's footwork. A lunging thrust, a backhand cut, two crossing cuts, then a leap
+     that brings her blade down on everyone around her; her charge is a long running thrust */
+  librae:{n:[
+    {d:.26,h:.5,dm:.85,arc:.8,rng:4,st:8,rA:[[0,.2],[.25,.4],[.5,-1.6],[1,0]],ln:[[0,0],[.5,.4],[1,0]],rL:[[0,0],[.5,-.7],[1,0]],lL:[[0,0],[.5,.4],[1,0]]},
+    {d:.28,h:.5,dm:.9,arc:1.4,st:3,rA:[[0,-1.6],[.25,-2.1],[.55,-.6],[1,0]],tw:[[0,-.5],[.55,.7],[1,0]]},
+    {d:.36,h:[.42,.66],dm:.7,arc:1.2,st:3,rA:[[0,0],[.3,-2.5],[.5,-.5],[1,0]],lA:[[0,0],[.45,-2.5],[.7,-.5],[1,0]],tw:[[0,.3],[.5,-.3],[.7,.3],[1,0]]},
+    {d:.6,h:.7,dm:2.2,arc:Math.PI,rng:4.3,kb:13,st:3,y:[[0,0],[.45,1],[.7,0]],rA:[[0,0],[.45,-3],[.7,-.3],[1,0]],lA:[[0,0],[.45,-3],[.7,-.3],[1,0]],ln:[[0,0],[.45,-.2],[.7,.5],[1,0]],rL:[[0,0],[.45,-.5],[.7,0]]}],
+    c:{d:.42,h:.6,dm:1.6,arc:.9,rng:4.2,kb:12,st:20,ln:[[0,0],[.2,.55],[.7,.55],[1,0]],rA:[[0,0],[.2,-1.6],[.8,-1.6],[1,0]],lA:[[0,0],[.2,.6],[.8,.6],[1,0]],rL:[[0,0],[.25,-.6],[.8,-.6],[1,0]],lL:[[0,0],[.25,.5],[.8,.5],[1,0]]},
+    v:{rA:-2.4,lA:.5,ln:.15}},
   /* Taredesiba I, the Emperor: the quickest fighter on the field. A trained martial artist's jab, cross, front kick and roundhouse */
   taredesiba:{n:[
     {d:.22,h:.5,dm:.7,arc:.9,st:4,rA:[[0,0],[.45,-1.6],[1,0]],lA:[[0,-.55],[1,-.55]],tw:[[0,0],[.45,-.25],[1,0]]},
@@ -967,6 +976,7 @@ function anim(u,dt){
   root.position.set(u.pos.x,u.pos.y+(u.hitT>0?.08:0)+hy,u.pos.z);root.rotation.y=u.yaw+tw;root.rotation.x=u.hitT>0||u.stun>0?-.18:ln;
 }
 /* ---------------- encounter cutscenes (DW2: fade to black, the officer you're about to fight, back to battle) ---------------- */
+/* "Name@Leader": lines for an officer fighting in that leader's army, used before their usual ones */
 const LINES={ /* three per officer, one picked at random; the same in every chapter and in free mode */
   'Archamus':['The Apotheosis has begun. Kneel, or be swept aside by the light!','The light does not bargain, and neither do I.','You stand before the Prime Good. Turn back now!'],
   'Apolinothanatus':['I walked in despair longer than you can imagine. Turn back, while you still can.','My brothers call me a traitor. Come, then, and see what the light can do.','The gate of the Sanctum is mine to guard. You will not pass it!'],
@@ -980,7 +990,11 @@ const LINES={ /* three per officer, one picked at random; the same in every chap
   'Horpmala':['The Scourge has come. Burn with your world!','I am Horpmala, King of Demons. Kneel in the ash.','Your bones will crack in my fire, little emperor.'],
   "Gor'er'garen'dur":['Steca belongs to the Conqrix Tribes. You will leave it in pieces.','Another invader. My hammer has flattened better than you.','You have come far to die, outsider.'],
   'Josiah Richards':['I reset reality once. I can do it again.','My sons have had their wars. Now you answer to me.','You stand before the Prime Secretary. Kneel.'],
-  'Taredesiba I':['By the light of Archamus, I will not fall to you!','My people remember whose light saved them. So do I!','The Taredesiban Empire bows to no darkness!']};
+  'Taredesiba I':['By the light of Archamus, I will not fall to you!','My people remember whose light saved them. So do I!','The Taredesiban Empire bows to no darkness!'],
+  'Alenia':['The Conqrix Empire has an Empress. You will learn her name.','This staff has broken stronger foes than you. Kneel.','The crystal sees your fear. So do I.'],
+  "Alenia@Gor'er'garen'dur":['Steca is ours. You will not take it while I stand.','The crystal remembers every invader. You will not be the last.','Turn back, invader. This world has an Empress.'],
+  'Librae':['My husband\'s enemies are mine. You chose badly.','For Tyromairon, I will cut you down.','Tyromairon sees everything. So do I.'],
+  'Librae@Archamus':['I fight for Archamus today. Not even my husband will stop me.','Tyromairon stands with his father. I stand here.','The Sanctum will not fall while I guard it.']};
 const DEFEAT_LINES={ /* last words, three per officer */
   'Archamus':['The light… dims… but it will rise again.','Brother… you have not won… not truly.','The Apotheosis… left unfinished…'],
   'Apolinothanatus':['So the light fails me… as despair once did.','Forgive me, Archamus… I could not hold the gate.','Even now… I do not regret turning.'],
@@ -994,7 +1008,10 @@ const DEFEAT_LINES={ /* last words, three per officer */
   'Horpmala':['The fire… goes out…','The Scourge… is not… finished…','Impossible… a king of demons…'],
   "Gor'er'garen'dur":['The Tribes… will remember…','Brother… hold Steca…','Steca… was ours…'],
   'Josiah Richards':['Impossible… I set the rules of this reality…','My sons… finish what I started…','Even fallen… the chains remain.'],
-  'Taredesiba I':['Archamus… I go to your light.','My people… will remember…','My Empire… carry on without me…']};
+  'Taredesiba I':['Archamus… I go to your light.','My people… will remember…','My Empire… carry on without me…'],
+  'Alenia':['The crystal… goes dark…','I was… an Empress…','My light… fading…'],
+  "Alenia@Gor'er'garen'dur":['The crystal… goes dark…','Steca… forgive me…','Gor\'er\'garen\'dur… hold them…'],
+  'Librae':['Tyromairon… I\'m sorry…','So this… is where I fall…','Husband… remember me…']};
 const RETREAT_LINES={ /* falling back, three per officer */
   'Archamus':['I must withdraw… the Apotheosis must not fail!','Fall back! Guard the Sanctum!','This is not over. The light will return.'],
   'Apolinothanatus':['I must fall back… the gate will hold without me.','This is not over. The light will return.','Retreat… for now.'],
@@ -1008,8 +1025,11 @@ const RETREAT_LINES={ /* falling back, three per officer */
   'Horpmala':['Back to the fire! I will return with more!','You have not seen the last of the Scourge!','Enough! The Scourge will feast another day!'],
   "Gor'er'garen'dur":['Fall back to the red rivers! We are not finished!','The Tribes will gather again. Steca is not yours.','Enough! We go, but we will return!'],
   'Josiah Richards':['This reality can wait. I have all the time there is.','I will withdraw. For now.','Every chain can be forged again.'],
-  'Taredesiba I':['I must regroup! By Archamus\'s light, I will return!','Fall back! The Empire must survive!','This is not the end of the Taredesibans!']};
-const pick=(T,n,d)=>{const l=T[n]||[d];return l[Math.floor(Math.random()*l.length)]};
+  'Taredesiba I':['I must regroup! By Archamus\'s light, I will return!','Fall back! The Empire must survive!','This is not the end of the Taredesibans!'],
+  'Alenia':['I must withdraw… the crystal needs time.','Fall back! The Empire still needs its Empress.','You have not seen the last of me.'],
+  'Librae':['I must fall back… this is not over.','Not today. I withdraw.','You fight well. I will remember it.'],
+  'Librae@Tyromairon':['Tyromairon, I fall back to you!','Husband, I must withdraw!','Not today. I withdraw to my husband\'s side.']};
+const pick=(T,u,d)=>{const l=T[u.name+'@'+u.army]||T[u.name]||[d];return l[Math.floor(Math.random()*l.length)]};
 const CUT={fadeIn:.45,hold:.35,show:4.2,fadeOut:.4,back:.3},SHOW={meet:4.2,defeat:4.3,retreat:4.6};
 /* officer cutscenes: meeting them (meet), falling back when beaten in the campaign (retreat) and their defeat in free mode (defeat). One at a time; others wait their turn */
 function startCut(u,kind='meet',src=null){
@@ -1077,7 +1097,7 @@ function cutFrame(dt){
     c.ph=1;$('#s-battle').classList.add('cutting');
     {const f=u===P?c.src:P;if(f&&f!==u)u.yaw=Math.atan2(f.pos.x-u.pos.x,f.pos.z-u.pos.z)}u.atkT=0;u.kb.set(0,0);
     const col=u.force.col;const cl=$('#bCL');cl.innerHTML=esc(u.army);cl.style.color=col;cl.classList.toggle('dk',C.isDark(col));
-    const line=K==='defeat'?pick(DEFEAT_LINES,u.name,'Defeated…'):K==='retreat'?pick(RETREAT_LINES,u.name,'Fall back!'):pick(LINES,u.name,'You will go no further!');
+    const line=K==='defeat'?pick(DEFEAT_LINES,u,'Defeated…'):K==='retreat'?pick(RETREAT_LINES,u,'Fall back!'):pick(LINES,u,'You will go no further!');
     $('#bCN').textContent=u.name;$('#bCQ').textContent=C.S.subs==='Off'?'':'"'+line+'"';
     for(const v of B.units)if(!v.gone)v.root.visible=v.pos.distanceTo(u.pos)<120;
     u.root.visible=true;c.home=u.pos.clone();c.yaw0=u.yaw;
