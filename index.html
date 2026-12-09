@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .chrome{font:italic 700 30px/1 'PT Serif',Georgia,serif;letter-spacing:1px;background:linear-gradient(#fff 0%,#e6e6ee 40%,#77778a 52%,#c9c9d8 70%,#fff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(2px 2px 0 #000)}
 .hdr{position:absolute;top:22px;right:14px;white-space:nowrap}
 .sh{text-shadow:2px 2px 0 #000}
-.cy{color:#6ff0ff;text-shadow:2px 2px 0 #000}.yl{color:#ffe040;text-shadow:2px 2px 0 #000}.rd{color:#ff5a5a;text-shadow:2px 2px 0 #000}.gr{color:#b8b8b8;text-shadow:2px 2px 0 #000}
+.cy{color:#6ff0ff;text-shadow:2px 2px 0 #000}.yl{color:#ffe040;text-shadow:2px 2px 0 #000}.cn{color:#3cf6ff;text-shadow:2px 2px 0 #000}.rd{color:#ff5a5a;text-shadow:2px 2px 0 #000}.gr{color:#b8b8b8;text-shadow:2px 2px 0 #000}
 .banner{position:absolute;left:-14px;top:62px;width:470px;height:48px;display:grid;place-items:center;clip-path:polygon(0 50%,8% 0,92% 0,100% 50%,92% 100%,8% 100%);background:linear-gradient(#3b4468 0%,#7d87ab 30%,#dfe4f6 50%,#8e97ba 62%,#2f3858 100%)}
 .banner span{font:700 28px/1 'Archivo Narrow';padding-top:2px;white-space:nowrap}
 .navy{background:linear-gradient(#3b4282 0%,#151a4a 45%,#05061a 100%);border:2px solid #9aa6ff;box-shadow:inset 0 1px 0 #d6dcff,0 0 0 1px #000}
@@ -139,6 +139,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .over .vs{padding-left:120px;margin:4px 0 6px;font:700 34px/1 'Archivo Narrow';color:#fff;text-shadow:2px 2px 0 #000}
 .over .time{margin-top:34px;color:#fff;text-shadow:2px 2px 0 #000}
 .over.three{top:118px;font-size:23px}.over.three .vs{margin:1px 0 2px;font-size:28px}.over.three .time{margin-top:12px}
+.over.four{top:112px;font-size:19px}.over.four .vs{margin:0 0 1px;font-size:21px}.over.four .time{margin-top:8px}
 .side{position:absolute;right:12px;top:110px;width:206px;display:flex;flex-direction:column;align-items:center}
 .side button{display:block;width:100%;height:36px;margin-bottom:4px;font:700 25px/32px 'Archivo Narrow';color:#fff;text-shadow:2px 2px 0 #000;text-align:center;border:2px solid transparent}
 .side button.sel{background:linear-gradient(#3b4282 0%,#151a4a 45%,#05061a 100%);border-color:#9aa6ff;box-shadow:inset 0 1px 0 #d6dcff}
@@ -809,12 +810,13 @@ const segDist=(px,pz,pts)=>{let d=1e9;for(let i=0;i<pts.length-1;i++){const [ax,
 const unitGeo=(()=>{const a=.3,b=.85,c=1.3,s=new THREE.Shape();[[-a,b],[a,b],[a,a],[b,a],[b,-a],[a,-a],[a,-c],[-a,-c],[-a,-a],[-b,-a],[-b,a],[-a,a]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new THREE.ExtrudeGeometry(s,{depth:.42,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:1});g.rotateX(-Math.PI/2);return g})();
 const arrowGeo=(()=>{const s=new THREE.Shape();[[-.13,-.5],[.13,-.5],[.13,.25],[.34,.25],[0,.7],[-.34,.25],[-.13,.25]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new THREE.ExtrudeGeometry(s,{depth:.07,bevelEnabled:false});g.rotateX(-Math.PI/2);return g})();
 const markerGeo=new THREE.ConeGeometry(.38,.8,3);markerGeo.rotateX(Math.PI);
-/* the third party's units are yellow T shapes */
+/* the third party's units are yellow T shapes; a fourth party's are cyan ones */
 const tGeo=(()=>{const s=new THREE.Shape();[[-.9,1],[.9,1],[.9,.45],[.3,.45],[.3,-1.15],[-.3,-1.15],[-.3,.45],[-.9,.45]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new THREE.ExtrudeGeometry(s,{depth:.42,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:1});g.rotateX(-Math.PI/2);return g})();
 const MAT={
   ally:new THREE.MeshLambertMaterial({color:0x1830ff,emissive:0x081060}),
   enemy:new THREE.MeshLambertMaterial({color:0xe01818,emissive:0x400404}),
   third:new THREE.MeshLambertMaterial({color:0xf0d018,emissive:0x403404}),
+  fourth:new THREE.MeshLambertMaterial({color:0x18d8f0,emissive:0x04383e}),
   marker:new THREE.MeshLambertMaterial({color:0x30ff40,emissive:0x0c6010})
 };
 let M=null;
@@ -822,11 +824,12 @@ function buildMap(st){
   mapRoot.traverse(o=>{if(o.userData.own){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}});
   mapRoot.clear();
   const N=mkNoise(st.seed),R=mulberry(st.seed*31+7);
-  const A=[-11.5,8.5],E=[10.5,-7.5],TQ=st.thirdCmd?[-10.5,-8]:null;
+  const A=[-11.5,8.5],E=[10.5,-7.5],TQ=st.thirdCmd?[-10.5,-8]:null,FQ=st.fourthCmd?[10.5,8.5]:null;
   const river=[];{let x=lerp(-4,6,R());for(let z=-16;z<=16;z+=1.6){river.push([x,z]);x=clamp(x+(R()-.5)*2.6,-15,15)}}
   const mx=lerp(-3,2,R()),mz=lerp(-1,2,R());
   const roads=[[A,[A[0]+6,A[1]],[A[0]+6,mz],[E[0]-7,mz],[E[0]-7,E[1]],E],[[mx,mz],[mx,-15]],[[E[0]-7,mz],[18,mz]],[[A[0]+6,A[1]],[A[0]+6,15]]];
   if(TQ)roads.push([TQ,[A[0]+6,TQ[1]],[A[0]+6,mz]]);
+  if(FQ)roads.push([FQ,[E[0]-7,FQ[1]],[E[0]-7,mz]]);
   const H=(x,z)=>{
     const u=(x+20)/40,v=(z+15)/30;
     let h=N(u*3.4+st.seed%7,v*2.7)*5.4-1.7;
@@ -834,6 +837,7 @@ function buildMap(st){
     h=lerp(h,.3,sm(6.5,3,Math.hypot(x-A[0],z-A[1])));
     h=lerp(h,.7,sm(7,3.5,Math.hypot(x-E[0],z-E[1])));
     if(TQ)h=lerp(h,.5,sm(6,3,Math.hypot(x-TQ[0],z-TQ[1])));
+    if(FQ)h=lerp(h,.5,sm(6,3,Math.hypot(x-FQ[0],z-FQ[1])));
     h-=sm(1.8,0,segDist(x,z,river))*1.1;
     return h;
   };
@@ -849,7 +853,7 @@ function buildMap(st){
   const stroke=(pts,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineJoin='round';g.lineCap='round';g.beginPath();pts.forEach((p,i)=>{const [a,b]=P(p);i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke()};
   const rect=([x,z],w,d)=>[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d],[x-w,z-d]];
   roads.forEach(r=>{stroke(r,20,'rgba(150,130,80,.35)');stroke(r,13,'rgba(36,28,14,.9)')});
-  [rect(A,4,3),rect(E,4.5,3.5),...(TQ?[rect(TQ,3.5,2.8)]:[])].forEach(r=>{stroke(r,22,'rgba(150,130,80,.35)');stroke(r,15,'rgba(30,24,12,.95)')});
+  [rect(A,4,3),rect(E,4.5,3.5),...(TQ?[rect(TQ,3.5,2.8)]:[]),...(FQ?[rect(FQ,3.5,2.8)]:[])].forEach(r=>{stroke(r,22,'rgba(150,130,80,.35)');stroke(r,15,'rgba(30,24,12,.95)')});
   if(st.land==='steca'){stroke(river,22,'rgba(90,10,20,.7)');stroke(river,14,'#e02828');stroke(river,5,'#ffa090')}
   else if(st.land==='desert'){stroke(river,22,'rgba(20,80,90,.6)');stroke(river,14,'#1ea0b0');stroke(river,5,'#bff4ee')}
   else if(st.land==='mintropolis'){stroke(river,22,'rgba(60,14,4,.8)');stroke(river,14,'#ff6a10');stroke(river,5,'#ffdc8c')}
@@ -861,25 +865,26 @@ function buildMap(st){
   const terr=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:T,flatShading:true}));terr.rotation.x=-Math.PI/2;terr.userData.own=true;mapRoot.add(terr);
   /* units */
   const inb=(x,z)=>[clamp(x,-17,17),clamp(z,-12.5,12.5)];
-  const place=(faction,[x,z],extra)=>{const m=new THREE.Mesh(faction==='third'?tGeo:unitGeo,MAT[faction]);m.position.set(x,H(x,z)+.04,z);m.rotation.y=Math.floor(R()*4)*Math.PI/2;m.scale.setScalar(.55);mapRoot.add(m);return Object.assign({mesh:m,pos:m.position},extra)};
+  const place=(faction,[x,z],extra)=>{const m=new THREE.Mesh(faction==='third'||faction==='fourth'?tGeo:unitGeo,MAT[faction]);m.position.set(x,H(x,z)+.04,z);m.rotation.y=Math.floor(R()*4)*Math.PI/2;m.scale.setScalar(.55);mapRoot.add(m);return Object.assign({mesh:m,pos:m.position},extra)};
   const stars=()=>1+Math.floor(R()*5),tr=()=>.3+R()*.7;
   const dirAE=[E[0]-A[0],E[1]-A[1]],len=Math.hypot(...dirAE),dn=[dirAE[0]/len,dirAE[1]/len],pp=[-dn[1],dn[0]];
   /* each side is a list of forces: the commander's own, then any allied leaders with their officers.
      You keep your usual place; anyone else joins the commander's force, and leaves the other side if they were on it. */
   const myName=state==='stages'||state==='boot'?null:me().n;
-  const sideForces=k=>[{leader:st[k+'Cmd'],offs:[...st[k+'Off']],fac:st[k],morale:st.morale[k==='ally'?0:k==='third'?2:1],troops:st.troops[k==='ally'?0:k==='third'?2:1]},
+  const SI={ally:0,enemy:1,third:2,fourth:3},sideForces=k=>[{leader:st[k+'Cmd'],offs:[...st[k+'Off']],fac:st[k],morale:st.morale[SI[k]],troops:st.troops[SI[k]]},
     ...(st[k+'Forces']||[]).map(f=>({leader:f.cmd,offs:[...f.off],fac:f.name,morale:f.morale,troops:f.troops??.7}))];
-  const AF=sideForces('ally'),EF=sideForces('enemy'),TF=TQ?sideForces('third'):[];
+  const AF=sideForces('ally'),EF=sideForces('enemy'),TF=TQ?sideForces('third'):[],FF=FQ?sideForces('fourth'):[];
   if(myName){
     for(let i=EF.length-1;i>0;i--)if(EF[i].leader===myName){EF[0].offs.push(...EF[i].offs);EF.splice(i,1)}
-    EF.forEach(f=>f.offs=f.offs.filter(n=>n!==myName));TF.forEach(f=>f.offs=f.offs.filter(n=>n!==myName));
+    EF.forEach(f=>f.offs=f.offs.filter(n=>n!==myName));TF.forEach(f=>f.offs=f.offs.filter(n=>n!==myName));FF.forEach(f=>f.offs=f.offs.filter(n=>n!==myName));
     if(!AF.some(f=>f.leader===myName||f.offs.includes(myName)))AF[0].offs.unshift(myName);
   }
   const fixed=st.offMorale||{};
   /* dv/pv: which way a side's officers stand out from their HQ (the third party's face the middle of the field) */
   const buildSide=(faction,forces,base,spread,dv=faction==='ally'?dn:[-dn[0],-dn[1]],pv=pp)=>{const list=[];
     forces.forEach((f,k)=>{const youLead=f.leader===myName;
-      const at=k?inb(base[0]+dn[0]*(faction==='ally'?5:-5)+pp[0]*(k%2?1:-1)*7,base[1]+dn[1]*(faction==='ally'?5:-5)+pp[1]*(k%2?1:-1)*7):base;
+      const rg=Math.floor((k-1)/2),fw=(faction==='ally'?1:-1)*(5+rg*4.5),sd=(k%2?1:-1)*(7+rg*2.5);/* the third and fourth leaders stand a ring further out */
+      const at=k?inb(base[0]+dn[0]*fw+pp[0]*sd,base[1]+dn[1]*fw+pp[1]*sd):base;
       f.lead=place(faction,at,{name:f.leader,rank:'Leader',force:k,morale:f.morale,troops:f.troops,you:youLead});list.push(f.lead);
       const offs=myName&&f.offs.includes(myName)?[myName,...f.offs.filter(n=>n!==myName)]:f.offs;
       f.units=offs.map((n,i)=>{const me_=n===myName;let x,z;
@@ -890,22 +895,25 @@ function buildMap(st){
     return list};
   const allies=buildSide('ally',AF,A,false),enemies=buildSide('enemy',EF,E,true);
   const tv=TQ?(()=>{const l=Math.hypot(TQ[0],TQ[1]);return [-TQ[0]/l,-TQ[1]/l]})():null,thirds=TQ?buildSide('third',TF,TQ,false,tv,[-tv[1],tv[0]]):[];
-  const squads={ally:[],enemy:[],third:[]};
+  const fv=FQ?(()=>{const l=Math.hypot(FQ[0],FQ[1]);return [-FQ[0]/l,-FQ[1]/l]})():null,fourths=FQ?buildSide('fourth',FF,FQ,false,fv,[-fv[1],fv[0]]):[];
+  const squads={ally:[],enemy:[],third:[],fourth:[]};
   /* loose troop squads for the battle: not drawn on the briefing map, where only leaders and officers have a marker */
   const spot=([x,z])=>new THREE.Vector3(x,H(x,z),z);
   for(let i=0;i<4;i++){squads.ally.push(spot(inb(A[0]+(R()-.5)*9,A[1]+(R()-.5)*6)));squads.enemy.push(spot(inb(lerp(E[0],A[0],R()*.6)+(R()-.5)*10,lerp(E[1],A[1],R()*.6)+(R()-.5)*8)))}
+  if(FQ)for(let i=0;i<3;i++)squads.fourth.push(spot(inb(FQ[0]+fv[0]*4+(R()-.5)*8,FQ[1]+fv[1]*4+(R()-.5)*6)));
   if(TQ)for(let i=0;i<3;i++)squads.third.push(spot(inb(TQ[0]+tv[0]*4+(R()-.5)*8,TQ[1]+tv[1]*4+(R()-.5)*6)));
   const marker=new THREE.Mesh(markerGeo,MAT.marker);mapRoot.add(marker);
   /* arrows */
   const arrows=[];
-  const arrow=(faction,[x,z],[dx,dz])=>{const l=Math.hypot(dx,dz);dx/=l;dz/=l;const m=new THREE.Mesh(arrowGeo,new THREE.MeshLambertMaterial({color:faction==='ally'?0x6a9cff:faction==='third'?0xffe060:0xff6a6a,emissive:faction==='ally'?0x101a50:faction==='third'?0x504008:0x500808,transparent:true,depthWrite:false}));m.userData.own=true;m.rotation.y=Math.atan2(-dx,-dz);m.scale.setScalar(1.7);mapRoot.add(m);arrows.push({m,x,z,dx,dz,ph:R()})};
+  const arrow=(faction,[x,z],[dx,dz])=>{const l=Math.hypot(dx,dz);dx/=l;dz/=l;const m=new THREE.Mesh(arrowGeo,new THREE.MeshLambertMaterial({color:faction==='ally'?0x6a9cff:faction==='third'?0xffe060:faction==='fourth'?0x60f0ff:0xff6a6a,emissive:faction==='ally'?0x101a50:faction==='third'?0x504008:faction==='fourth'?0x084850:0x500808,transparent:true,depthWrite:false}));m.userData.own=true;m.rotation.y=Math.atan2(-dx,-dz);m.scale.setScalar(1.7);mapRoot.add(m);arrows.push({m,x,z,dx,dz,ph:R()})};
   /* one arrow per officer, showing where they advance; leaders hold their HQ */
   enemies.filter(u=>u.rank==='Officer').forEach(u=>arrow('enemy',[u.pos.x-dn[0]*1.3,u.pos.z-dn[1]*1.3],[-dn[0]+(R()-.5)*.6,-dn[1]+(R()-.5)*.6]));
   allies.filter(u=>u.rank==='Officer').forEach(u=>arrow('ally',[u.pos.x+dn[0]*1.3,u.pos.z+dn[1]*1.3],[dn[0]+(R()-.5)*.4,dn[1]+(R()-.5)*.4]));
   thirds.filter(u=>u.rank==='Officer').forEach(u=>arrow('third',[u.pos.x+tv[0]*1.3,u.pos.z+tv[1]*1.3],[tv[0]+(R()-.5)*.6,tv[1]+(R()-.5)*.6]));
+  fourths.filter(u=>u.rank==='Officer').forEach(u=>arrow('fourth',[u.pos.x+fv[0]*1.3,u.pos.z+fv[1]*1.3],[fv[0]+(R()-.5)*.6,fv[1]+(R()-.5)*.6]));
   arrows.forEach(a=>a.y=H(a.x,a.z)+.25);
   arrows.H=H;
-  M={st,allies,enemies,thirds,allyForces:AF,enemyForces:EF,thirdForces:TF,arrows,marker,H,squads,river,roads,A,E,T:TQ,you:allies.find(u=>u.you)||allies[0]};
+  M={st,allies,enemies,thirds,fourths,allyForces:AF,enemyForces:EF,thirdForces:TF,fourthForces:FF,arrows,marker,H,squads,river,roads,A,E,T:TQ,F:FQ,you:allies.find(u=>u.you)||allies[0]};
 }
 const camT=new THREE.Vector3(0,-1,-2.5),camP=new THREE.Vector3(0,16,28),camTT=new THREE.Vector3(0,-1,-2.5),camPT=new THREE.Vector3(0,16,28);
 function focus(u){if(!u){camTT.set(0,-1,-2.5);camPT.set(0,16,28)}else{camTT.copy(u.pos);camPT.set(u.pos.x,u.pos.y+8,u.pos.z+8.5)}}
@@ -1091,6 +1099,65 @@ const TARE_OBRA={short:'Chapter 5',title:'Chapter 5: Siege of Obra-Spira',seed:1
   bg:`Night over Obra-Spira, throne world of the Oilkoumene. ${TARE} has come for the castle of Tyromairon, the Vector of Darkness. Everyone who has ever fought for Tyromairon is inside its walls: his brothers Tyrotaronus, Tyronihlus and Primercer, his wife Librae, and his sub-officers Skotarion and Nyxaeon.`,
   win:['Destroy the castle','Defeat Tyromairon'],lose:['{you} is defeated','Time runs out'],
   priv:`This is the hardest battle ${TARE} will ever fight. Tyromairon's officers are stronger than any you have met, his reinforcements never stop coming, and his walls are thick. Get your troops inside them and keep them there, and never face the Vectors all at once.`};
+/* Archamus's campaign. He leads the Order of Archamus; from Chapter 3 on, his five acolytes are his sub-officers and
+   Apolinothanatus leads forces of his own beside him with his three */
+const APO_SUBS=['Elpidion','Anastor','Photiel'];
+const APO_FORCE=(morale=7,troops=.75)=>({cmd:'Apolinothanatus',off:[...APO_SUBS],name:["Apolinothanatus's",'Forces'],morale,troops});
+/* Chapter 1: the Apotheosis from his side, with the intro. Hold until the rite is complete, or drive Lord Zark off */
+const ARCH_APO={...CAMPAIGN,ally:CAMPAIGN.enemy,allyCmd:'Archamus',enemy:CAMPAIGN.ally,enemyCmd:'Lord Zark',morale:[CAMPAIGN.morale[1],CAMPAIGN.morale[0]],troops:[CAMPAIGN.troops[1],CAMPAIGN.troops[0]],
+  allyOff:[...CAMPAIGN.enemyOff],enemyOff:[...CAMPAIGN.allyOff],allyForces:CAMPAIGN.enemyForces,enemyForces:CAMPAIGN.allyForces,timeWin:true,bridgeCut:false,
+  bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, the rite that will lift him beyond flesh and make his Order untouchable. His brother Lord Zark, the Prime Evil, will not allow it. He has unleashed the Infernal Legion on the Sanctum with Obsidnia and Primercer at its head, and Tyromairon has brought his own forces and his brothers Tyrotaronus and Tyronihlus. Apolinothanatus and Librae stand with Archamus.',
+  win:['Defeat Lord Zark','Protect Archamus until the Apotheosis is complete'],lose:['{you} is defeated'],
+  priv:'Obsidnia leads the Legion\'s vanguard across the river. Hold the bridges and Lord Zark\'s advance will stall before it reaches the Sanctum. Every minute you hold brings the rite closer.'};
+/* Chapter 2: with Lord Zark gone, Archamus hunts down what is left of his forces. Four armies on one field: Tyromairon's
+   forces, under Tyromairon with Tyrotaronus and Tyronihlus each leading an army of his own; Obsidnia's forces, a third
+   party (yellow); and Primercer's forces, the game's only fourth party (cyan). Every one of them must fall (beatAll) */
+const ARCH_HUNT={short:'Chapter 2',title:'Chapter 2: Hunting Down the Remnants of Zark',seed:1231,time:60,noSanctum:true,beatAll:true,
+  cols:{Tyrotaronus:'#7c94aa',Tyronihlus:'#168f86'},
+  ally:['Order of','Archamus'],allyCmd:'Archamus',allyOff:['Apolinothanatus'],
+  enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:[],
+  enemyForces:[{cmd:'Tyrotaronus',off:[],name:["Tyrotaronus's",'Forces'],morale:6,troops:.6},{cmd:'Tyronihlus',off:[],name:["Tyronihlus's",'Forces'],morale:6,troops:.6}],
+  third:["Obsidnia's",'Forces'],thirdCmd:'Obsidnia',thirdOff:[],
+  fourth:["Primercer's",'Forces'],fourthCmd:'Primercer',fourthOff:[],
+  morale:[7,6,6,6],troops:[.8,.7,.6,.6],
+  bg:'Lord Zark has vanished, and the Apotheosis is complete. His sons are scattered, but not beaten. Tyromairon has gathered his brothers Tyrotaronus and Tyronihlus, each at the head of an army. Obsidnia leads forces of his own, and so does Primercer, and neither answers to anyone. Archamus has come with Apolinothanatus to hunt them all down.',
+  win:['Defeat Tyromairon','Defeat Obsidnia','Defeat Primercer'],lose:['{you} is defeated','Time runs out'],
+  priv:'Four armies, and every one of them is at war with every other. Obsidnia\'s forces (yellow) and Primercer\'s (cyan) will fall on Tyromairon\'s as readily as on yours. Let them bleed each other, but all three of Zark\'s sons must fall.'};
+/* Chapter 3: Archamus, hooded (models), purifies Mintropolis with his acolytes and Apolinothanatus's forces: Horpmala's
+   castle on its world of lava, as in Taredesiba I's Siege of Mintropolis */
+const ARCH_MINTRO={short:'Chapter 3',title:'Chapter 3: Purifying Mintropolis',seed:1327,time:45,noSanctum:true,land:'mintropolis',castle:HORP,
+  models:{Archamus:'archamushooded'},
+  ally:['Order of','Archamus'],allyCmd:'Archamus',allyOff:[...ACOLYTES],allyForces:[APO_FORCE(7,.75)],
+  enemy:['Minotaurus','Scourge'],enemyCmd:HORP,enemyOff:[...MINO_OFF],
+  morale:[7,7],troops:[.8,.85],
+  bg:`Mintropolis, city of the Minotaurus Scourge, festers on a world of basalt and lava. Archamus has drawn up his hood and come to purify it, with his five acolytes and Apolinothanatus's forces beside him. Demon King ${HORP} holds the city with six Minotaurus.`,
+  win:['Destroy the castle',`Defeat ${HORP}`],lose:['{you} is defeated','Time runs out'],
+  priv:`Get your troops inside the walls of Mintropolis and keep them there: every one of them wears it down. The Minotaurus hit hard; let your acolytes and Apolinothanatus draw them off while you push for the gates.`};
+/* Chapter 4: Obsidnia's Conqrix Empire falls on the Taredesiban Empire at Timpur, at night. Taredesiba I is a third
+   party (yellow), but at peace with the Order (truce, in every mode): he fights only the Conqrix. The Conqrix officers
+   march on him (besiege), and if he falls you lose (protect) */
+const DIRE={short:'Chapter 4',title:'Chapter 4: Taredesiba in Dire Straits',seed:1429,time:60,noSanctum:true,noScorch:true,night:true,
+  truce:['Archamus',TARE],protect:TARE,besiege:TARE,
+  ally:['Order of','Archamus'],allyCmd:'Archamus',allyOff:[...ACOLYTES],allyForces:[APO_FORCE(7,.75)],
+  enemy:['Conqrix','Empire'],enemyCmd:'Obsidnia',enemyOff:['Alenia','Archamostra',HORP,GOR,"Trigor'garen'dur",HAMA],
+  third:['Taredesiban','Empire'],thirdCmd:TARE,thirdOff:[],
+  morale:[7,8,5],troops:[.8,.95,.6],
+  bg:`Night over Timpur. Obsidnia has come back for the Taredesiban Empire with the whole Conqrix Empire behind him: Alenia, Archamostra, ${HORP}, ${GOR}, Trigor'garen'dur and ${HAMA}. ${TARE} stands alone, and he cannot hold for long. Archamus has answered his call, with his acolytes and Apolinothanatus.`,
+  win:['Defeat Obsidnia'],lose:['{you} is defeated',`${TARE} is defeated`,'Time runs out'],
+  priv:`${TARE}'s forces will not fight yours; they fight only the Conqrix. But every Conqrix officer is marching on him, and if he falls the battle is lost. Get between them and him, and strike at Obsidnia when you can.`};
+/* Chapter 5: Lord Zark returns, with every army that ever marched for him, to the Solar Sanctum. Archamus holds it with
+   Apolinothanatus's forces and Taredesiba I beside him */
+const ZARK_RETURNS={short:'Chapter 5',title:'Chapter 5: Lord Zark Returns',seed:1531,time:60,
+  ally:['Order of','Archamus'],allyCmd:'Archamus',allyOff:[...ACOLYTES],
+  allyForces:[APO_FORCE(7,.8),{cmd:TARE,off:[],name:['Taredesiban','Empire'],morale:7,troops:.8}],
+  enemy:['Forces of','Zark'],enemyCmd:'Lord Zark',enemyOff:[],
+  enemyForces:[{cmd:'Primercer',off:[...PRIM_OFF],name:["Primercer's",'Forces'],morale:7,troops:.75},
+    {cmd:'Tyromairon',off:['Tyronihlus','Tyrotaronus','Skotarion','Nyxaeon','Librae'],name:["Tyromairon's",'Forces'],morale:7,troops:.8},
+    {cmd:'Obsidnia',off:['Alenia','Archamostra',HORP,GOR,"Trigor'garen'dur",HAMA],name:['Conqrix','Empire'],morale:8,troops:.85}],
+  morale:[8,8],troops:[.9,1],
+  bg:`Lord Zark, the Prime Evil, has returned, and every army that ever marched for him has come back to his banner: Primercer's, Tyromairon's with Tyronihlus, Tyrotaronus and Librae, and Obsidnia's Conqrix Empire with ${HORP}, ${HAMA} and the rest. They march on the Solar Sanctum. Archamus holds it with his acolytes, with Apolinothanatus's forces, and with ${TARE}, who has not forgotten Timpur.`,
+  win:['Defeat Lord Zark'],lose:['{you} is defeated','Time runs out'],
+  priv:'Three of Zark\'s sons lead armies of their own, and between them they have more officers than you have troops. Do not try to beat them all: hold the Sanctum, and strike at Lord Zark himself.'};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
@@ -1104,7 +1171,7 @@ const CHAPTERS=5;
 const STORIES=[
   {id:'obsidnia',chapters:[CAMPAIGN,CHAPTER2,CHAPTER3,CHAPTER4,CHAPTER5]},
   {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[]},
-  {id:'archamus',need:['taredesiba'],chapters:[]},
+  {id:'archamus',need:['taredesiba'],chapters:[ARCH_APO,ARCH_HUNT,ARCH_MINTRO,DIRE,ZARK_RETURNS]},
   {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
   {id:'primercer',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('p'),OBRA_SIEGE,APOLIN,STECA_SIEGE]},
   {id:'taredesiba',need:['obsidnia'],chapters:[TARE_TIMPUR,HAMA_PRIME,MINTROPOLIS,TARE_CONQRIX,TARE_OBRA]},
@@ -1230,11 +1297,41 @@ function tObraFree(){const A=TARE_OBRA,base={...A,short:'Siege of Obra-Spira',ti
   /* tough only ever makes the castle's defenders harder: from their side it is off */
   return {...flip(base),tough:null,timeWin:'Obra-Spira has held until dawn!!',bg:`${TARE} has come for Tyromairon's castle on Obra-Spira. Tyromairon holds it with his brothers, his wife and his sub-officers.`,
     win:[`Defeat ${TARE}`,'Hold the castle until dawn'],lose:['{you} is defeated','Tyromairon is defeated','The castle falls'],priv:'The Taredesiban troops will head straight for the castle, and every one of them inside its walls brings it closer to falling. Drive them out.'}}
+/* Archamus's battles in Free mode. flipN swaps the first two armies and keeps a third and fourth party's morale and troops */
+const flipN=A=>({...flip(A),morale:[A.morale[1],A.morale[0],...A.morale.slice(2)],troops:[A.troops[1],A.troops[0],...A.troops.slice(2)]});
+const HUNT_SIDES=[{id:'order',label:'Order of Archamus',sub:'Hunt down the sons of Zark'},{id:'tyromairon',label:"Tyromairon's Forces",sub:'Stand with your brothers'}];
+function huntFree(){const A=ARCH_HUNT,base={...A,short:'Hunting Down the Remnants of Zark',title:'Hunting Down the Remnants of Zark',free:true,intro:null};
+  if(sideSel===0)return base;
+  return {...flipN(base),bg:'Lord Zark has vanished. Archamus and Apolinothanatus have come to hunt down his sons, and Obsidnia and Primercer each lead forces that answer to no one. Tyromairon stands with his brothers Tyrotaronus and Tyronihlus.',
+    win:['Defeat Archamus','Defeat Obsidnia','Defeat Primercer'],lose:['{you} is defeated','Tyromairon is defeated','Time runs out'],priv:'Four armies, each at war with every other. Let Obsidnia\'s and Primercer\'s forces wear the Order down, but all three leaders must fall.'}}
+const PURIFY_SIDES=[{id:'order',label:'Order of Archamus',sub:'Purify Mintropolis'},{id:'minotaurus',label:'Minotaurus Scourge',sub:`Hold Mintropolis under ${HORP}`}];
+function purifyFree(){const A=ARCH_MINTRO,base={...A,short:'Purifying Mintropolis',title:'Purifying Mintropolis',free:true,intro:null};
+  if(sideSel===0)return base;
+  return {...flip(base),timeWin:'Mintropolis has held!!',bg:`Archamus has come, hooded, to purify Mintropolis, with his acolytes and Apolinothanatus's forces. ${HORP} and his Minotaurus must hold their city.`,
+    win:['Defeat Archamus','Hold the castle until time runs out'],lose:['{you} is defeated',`${HORP} is defeated`,'The castle falls'],priv:'The Order\'s troops will head straight for the castle, and every one of them inside its walls brings it closer to falling. Drive them out.'}}
+/* Taredesiba in Dire Straits from any of its three armies. The Order and the Taredesibans are at peace whichever you lead */
+const DIRE_SIDES=[{id:'order',label:'Order of Archamus',sub:`Come to ${TARE}'s aid`},{id:'conqrix',label:'Conqrix Empire',sub:'Crush the Taredesibans'},{id:'taredesiban',label:'Taredesiban Empire',sub:`Hold on under ${TARE}`}];
+function direFree(){const A=DIRE,base={...A,short:'Taredesiba in Dire Straits',title:'Taredesiba in Dire Straits',free:true,intro:null};
+  if(sideSel===0)return base;
+  if(sideSel===1)return {...flipN(base),beatAll:true,protect:null,besiege:null,
+    bg:`Obsidnia has brought the Conqrix Empire against ${TARE} at Timpur, and Archamus has come to his aid with the Order and Apolinothanatus's forces. The Order and the Taredesibans will not fight each other, only you.`,
+    win:['Defeat Archamus',`Defeat ${TARE}`],lose:['{you} is defeated','Obsidnia is defeated','Time runs out'],priv:`${TARE} is weak: finish him before the Order can reach him. Both he and Archamus must fall.`};
+  return {...base,ally:A.third,allyCmd:TARE,allyOff:[],allyForces:null,enemy:A.enemy,enemyCmd:A.enemyCmd,enemyOff:[...A.enemyOff],
+    third:A.ally,thirdCmd:A.allyCmd,thirdOff:[...A.allyOff],thirdForces:A.allyForces,morale:[A.morale[2],A.morale[1],A.morale[0]],troops:[A.troops[2],A.troops[1],A.troops[0]],protect:null,
+    bg:`Obsidnia has come back for Timpur with the whole Conqrix Empire, and ${TARE} cannot hold for long. Archamus has answered his call: the Order of Archamus fights the Conqrix, never you.`,
+    win:['Defeat Obsidnia'],lose:['{you} is defeated','Time runs out'],priv:'Every Conqrix officer is marching on you. Fall back towards the Order, and let Archamus\'s forces take the weight.'}}
+const ZRET_SIDES=[{id:'order',label:'Order of Archamus',sub:'Hold the Solar Sanctum'},{id:'zark',label:'Forces of Zark',sub:'Return under Lord Zark'}];
+function zarkFree(){const A=ZARK_RETURNS,base={...A,short:'Lord Zark Returns',title:'Lord Zark Returns',free:true,intro:null};
+  if(sideSel===0)return base;
+  return {...flip(base),bg:`Lord Zark has returned, and every army that ever marched for him marches on the Solar Sanctum. Archamus holds it with Apolinothanatus's forces and ${TARE}.`,
+    win:['Defeat Archamus'],lose:['{you} is defeated','Lord Zark is defeated','Time runs out'],priv:'Archamus has the Sanctum, his acolytes, Apolinothanatus and the Taredesibans. You have numbers: use them.'}}
 const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',label:'Exodus from Obra-Spira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree},{id:'steca',label:'Invasion of Steca',ch:CHAPTER3,sides:STECA_SIDES,make:stecaFree},{id:'minotaurus',label:'Minotaurus and Hamadalians',ch:CHAPTER4,sides:MINO_SIDES,make:minoFree},{id:'taredesiban',label:'Battle of Timpur',ch:CHAPTER5,sides:TARE_SIDES,make:tareFree},
   {id:'disciple',label:'The Disciple of Archamus',ch:DISCIPLE,sides:DISC_SIDES,make:discipleFree},{id:'obradef',label:'Defense of Obra-Spira',ch:OBRA_DEF,sides:OBRADEF_SIDES,make:obraDefFree},{id:'conqrixwar',label:'War with the Conqrix Empire',ch:CONQRIX_WAR,sides:WAR_SIDES,make:warFree},
   {id:'apolin',label:'Battle against Apolinothanatus',ch:APOLIN,sides:APOLIN_SIDES,make:apolinFree},{id:'stecasiege',label:'Siege of Steca',ch:STECA_SIEGE,sides:SSIEGE_SIDES,make:stecaSiegeFree},
   {id:'hamaprime',label:'Offensive on Hamadalia Prime',ch:HAMA_PRIME,sides:HPRIME_SIDES,make:hPrimeFree},{id:'mintropolis',label:'Siege of Mintropolis',ch:MINTROPOLIS,sides:MINTRO_SIDES,make:mintroFree},
-  {id:'tconqrix',label:'War on the Conqrix Empire',ch:TARE_CONQRIX,sides:TCONQ_SIDES,make:tConqFree},{id:'tobra',label:'Siege of Obra-Spira',ch:TARE_OBRA,sides:TOBRA_SIDES,make:tObraFree}];
+  {id:'tconqrix',label:'War on the Conqrix Empire',ch:TARE_CONQRIX,sides:TCONQ_SIDES,make:tConqFree},{id:'tobra',label:'Siege of Obra-Spira',ch:TARE_OBRA,sides:TOBRA_SIDES,make:tObraFree},
+  {id:'hunt',label:'Hunting Down the Remnants of Zark',ch:ARCH_HUNT,sides:HUNT_SIDES,make:huntFree},{id:'purify',label:'Purifying Mintropolis',ch:ARCH_MINTRO,sides:PURIFY_SIDES,make:purifyFree},
+  {id:'dire',label:'Taredesiba in Dire Straits',ch:DIRE,sides:DIRE_SIDES,make:direFree},{id:'zarkreturns',label:'Lord Zark Returns',ch:ZARK_RETURNS,sides:ZRET_SIDES,make:zarkFree}];
 const freeList=()=>FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i===0||(i>0&&(PROG.done[x.id]||0)>=i)}));
 const freeCur=()=>{const L=freeList();return L[Math.min(stSel,L.length-1)]||FREE[0]};
 function freeStage(){const F=freeCur();if(sideSel>=F.sides.length)sideSel=0;return F.make()}
@@ -1251,6 +1348,8 @@ const ROSTER=[
   {id:'hamadalia',n:HAMA,st:[['Life',86],['Vector',78,1],['Attack',84],['Defense',94],['Speed',62]],w:'Weapon: Energy gladius and scutum'},
   {id:'horpmala',n:HORP,st:[['Life',98],['Vector',88,1],['Attack',96],['Defense',72],['Speed',70]],w:'Weapon: Claws, horns and wings'},
   /* the bare-headed Hamadalian sub-officers' model: not offered as a character of its own */
+  /* Archamus with his hood up (Purifying Mintropolis): not offered as a character of its own */
+  {id:'archamushooded',n:'Archamus (hooded)',npc:true,file:'models/archamushooded.js',st:[['Life',84],['Vector',90,1],['Attack',76],['Defense',88],['Speed',52]],w:'Weapon: Solar gauntlets'},
   {id:'hamadalian',n:'Hamadalian',npc:true,st:[['Life',70],['Vector',60,1],['Attack',70],['Defense',80],['Speed',60]],w:'Weapon: Energy gladius and scutum'},
   /* Librae, Tyromairon's wife: the Oilkoumene model (Tyrotaronus's) in a rose colour of her own, on either side */
   {id:'librae',n:'Librae',of:'tyrotaronus',tint:'#c45a8a',st:[['Life',70],['Vector',78,1],['Attack',78],['Defense',66],['Speed',88]],w:'Weapon: Energy sword (bracer emitter)'},
@@ -1271,7 +1370,7 @@ const isDark=hex=>{const n=parseInt(hex.slice(1),16);return((n>>16)*.299+(n>>8&2
 /* lock: not open yet (a silhouette, with what opens it); soon: open, but its missions aren't in yet */
 const offList=()=>mode==='campaign'?STORIES.filter(x=>!x.hidden||storyOpen(x.id)).map(x=>{const open=storyOpen(x.id);
     return {...ROSTER.find(r=>r.id===x.id),lock:!open,soon:open&&!x.chapters.length,needTxt:open?'':needText(x),done:storyDone(x.id)}})
-  :ROSTER.filter(r=>{const s=freeStage();return !r.secret&&!r.npc&&r.n!==s.enemyCmd&&r.n!==s.thirdCmd});
+  :ROSTER.filter(r=>{const s=freeStage();return !r.secret&&!r.npc&&r.n!==s.enemyCmd&&r.n!==s.thirdCmd&&r.n!==s.fourthCmd});
 const me=()=>offList()[chSel]||ROSTER[0];
 const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'save',l:'Save game'},{k:'load',l:'Load game'},{k:'exit',l:'Exit'}];
 /* Codex: lore entries. id = model shown beside the entry; v = title (Vector), al = alignment, as in the NOSTRAVECTOR Remastered Nostrapedia */
@@ -1299,10 +1398,11 @@ const CODEX=[
   {t:HORP,id:'horpmala',sub:'Demon King of the Minotaurus Scourge',p:['Demon King of the Minotaurus Scourge. Lava burns in the cracks of his hide, and fire smoulders in his mouth.','He fights with claws, horns and wings, and leads the Minotaurus against the Conqrix and the Hamadalians alike.']},
   {t:'Taredesiba I',id:'taredesiba',sub:'Taredesiban Empire',p:['Ruler of the Taredesiban Empire, and a trained martial artist: the quickest fighter on any field.','He leads the Empire\'s forces himself when the Conqrix Empire comes against it.']}
 ];
-const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'],BMENU3=['Background','Conditions','Allies','Enemies','Third Party','Private','Fight'];
-const bm=()=>curStage().third?BMENU3:BMENU;
+const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'],BMENU3=['Background','Conditions','Allies','Enemies','Third Party','Private','Fight'],
+  BMENU4=['Background','Conditions','Allies','Enemies','Third Party','Fourth Party','Private','Fight'];
+const bm=()=>curStage().fourth?BMENU4:curStage().third?BMENU3:BMENU;
 /* the Allies, Enemies and Third Party pages: whose forces, and their colour class */
-const SIDEV={Allies:['allyForces','allies','cy'],Enemies:['enemyForces','enemies','rd'],'Third Party':['thirdForces','thirds','yl']};
+const SIDEV={Allies:['allyForces','allies','cy'],Enemies:['enemyForces','enemies','rd'],'Third Party':['thirdForces','thirds','yl'],'Fourth Party':['fourthForces','fourths','cn']};
 
 /* =========================================================
    STATE + SCREENS
@@ -1346,7 +1446,10 @@ function renderBrief(){
       ${s.third?`<div class="vs">V.S.</div>
       <div><span class="yl">${s.third[0]}</span> <span class="gr">${s.third[1]}</span></div>
       <div class="ind"><span class="gold">Commander</span><span class="yl">${s.thirdCmd}</span></div>`:''}
-      <div class="time">Maximum time ${s.time} Minutes</div>`;$('#bOver').classList.toggle('three',!!s.third);
+      ${s.fourth?`<div class="vs">V.S.</div>
+      <div><span class="cn">${s.fourth[0]}</span> <span class="gr">${s.fourth[1]}</span></div>
+      <div class="ind"><span class="gold">Commander</span><span class="cn">${s.fourthCmd}</span></div>`:''}
+      <div class="time">Maximum time ${s.time} Minutes</div>`;$('#bOver').classList.toggle('three',!!s.third&&!s.fourth);$('#bOver').classList.toggle('four',!!s.fourth);
     focus(null);
   }else if(SIDEV[bView]){
     const ally=bView==='Allies',sv=SIDEV[bView],forces=M[sv[0]],F=forces[fSel%forces.length],u=F.lead,f=F.fac,col=F.col,list=[u,...F.units];
@@ -1820,7 +1923,7 @@ function frame(){
       M.arrows.forEach(a=>{const ph=(t*.45*sm2+a.ph)%1;a.m.position.set(a.x+a.dx*ph*2.2,a.y,a.z+a.dz*ph*2.2);a.m.material.opacity=Math.sin(ph*Math.PI)*.95});
       const you=M.you;M.marker.position.set(you.pos.x,you.pos.y+1.4+Math.sin(t*3)*.12,you.pos.z);M.marker.rotation.y+=dt*2;
       const list=SIDEV[bView]?M[SIDEV[bView][1]]:null;
-      [...M.allies,...M.enemies,...M.thirds].forEach(u=>u.mesh.scale.setScalar(.55));
+      [...M.allies,...M.enemies,...M.thirds,...M.fourths].forEach(u=>u.mesh.scale.setScalar(.55));
       if(list){const fs=M[SIDEV[bView][0]],u=fs[fSel%fs.length].lead;u.mesh.scale.setScalar(.55+(Math.sin(t*8)>0?.12:0))}
     }
     renderer.render(mapScene,mapCam);

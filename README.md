@@ -307,6 +307,31 @@ Opens once Obsidnia's campaign is complete. Taredesiba I leads the Taredesiban E
 
 **In Free mode** all four new battles can be played from either side once Taredesiba has reached them: Offensive on Hamadalia Prime, Siege of Mintropolis (from the Minotaurus side, hold until time runs out: *Mintropolis has held!!*), War on the Conqrix Empire, and Siege of Obra-Spira (from Tyromairon's side, hold until dawn).
 
+## Archamus's campaign
+
+Opens once Taredesiba I's campaign is complete. Archamus leads the Order of Archamus in all five chapters (`ARCH_APO`, `ARCH_HUNT`, `ARCH_MINTRO`, `DIRE` and `ZARK_RETURNS` in `index.html`). From Chapter 3 on, his five acolytes (Heliodor, Solarian, Lumeron, Auricel, Phaethos) are his sub-officers, and Apolinothanatus leads forces of his own beside him with Elpidion, Anastor and Photiel. It has no ending of its own yet: winning Chapter 5 brings up the save screen ("Archamus's campaign is complete!").
+
+| Chapter | Battle | Against | Win by |
+|---|---|---|---|
+| 1 | **The Apotheosis**, from his side, with the intro | Lord Zark's Infernal Legion and Tyromairon's forces | defeating Lord Zark, or holding until the rite is complete |
+| 2 | **Hunting Down the Remnants of Zark**: four armies on one field | Tyromairon's forces (Tyromairon, with Tyrotaronus and Tyronihlus each leading an army of his own), Obsidnia's forces (third party, yellow) and Primercer's forces (fourth party, cyan) | defeating Tyromairon, Obsidnia and Primercer |
+| 3 | **Purifying Mintropolis**, Archamus hooded, 45 minutes | Horpmala and his six Minotaurus, holding his castle | destroying the castle, or defeating Horpmala |
+| 4 | **Taredesiba in Dire Straits**, at Timpur at night | Obsidnia's Conqrix Empire: Alenia, Archamostra, Horpmala, Gor'er'garen'dur, Trigor'garen'dur and Hamadalia IX. Taredesiba I is a third party at peace with you | defeating Obsidnia; you lose if Taredesiba I falls |
+| 5 | **Lord Zark Returns**, at the Solar Sanctum, with Apolinothanatus and Taredesiba I beside you | The Forces of Zark: Lord Zark, with Primercer (and his four sub-officers), Tyromairon (with Tyronihlus, Tyrotaronus, Skotarion, Nyxaeon and Librae) and Obsidnia (with his six) each leading an army | defeating Lord Zark |
+
+**A fourth party** (`fourth`, `fourthCmd`, `fourthOff` and a fourth entry in `morale` and `troops`). It works like a third party, fighting every other army, but is cyan: cyan T shapes and arrows on the briefing map (its HQ is in the bottom-right), a **Fourth Party** page on the briefing, cyan on the radar, maps, messages and its pause box. Hunting Down the Remnants of Zark is the only battle with one. With `beatAll`, the fourth party's leader must fall too.
+
+**Truce, protect and besiege** (in Taredesiba in Dire Straits):
+- `truce:['Archamus','Taredesiba I']`: the armies of those two leaders never fight each other, whoever you play, in the Campaign and in Free mode. Neither side's officers or troopers target the other, and your own blows pass through the other side's troops.
+- `protect:'Taredesiba I'`: if he falls, you lose (unless he is your own commander). He never retreats; he falls.
+- `besiege:'Taredesiba I'`: the enemy's officers march on him instead of holding their ground.
+
+**Hooded Archamus** (`models:{Archamus:'archamushooded'}` on a chapter). In Purifying Mintropolis Archamus wears his hood: `models/archamushooded.js`, packed from NOSTRAVECTOR Remastered's `archamus_hooded.glb` (kept in `assets/`). It has the same rig as his usual model and fights with the same moves. Any chapter can give a character another model this way.
+
+Armies with three or four leaders on a side (Lord Zark Returns) stand a ring further out on the briefing map so their markers don't overlap.
+
+**In Free mode** all four battles after the Apotheosis can be played once Archamus has reached them: Hunting Down the Remnants of Zark from the Order's side or Tyromairon's, Purifying Mintropolis from either side (the Minotaurus hold until time runs out: *Mintropolis has held!!*), Taredesiba in Dire Straits from any of its three armies (the Order and the Taredesibans are at peace whichever you lead; from the Conqrix side both Archamus and Taredesiba must fall), and Lord Zark Returns from either side.
+
 ## Saving and loading
 
 Saves are only made when you choose to, but your progress is never lost to a refresh:
