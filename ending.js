@@ -493,7 +493,7 @@ function end(){if(E.phase==='done')return;E.phase='done';$('#enBook').className=
      there), line for line, rebuilt in this game's look: the throne of the Oilkoumene Empire, the night it was lost.
      It stops before the nightmare's last shot, which speaks to that game's dreamer.
    - Tyrotaronus: he leaves his brothers on Steca, rules the Andromeda Galaxy, holding his arms out over it, then sits
-     in exile on Tamez, in the Milky Way, until an astronaut climbs up to him in 2127 AD.
+     in exile on Tamez, in the Milky Way, until an astronaut (NOSTRAVECTOR's) climbs up to him in 2127 AD.
    - Tyronihlus: in battle against the Order of Archamus, he cuts down its troopers and one of its acolytes, and swears
      to find Archamus and kill him. */
 const TYM='TYROMAIRON',TYN='TYRONIHLUS',TYT='TYROTARONUS',HEL='HELIODOR';
@@ -534,15 +534,15 @@ const talk=(s,who,k)=>s.who===who&&k>.2&&k<shotLen2(s)-.5?Math.max(0,Math.sin(k*
 function grunt2(D,hex,officer){const u=window.OBB?.mkGrunt?.(hex,officer);if(!u)return null;u.root.rotation.order='YXZ';D.S.add(u.root);return u}
 function gruntPose(u,x,z,face,{run=0,ph=0,strike=0,fall=0,y=0}={}){if(!u)return;u.root.visible=true;u.root.position.set(x,y+(fall>0?-.05*fall:0),z);u.root.rotation.set(-fall*1.5,face,0);
   const s=Math.sin(ph)*run,r=u.rig;r.leftLeg.o.rotation.x=s*.9;r.rightLeg.o.rotation.x=-s*.9;r.leftArm.o.rotation.x=-s*.6;r.rightArm.o.rotation.x=lerp(s*.6-.2,-1.6,strike)}
-/* the astronaut who finds Tyrotaronus: a white suit, a gold visor, a pack on the back */
-function astronaut(){const g=new THREE.Group(),w=PH(0xeceef2,{specular:0x666666,shininess:30}),d=PH(0x8a8e96),gold=PH(0xd8a838,{specular:0xffffff,shininess:120,emissive:0x2a1a04});
-  const box=(sx,sy,sz,m,x,y,z,p=g)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);p.add(o);return o};
-  box(.56,.7,.36,w,0,1.25,0);box(.5,.62,.24,d,0,1.28,-.3);box(.2,.12,.04,PH(0x3a7ae8,{emissive:0x0a2a6a}),0,1.42,.19);
-  const hel=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),w);hel.position.set(0,1.84,0);g.add(hel);
-  const vis=new THREE.Mesh(new THREE.SphereGeometry(.2,16,10,-.9,1.8,.75,1.05),gold);vis.position.set(0,1.84,.06);g.add(vis);
-  const limb=(x,y,len,wd)=>{const p=new THREE.Group();p.position.set(x,y,0);const m=new THREE.Mesh(new THREE.BoxGeometry(wd,len,wd),w);m.position.y=-len/2;p.add(m);g.add(p);return p};
-  const L={ll:limb(-.15,.92,.9,.22),rl:limb(.15,.92,.9,.22),la:limb(-.38,1.56,.7,.17),ra:limb(.38,1.56,.7,.17)};
-  for(const k of ['ll','rl'])box(.24,.12,.34,d,0,-.92,.05,L[k]);
+/* the astronaut who finds Tyrotaronus: NOSTRAVECTOR's own astronaut (models/astronaut.js, its human_astronaut.glb).
+   Its parts are loose, as in NOSTRAVECTOR, which hangs the arms and legs on pivots at the shoulders and hips: so here */
+function astronaut(){const m=C.MODELS.astronaut;if(!m)return null;
+  const g=new THREE.Group(),md=m.root.clone(true),k=1.85/4.4;md.scale.multiplyScalar(k);md.position.multiplyScalar(k);g.add(md);g.updateMatrixWorld(true);
+  const nodes=[...md.children],piv=(x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);md.add(p);return p};
+  const L={ra:piv(-.27,1.34,0),la:piv(.27,1.34,0),rl:piv(-.12,.84,0),ll:piv(.12,.84,0)};g.updateMatrixWorld(true);
+  const ARM=/(upper arm|forearm|sleeve fold|elbow pad|wrist seal|mitten|thumb|glove seam)/,LEG=/(thigh|shin|leg fold|knee|boot|ankle)/;
+  for(const o of nodes){const n=(o.name||'').replace(/_/g,' ').toLowerCase(),side=n.startsWith('right')?'r':n.startsWith('left')?'l':null;
+    if(/^wrist (computer|screen|indicator)/.test(n))L.ra.attach(o);else if(side&&ARM.test(n))(side==='r'?L.ra:L.la).attach(o);else if(side&&LEG.test(n))(side==='r'?L.rl:L.ll).attach(o)}
   return {root:g,L}}
 /* ---- the films ---- */
 const FILMS={};
@@ -613,7 +613,7 @@ FILMS.tyromairon={need:['tyromairon','tyronihlus','tyrotaronus'],
     for(const n of ['mair','nihl'])if(A[n]&&A[n].root.visible&&s.b!==3)A[n].root.rotation.y=A[n].yaw;
   }};
 /* Tyrotaronus: Steca, Andromeda, Tamez */
-FILMS.tyrotaronus={need:['tyromairon','tyronihlus','tyrotaronus'],
+FILMS.tyrotaronus={need:['tyromairon','tyronihlus','tyrotaronus','astronaut'],
   build(D){const S=D.S;D.sets={};D.looks={};const mk=n=>{const G=new THREE.Group();S.add(G);D.sets[n]=G;return G};
     /* Steca after the war: blue ground, a red river, a violet sky */
     {const G=mk('steca');D.looks.steca={bg:new THREE.Color(0x2a1850),fog:new THREE.Fog(0x8a5a9c,30,160)};
@@ -642,7 +642,7 @@ FILMS.tyrotaronus={need:['tyromairon','tyronihlus','tyrotaronus'],
         for(let i=0;i<N;i++){const x=(R()-.5)*60,z=(R()-.5)*60;o.position.set(x,0,z);o.rotation.set((R()-.5)*.4,R()*3,(R()-.5)*.4);o.scale.setScalar(.6+R()*.8);o.updateMatrix();im.setMatrixAt(i,o.matrix)}G.add(im)}
       const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.9,0),PH(0x14121e,{specular:0x6a6a8a,shininess:80}));rock.scale.set(1.2,.62,1.1);rock.position.set(0,.4,0);G.add(rock);
       D.sunS=glowS(0xfff4d0,26,.9);G.add(D.sunS);D.fall=glowS(0xd8f4ff,6,0);G.add(D.fall);
-      D.astro=astronaut();G.add(D.astro.root)}
+      D.astro=astronaut();if(D.astro)G.add(D.astro.root)}
     D.A={mair:figure('tyromairon',3.05),nihl:figure('tyronihlus',3),taro:figure('tyrotaronus',2.95,true)};for(const k in D.A)if(D.A[k])S.add(D.A[k].root)},
   tick(D,dt,s,k){if(s.set==='andromeda'&&D.gal)D.gal.rotation.z+=dt*.04;
     if(s.set==='tamez'){/* day, or night: in the long wait they go by */
@@ -673,8 +673,8 @@ FILMS.tyrotaronus={need:['tyromairon','tyronihlus','tyrotaronus'],
         if(k>1.5)put(A.taro,0,0,0,Math.PI*.15,mix(kneelOf(A.taro),STAND,ez((k-1.8)/1.4)))}
       else{D.fall.material.opacity=0;const st=s.nights?SIT:Object.assign({},SIT,{head:SIT.head-.48*ez((k-6)/1.4)});put(A.taro,0,-.95,.05,Math.PI*.15,st)}
       /* the astronaut climbs up to him */
-      const as=D.astro;as.root.visible=s.card&&s.card.g==='2127 AD';if(as.root.visible){const u=clamp(k/6.2),z=lerp(16,3.4,ez(u)),w=u<1?Math.sin(k*6):0;as.root.position.set(lerp(3,.4,u),0,z);as.root.rotation.y=Math.PI+Math.atan2(lerp(3,.4,u),z)*.2;
-        as.L.ll.rotation.x=w*.6;as.L.rl.rotation.x=-w*.6;as.L.la.rotation.x=-w*.4;as.L.ra.rotation.x=u<1?w*.4:-.6*ez((k-6.6)/.8)}}}};
+      const as=D.astro;if(as){as.root.visible=s.card&&s.card.g==='2127 AD';if(as.root.visible){const u=clamp(k/6.2),z=lerp(16,2.6,ez(u)),w=u<1?Math.sin(k*6):0;as.root.position.set(lerp(3,.4,u),0,z);as.root.rotation.y=Math.PI+Math.atan2(lerp(3,.4,u),z)*.2;
+        as.L.ll.rotation.x=w*.6;as.L.rl.rotation.x=-w*.6;as.L.la.rotation.x=-w*.4;as.L.ra.rotation.x=u<1?w*.4:-.6*ez((k-6.6)/.8)}}}}};
 /* Tyronihlus: in battle with the Order of Archamus; his oath */
 FILMS.tyronihlus={need:['tyronihlus','tyrotaronus'],
   build(D){const S=D.S;D.sets={};D.looks={field:{bg:new THREE.Color(0x2a0e10),fog:new THREE.Fog(0x4a2018,24,120)}};const G=new THREE.Group();S.add(G);D.sets.field=G;
@@ -791,7 +791,7 @@ function start(kind,done){
     try{build()}catch(e){console.error(e)}
     if(!Z||!A){toBook();return}
     E.phase='film';E.i=-1;E.flA=0;E.shake=0;E.stop=E.slow=0;E.crack=0;E.flinchQ=[];E.look=new V3();Z.hot=0;next()};
-  for(const id of need){const r=C.ROSTER.find(x=>x.id===id);if(r)C.getModel(r,go);else go()}
+  for(const id of need){const r=C.ROSTER.find(x=>x.id===id)||{id,file:`models/${id}.js`};C.getModel(r,go)}
 }
 function frame(dt){E.t+=dt;if(E.phase==='film')film(dt);else if(E.phase==='film2')film2(dt);else if(E.phase==='book')bookFrame(dt);else{C.renderer.setClearColor(0,1);C.renderer.clear()}}
 function key(k){
