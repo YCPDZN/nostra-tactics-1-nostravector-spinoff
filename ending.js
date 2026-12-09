@@ -107,7 +107,10 @@ const PAGES=[
    <p>Eleven billion years ago the Grob overthrew him. The Vector of Destruction was cast down by his own creations, and his empire became theirs.</p>`,
   `<p>It did not last. The Grob Robotic Collective was itself destroyed long ago, and Obsidnia has never said whether he had anything to do with that.</p>
    <p>He serves Lord Zark still.</p><div class="end">THE END</div><div class="sig"></div><div class="done">Obsidnia’s campaign is complete.</div>`];
-const page=i=>PAGES[i]?`<div class="pt">${PAGES[i]}</div><div class="pn">${i+1}</div>`:'';
+/* each ending's book: the name and titles beside it, the head shown, its glow, and its pages (the Tyro brothers' are
+   further down, with their films) */
+const BOOKS={obsidnia:{id:'obsidnia',name:'Obsidnia',sub:'Vector of Destruction<br>Emperor of the Conqrix Empire',glow:['#5a2a9a','#2a1050'],rim:[0xa050ff,0x7a3ad6],emb:'rgba(220,150,255,.9)',pages:PAGES}};
+const page=i=>E.pages[i]?`<div class="pt">${E.pages[i]}</div><div class="pn">${i+1}</div>`:'';
 
 /* ---------------- poses ----------------
    ra/la: sword arm and off arm, raised forward (negative) or back; raz/laz: out to the side; rl/ll: thighs forward
@@ -439,17 +442,18 @@ function next(){E.i++;E.k=0;E.first=true;E.fired=new Set();fx.bolts.forEach(b=>b
 
 /* ---------------- the ending book, with Obsidnia's head beside it ---------------- */
 const HS=new THREE.Scene(),hcam=new THREE.PerspectiveCamera(30,4/3,.05,60);let H=null;
-function buildBook(){if(H)return;
-  {const [c,g]=C.cvs(320,240);g.fillStyle='#000';g.fillRect(0,0,320,240);let r=g.createRadialGradient(64,104,4,64,110,170);r.addColorStop(0,'#5a2a9a');r.addColorStop(.35,'#2a1050');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,320,240);
-    r=g.createRadialGradient(220,130,10,220,130,180);r.addColorStop(0,'rgba(90,50,30,.45)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,320,240);HS.background=C.tex(c)}
+function buildBook(){const K=BOOKS[E.kind]||BOOKS.obsidnia;if(H&&H.kind===K.id)return;
+  if(H){HS.clear();H=null}
+  {const [c,g]=C.cvs(320,240);g.fillStyle='#000';g.fillRect(0,0,320,240);let r=g.createRadialGradient(64,104,4,64,110,170);r.addColorStop(0,K.glow[0]);r.addColorStop(.35,K.glow[1]);r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,320,240);
+    r=g.createRadialGradient(220,130,10,220,130,180);r.addColorStop(0,'rgba(90,50,30,.45)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,320,240);HS.background?.dispose?.();HS.background=C.tex(c)}
   HS.add(new THREE.HemisphereLight(0x8070b0,0x100818,1));
   const key=new THREE.DirectionalLight(0xffe8d0,2.2);key.position.set(5,3,6);HS.add(key);
-  const rimA=new THREE.DirectionalLight(0xa050ff,3);rimA.position.set(-5,2,-4);HS.add(rimA);const rimB=new THREE.DirectionalLight(0x7a3ad6,2);rimB.position.set(4,4,-5);HS.add(rimB);
-  H=figure('obsidnia',4.4);if(!H)return;H.root.position.set(0,0,0);H.yaw=.5;HS.add(H.root);
+  const rimA=new THREE.DirectionalLight(K.rim[0],3);rimA.position.set(-5,2,-4);HS.add(rimA);const rimB=new THREE.DirectionalLight(K.rim[1],2);rimB.position.set(4,4,-5);HS.add(rimB);
+  H=figure(K.id,4.4);if(!H)return;H.kind=K.id;H.root.position.set(0,0,0);H.yaw=.5;HS.add(H.root);
   H.model.traverse(o=>{if(o.userData.blade)o.visible=false});
   const R=C.mulberry(5),N=90,pos=new Float32Array(N*3),sp=[];for(let i=0;i<N;i++){pos.set([(R()-.5)*5,R()*5,(R()-.5)*3-1],i*3);sp.push(.15+R()*.4)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  H.emb=new THREE.Points(g,new THREE.PointsMaterial({map:spr([[0,'#fff'],[.3,'rgba(220,150,255,.9)'],[1,'rgba(140,40,255,0)']],32),size:.06,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));H.emb.userData.sp=sp;HS.add(H.emb);
+  H.emb=new THREE.Points(g,new THREE.PointsMaterial({map:spr([[0,'#fff'],[.3,K.emb],[1,'rgba(0,0,0,0)']],32),size:.06,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));H.emb.userData.sp=sp;HS.add(H.emb);
 }
 function bookFrame(dt){
   if(!H){C.renderer.setClearColor(0,1);C.renderer.clear();return}
@@ -465,15 +469,16 @@ function bookFrame(dt){
   E.bt+=dt;
 }
 function showSpread(){$('#bkL').innerHTML=page(E.spread*2);$('#bkR').innerHTML=page(E.spread*2+1);
-  const last=E.spread*2+2>=PAGES.length;$('#bkNext').textContent=last?'Enter · Close the book':'Enter · Turn the page';$('#bkEsc').hidden=last}
+  const last=E.spread*2+2>=E.pages.length;$('#bkNext').textContent=last?'Enter · Close the book':'Enter · Turn the page';$('#bkEsc').hidden=last}
 function turn(){
   if(E.turning)return;
-  if(E.spread*2+2>=PAGES.length){C.sfx.ok();E.out=.001;return}
+  if(E.spread*2+2>=E.pages.length){C.sfx.ok();E.out=.001;return}
   E.turning=true;const n=E.spread+1,leaf=$('#bkLeaf');
   $('#bkF').innerHTML=page(E.spread*2+1);$('#bkB').innerHTML=page(n*2);$('#bkR').innerHTML=page(n*2+1);
   leaf.className='bkleaf on';void leaf.offsetWidth;leaf.classList.add('turn');C.blip(240,520,.25,'triangle',.03);C.blip(180,90,.3,'sawtooth',.012,.1);
   setTimeout(()=>{E.spread=n;showSpread();leaf.className='bkleaf';E.turning=false},860)}
 function toBook(){
+  const K=BOOKS[E.kind]||BOOKS.obsidnia;E.pages=K.pages;$('#enBook .enname').innerHTML=`<span class="gold">${K.name}</span><small>${K.sub}</small>`;
   E.phase='book';E.bt=0;E.out=0;E.spread=0;E.look2=0;E.turning=false;buildBook();showSpread();
   $('#enFilm').style.display='none';$('#enSub').classList.remove('on');$('#enTitle').classList.remove('on');$('#enFl').style.opacity=0;
   const b=$('#enBook');b.className='on';requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('show')));
@@ -481,21 +486,318 @@ function toBook(){
 }
 function end(){if(E.phase==='done')return;E.phase='done';$('#enBook').className='';$('#enBl').style.opacity=0;const d=E.done;E.done=null;if(d)d()}
 
+/* ---------------- the Tyro brothers' endings ----------------
+   Each brother who finishes his campaign gets a film of his own (FILMS: its stages, its cast and its shots), then the
+   book, with his head beside it (BOOKS). They play on their own scene, apart from Obsidnia's.
+   - Tyromairon: The Fall of Obra-Spira, the Oilkoumene nightmare from NOSTRAVECTOR Remastered (?ending=oilkoumene
+     there), line for line, rebuilt in this game's look: the throne of the Oilkoumene Empire, the night it was lost.
+     It stops before the nightmare's last shot, which speaks to that game's dreamer.
+   - Tyrotaronus: he leaves his brothers on Steca, rules the Andromeda Galaxy, holding his arms out over it, then sits
+     in exile on Tamez, in the Milky Way, until an astronaut climbs up to him in 2127 AD.
+   - Tyronihlus: in battle against the Order of Archamus, he cuts down its troopers and one of its acolytes, and swears
+     to find Archamus and kill him. */
+const TYM='TYROMAIRON',TYN='TYRONIHLUS',TYT='TYROTARONUS',HEL='HELIODOR';
+Object.assign(WHO,{[TYM]:'#ff6a78',[TYN]:'#2affe0',[TYT]:'#d8f4ff',[HEL]:'#ffb060'});
+const F2={D:null,i:-1,k:0,set:null,fired:new Set(),look:new V3(),P:null};
+let GLOW2=null;const glowT=()=>GLOW2||(GLOW2=spr([[0,'#fff'],[.3,'rgba(255,255,255,.6)'],[1,'rgba(255,255,255,0)']]));
+const glowS=(c,s,o=.8)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT(),color:c,blending:THREE.AdditiveBlending,depthWrite:false,opacity:o}));m.scale.setScalar(s);return m};
+const PH=(c,o={})=>new THREE.MeshPhongMaterial(Object.assign({color:c},o)),LB=(c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
+function starsP(n,r,seed,size=1.6,col=0xd8d0ff){const R=C.mulberry(seed),pos=new Float32Array(n*3);for(let i=0;i<n;i++){const u=R()*.96+.04,th=R()*6.283,q=Math.sqrt(1-u*u);pos.set([Math.cos(th)*q*r,u*r,Math.sin(th)*q*r],i*3)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));return new THREE.Points(g,new THREE.PointsMaterial({size,sizeAttenuation:false,color:col,fog:false,transparent:true,depthWrite:false}))}
+/* a spiral galaxy, as a texture: a bright core and two arms */
+function galaxyTex(seed,core='rgba(255,240,220,1)',arm=[200,170,255]){const R=C.mulberry(seed),[c,g]=C.cvs(256,256),w=256;
+  const r=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);r.addColorStop(0,core);r.addColorStop(.12,`rgba(${arm},.8)`);r.addColorStop(.5,`rgba(${arm.map(v=>v*.5|0)},.22)`);r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,w,w);
+  g.globalCompositeOperation='lighter';for(let a=0;a<2;a++)for(let i=0;i<1400;i++){const t=i/1400,an=a*Math.PI+t*9,rr=8+t*w*.44,x=w/2+Math.cos(an)*rr+(R()-.5)*16*t,y=w/2+Math.sin(an)*rr+(R()-.5)*16*t;
+    g.fillStyle=`rgba(${arm[0]+R()*40|0},${arm[1]+R()*40|0},255,${.55*(1-t)})`;g.fillRect(x,y,2,2)}return C.tex(c)}
+function skyTex(stops){const [c,g]=C.cvs(16,256),gr=g.createLinearGradient(0,0,0,256);stops.forEach(([o,col])=>gr.addColorStop(o,col));g.fillStyle=gr;g.fillRect(0,0,16,256);return C.tex(c)}
+const skyDome=(t,r=300)=>new THREE.Mesh(new THREE.SphereGeometry(r,32,24),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false,depthWrite:false}));
+function grainTex(rgb,seed,n=22,rep=30){const R=C.mulberry(seed),[c,g]=C.cvs(128,128),im=g.createImageData(128,128);for(let i=0;i<128*128;i++){const v=R()*n-n/2,j=i*4;im.data[j]=rgb[0]+v;im.data[j+1]=rgb[1]+v;im.data[j+2]=rgb[2]+v;im.data[j+3]=255}g.putImageData(im,0,0);
+  const t=C.tex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);return t}
+/* sparks for these films: the same as Obsidnia's, on each film's own scene */
+function mkP(S){const N=500,pp=new Float32Array(N*3).fill(-999),pc=new Float32Array(N*3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pp,3));g.setAttribute('color',new THREE.BufferAttribute(pc,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({map:spr([[0,'#fff'],[.35,'rgba(255,255,255,.7)'],[1,'rgba(255,255,255,0)']],32),size:.2,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));pts.frustumCulled=false;S.add(pts);
+  return {pts,v:new Float32Array(N*3),l:new Float32Array(N),l0:new Float32Array(N),c:new Float32Array(N*3),i:0,N}}
+function stepP(Pp,dt){const a=Pp.pts.geometry.attributes.position.array,cl=Pp.pts.geometry.attributes.color.array;
+  for(let i=0;i<Pp.N;i++){if(Pp.l[i]<=0)continue;Pp.l[i]-=dt;if(Pp.l[i]<=0){a[i*3+1]=-999;continue}Pp.v[i*3+1]-=9*dt;a[i*3]+=Pp.v[i*3]*dt;a[i*3+1]=Math.max(.05,a[i*3+1]+Pp.v[i*3+1]*dt);a[i*3+2]+=Pp.v[i*3+2]*dt;
+    const f=Pp.l[i]/Pp.l0[i];cl[i*3]=Pp.c[i*3]*f;cl[i*3+1]=Pp.c[i*3+1]*f;cl[i*3+2]=Pp.c[i*3+2]*f}
+  Pp.pts.geometry.attributes.position.needsUpdate=Pp.pts.geometry.attributes.color.needsUpdate=true}
+const spark2=(p,o={})=>{const k=fx.P;fx.P=F2.P;burst(p,o);fx.P=k};
+/* poses for these films */
+const SIT=P({rl:-1.45,ll:-1.4,lean:.22,head:.42,ra:-.75,la:-.7,raz:-.1,laz:-.1}),
+  SPREAD=P({ra:-1.25,la:-1.25,raz:.55,laz:.55,lean:.18,head:.25}),
+  RAISE=P({ra:-2.95,raz:.05,la:-.35,laz:.2,head:-.18,rl:-.15,ll:.1});
+const kneelOf=F=>F.J.rk?KA:KZ;
+/* put an actor in the shot this frame: where, facing which way (or towards [x,z]), in what pose */
+function put(F,x,y,z,face,p,jaw=0,sc=1){if(!F)return;F.root.visible=true;F.pos.set(x,y,z);F.yaw=Array.isArray(face)?Math.atan2(face[0]-x,face[1]-z):face;F.root.scale.setScalar(sc);apply(F,p||STAND,jaw)}
+const talk=(s,who,k)=>s.who===who&&k>.2&&k<shotLen2(s)-.5?Math.max(0,Math.sin(k*13)*Math.sin(k*4.1+1))*.3:0;
+/* a trooper of this game, for the films: run, strike, fall */
+function grunt2(D,hex,officer){const u=window.OBB?.mkGrunt?.(hex,officer);if(!u)return null;u.root.rotation.order='YXZ';D.S.add(u.root);return u}
+function gruntPose(u,x,z,face,{run=0,ph=0,strike=0,fall=0,y=0}={}){if(!u)return;u.root.visible=true;u.root.position.set(x,y+(fall>0?-.05*fall:0),z);u.root.rotation.set(-fall*1.5,face,0);
+  const s=Math.sin(ph)*run,r=u.rig;r.leftLeg.o.rotation.x=s*.9;r.rightLeg.o.rotation.x=-s*.9;r.leftArm.o.rotation.x=-s*.6;r.rightArm.o.rotation.x=lerp(s*.6-.2,-1.6,strike)}
+/* the astronaut who finds Tyrotaronus: a white suit, a gold visor, a pack on the back */
+function astronaut(){const g=new THREE.Group(),w=PH(0xeceef2,{specular:0x666666,shininess:30}),d=PH(0x8a8e96),gold=PH(0xd8a838,{specular:0xffffff,shininess:120,emissive:0x2a1a04});
+  const box=(sx,sy,sz,m,x,y,z,p=g)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);p.add(o);return o};
+  box(.56,.7,.36,w,0,1.25,0);box(.5,.62,.24,d,0,1.28,-.3);box(.2,.12,.04,PH(0x3a7ae8,{emissive:0x0a2a6a}),0,1.42,.19);
+  const hel=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),w);hel.position.set(0,1.84,0);g.add(hel);
+  const vis=new THREE.Mesh(new THREE.SphereGeometry(.2,16,10,-.9,1.8,.75,1.05),gold);vis.position.set(0,1.84,.06);g.add(vis);
+  const limb=(x,y,len,wd)=>{const p=new THREE.Group();p.position.set(x,y,0);const m=new THREE.Mesh(new THREE.BoxGeometry(wd,len,wd),w);m.position.y=-len/2;p.add(m);g.add(p);return p};
+  const L={ll:limb(-.15,.92,.9,.22),rl:limb(.15,.92,.9,.22),la:limb(-.38,1.56,.7,.17),ra:limb(.38,1.56,.7,.17)};
+  for(const k of ['ll','rl'])box(.24,.12,.34,d,0,-.92,.05,L[k]);
+  return {root:g,L}}
+/* ---- the films ---- */
+const FILMS={};
+/* Tyromairon: The Fall of Obra-Spira */
+FILMS.tyromairon={need:['tyromairon','tyronihlus','tyrotaronus'],
+  build(D){const S=D.S;D.sets={};D.looks={};
+    for(const fall of [false,true]){const G=new THREE.Group(),n=fall?'spiraFall':'spira';D.sets[n]=G;S.add(G);
+      const L=fall?{fog:0x2a0c14,dens:.022,bg:0x12040a,ground:0x1a0c12,hemi:0x8a3a5a,rim:0xff5a3a,key:0xffc0a0,gl:0xff6a3a}:{fog:0x120a26,dens:.02,bg:0x05030e,ground:0x15122a,hemi:0x5a4aa0,rim:0x6fffb8,key:0xd8d0ff,gl:0x6fffb8};
+      D.looks[n]={bg:new THREE.Color(L.bg),fog:new THREE.FogExp2(L.fog,L.dens)};
+      G.add(new THREE.HemisphereLight(L.hemi,L.ground,1.1));const key=new THREE.DirectionalLight(L.key,1.6);key.position.set(6,12,8);G.add(key);const rim=new THREE.DirectionalLight(L.rim,1.4);rim.position.set(-6,6,-14);G.add(rim);
+      const gl=new THREE.PointLight(L.gl,2.4,26,1.3);gl.position.set(0,4,-14);G.add(gl);
+      const glass=PH(0x0c0a16,{specular:0x6a6a9a,shininess:90}),silver=PH(0xa8b8bd,{specular:0xffffff,shininess:60}),glow=new THREE.MeshBasicMaterial({color:L.gl});
+      const gr=new THREE.Mesh(new THREE.PlaneGeometry(220,220),LB(L.ground));gr.rotation.x=-Math.PI/2;G.add(gr);
+      /* Cyrannus, filling the sky, and the stars */
+      const sky=new THREE.Mesh(new THREE.PlaneGeometry(150,150),new THREE.MeshBasicMaterial({map:galaxyTex(29),transparent:true,fog:false,depthWrite:false,blending:THREE.AdditiveBlending,opacity:fall?.45:1}));sky.position.set(10,55,-95);sky.rotation.z=.4;G.add(sky);
+      G.add(starsP(900,200,31,1.4));
+      /* the black glass spires, twisting as they climb; on the night it falls some of them lean, broken */
+      for(let i=0;i<18;i++){const a=i/18*Math.PI*2+.2,r=22+(i%3)*9,hh=16+(i*37%5)*7,g=new THREE.CylinderGeometry(.2,2.2,hh,5,6),v=g.attributes.position;
+        for(let k=0;k<v.count;k++){const y=v.getY(k)/hh+.5,tw=y*2.4,x=v.getX(k),z=v.getZ(k);v.setXYZ(k,x*Math.cos(tw)-z*Math.sin(tw),v.getY(k),x*Math.sin(tw)+z*Math.cos(tw))}g.computeVertexNormals();
+        const sp=new THREE.Mesh(g,glass);sp.position.set(Math.cos(a)*r,hh/2,Math.sin(a)*r-10);const br=fall&&i%3===0;if(br){sp.rotation.z=(i%2?1:-1)*.5;sp.position.y-=hh*.15}G.add(sp);
+        const tip=glowS(L.gl,3,.7);tip.position.set(sp.position.x,hh+(br?-hh*.3:0),sp.position.z);G.add(tip)}
+      /* the processional, and the throne: a silver dais under a crown of horns */
+      const bx=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);G.add(o);return o};
+      bx(3.6,.05,26,PH(0x1a1630,{specular:0x5a5a8a,shininess:70}),0,.03,-3);for(const sd of[-1,1])bx(.1,.06,26,glow,sd*1.9,.05,-3);
+      for(let k=0;k<3;k++)bx(7-k*1.4,.4,4.6-k*.9,silver,0,.2+k*.4,-14.4-k*.25);
+      bx(2.4,4.2,1.2,glass,0,3.2,-15.6);for(let k=-4;k<=4;k++){const hn=new THREE.Mesh(new THREE.ConeGeometry(.18,2.2-Math.abs(k)*.18,6),silver);hn.position.set(k*.32,6.1-Math.abs(k)*.12,-15.7);hn.rotation.z=-k*.16;G.add(hn)}
+      const core=glowS(L.gl,2.2,.9);core.position.set(0,3.4,-15);G.add(core);
+      for(let z=-12;z<=6;z+=4.5)for(const sd of[-1,1]){const ob=new THREE.Mesh(new THREE.OctahedronGeometry(.55),glass);ob.scale.y=3.2;ob.position.set(sd*4.6,1.8,z);G.add(ob);const g2=glowS(L.gl,1.6,.7);g2.position.set(sd*4.6,.4,z);G.add(g2)}
+      /* the night it falls: a world of the empire burning in its sky, and embers */
+      if(fall){const pl=new THREE.Mesh(new THREE.SphereGeometry(10,32,24),PH(0x2a0a0a,{emissive:0xff3a0a,emissiveIntensity:.7}));pl.position.set(-30,22,-70);G.add(pl);D.burn=pl;
+        const N=260,pos=new Float32Array(N*3);for(let i=0;i<N;i++)pos.set([(Math.random()-.5)*40,Math.random()*16,-Math.random()*30+4],i*3);
+        const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.BufferAttribute(pos,3));D.emb=new THREE.Points(eg,new THREE.PointsMaterial({size:.16,color:0xffa040,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));G.add(D.emb)}}
+    /* the cast: the three brothers and three of their people, kneeling */
+    D.A={mair:figure('tyromairon',3.05,true),nihl:figure('tyronihlus',3),taro:figure('tyrotaronus',2.95)};
+    for(let i=1;i<=3;i++){const F=figure('tyrotaronus',2.3,true);if(!F)continue;F.mats.forEach(m=>m.color.multiplyScalar(.62));F.model.traverse(o=>{if(o.userData.blade)o.visible=false});D.A['k'+i]=F}
+    for(const k in D.A)if(D.A[k])S.add(D.A[k].root)},
+  tick(D,dt){if(D.emb){const a=D.emb.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)+dt*1.2;if(y>16)y=0;a.setY(i,y)}a.needsUpdate=true}if(D.burn)D.burn.rotation.y+=dt*.05},
+  shots:(()=>{const b1=[[0,4.2,9],[0,3,3],[0,2.6,-12]],b2=[[3.6,1.6,-1.5],[2.8,1.9,-3],[0,1.8,-5.6]],b3=[[-4.2,2.2,-3],[-3.4,2.4,-5.5],[0,2.4,-10]],b4=[[0,1.6,-2],[0,2.4,-4.5],[0,2.6,-9]];
+    const seg=(b,i,n)=>[new V3(...b[0]).lerp(new V3(...b[1]),i/n).toArray(),new V3(...b[0]).lerp(new V3(...b[1]),(i+1)/n).toArray(),b[2]];
+    return [
+    {set:'spira',b:1,dur:6.5,card:{g:'The Cyrannus Galaxy',t:'THE FALL OF OBRA-SPIRA',s:'Obra-Spira · the throne of the Oilkoumene Empire'},cam:[[0,9,26],[0,5.5,13],[0,3,-12]]},
+    {set:'spira',b:1,who:TYM,text:'Obra-Spira. The first world we ever took, and the last one anyone will take from us.',cam:seg(b1,0,3)},
+    {set:'spira',b:1,who:TYN,text:'The worlds of the Rim have stopped paying, brother. Eleven of them. They say the empire is a debt they no longer owe.',cam:seg(b1,1,3)},
+    {set:'spira',b:1,who:TYM,text:'Then remind them. Gently, the first time.',cam:seg(b1,2,3)},
+    {set:'spira',b:2,who:TYN,text:'By the law of the Oilkoumene, and the will of its Emperor.',min:4.2,cam:seg(b2,0,2)},
+    {set:'spira',b:2,who:TYN,text:'Order is kept.',min:3,cam:seg(b2,1,2)},
+    ...['Tyrotaronus. You came all the way from Andromeda to watch?','I came to tell you the scales are tipping, brother. Half of Cyrannus is arming against you.','Then stand with me, and they will tip back.',
+      'I do not stand with anyone. Not with you. Not with them. Not with Father.','He forgets which side of the throne he was born on.','I remember exactly. That is why I am leaving.']
+      .map((text,i)=>({set:'spira',b:3,bi:i,who:[TYM,TYT,TYM,TYT,TYN,TYT][i],text,min:i===5?4.6:0,cam:seg(b3,i,6),fout:i===5})),
+    ...['The Rim is burning, brother. The fleets will be here before morning.','Let it burn, then. An empire is only a promise, and I have broken better ones.','And us? Where do we go?','Into the dark. Empires come and go, Tyronihlus. Debts are forever.']
+      .map((text,i)=>({set:'spiraFall',b:4,who:[TYN,TYM,TYN,TYM][i],text,fin:i===0,cam:seg(b4,i,4)})),
+    {set:'spiraFall',b:4,dur:5,end:true,cam:[[0,2.4,-4.5],[0,9,6],[0,4,-12]]}]})(),
+  act(D,s,k,dt,once){const A=D.A,mz=-13.4;
+    if(s.b<=3){/* on the dais and beside it */put(A.mair,0,1.2,mz,0,mix(STAND,P({la:-.4,laz:.3,head:.06}),.6),talk(s,TYM,k))}
+    if(s.b===1){put(A.nihl,-2.4,0,-10.6,.5,GUARD);for(const [n,x,z] of [['k1',-1.8,-4.5],['k2',0,-4],['k3',1.8,-4.5]])if(A[n])put(A[n],x,0,z,Math.PI,Object.assign({},kneelOf(A[n]),{head:.5}))}
+    if(s.b===2){/* Tyronihlus strikes one of them down */
+      const T=s.text==='Order is kept.'?9:k,sw=clamp((T-.4)/.5),fall=clamp((T-.9)/.6);
+      put(A.nihl,0,0,-6.4,0,T<.9?mix(STAND,OVER,ez(sw)):T<1.2?mix(OVER,SLASH,eo((T-.9)/.3)):mix(SLASH,STAND,ez((T-1.6)/1)));
+      if(once('hit',.9)){spark2(new V3(0,1.6,-4.6),{n:90,sp:8,up:2,c1:0x2affe0,c2:0xffffff});C.blip(1900,950,.12,'square',.05);C.blip(110,40,.3,'triangle',.1);E.shake=1}
+      for(const [n,x,z] of [['k1',-1.8,-4.5],['k2',0,-4],['k3',1.8,-4.5]]){if(!A[n])continue;const kn=Object.assign({},kneelOf(A[n]),{head:.5});
+        if(n==='k2')put(A[n],x,0,z+fall*.6,Math.PI,fall>0?mix(kn,BACK,ez(fall)):kn);else put(A[n],x,0,z,Math.PI,Object.assign({},kn,{head:.7}))}}
+    if(s.b===3){put(A.nihl,-2.4,0,-10.6,.5,GUARD,talk(s,TYN,k));
+      /* Tyrotaronus walks up the processional, and away again on his last line */
+      const back=s.bi===5,u=back?clamp((k-1)/3.2):clamp(k/3.6),z=back?lerp(-8,3,ez(u)):s.bi===0?lerp(2,-8,ez(u)):-8,moving=back?u>0&&u<1:s.bi===0&&u<1;
+      put(A.taro,0,0,z,back&&k>1?0:Math.PI,moving?run(STAND,k*7,.45):STAND,talk(s,TYT,k))}
+    if(s.b===4){put(A.mair,0,0,-9,0,mix(STAND,P({head:.12,la:-.3}),.5),talk(s,TYM,k));put(A.nihl,-1.6,0,-8.4,-.25,STAND,talk(s,TYN,k))}
+    /* the faces in this staging look back along the processional: the brothers face +z */
+    for(const n of ['mair','nihl'])if(A[n]&&A[n].root.visible&&s.b!==3)A[n].root.rotation.y=A[n].yaw;
+  }};
+/* Tyrotaronus: Steca, Andromeda, Tamez */
+FILMS.tyrotaronus={need:['tyromairon','tyronihlus','tyrotaronus'],
+  build(D){const S=D.S;D.sets={};D.looks={};const mk=n=>{const G=new THREE.Group();S.add(G);D.sets[n]=G;return G};
+    /* Steca after the war: blue ground, a red river, a violet sky */
+    {const G=mk('steca');D.looks.steca={bg:new THREE.Color(0x2a1850),fog:new THREE.Fog(0x8a5a9c,30,160)};
+      G.add(skyDome(skyTex([[0,'#140a30'],[.38,'#3a2060'],[.5,'#8a4a8c'],[.56,'#e0a0a8'],[1,'#2a1850']])));
+      G.add(new THREE.HemisphereLight(0xb0a0ff,0x203060,1.2));const k=new THREE.DirectionalLight(0xffd0e0,1.6);k.position.set(-8,10,6);G.add(k);const r=new THREE.DirectionalLight(0xff6070,1);r.position.set(6,4,-10);G.add(r);
+      const gr=new THREE.Mesh(new THREE.PlaneGeometry(400,400),LB(0xffffff,{map:grainTex([60,90,170],3)}));gr.rotation.x=-Math.PI/2;G.add(gr);
+      const rv=new THREE.Mesh(new THREE.PlaneGeometry(5,300),new THREE.MeshBasicMaterial({color:0xe02828}));rv.rotation.set(-Math.PI/2,0,.3);rv.position.set(-34,.03,-20);G.add(rv);
+      const rg=glowS(0xff3020,30,.25);rg.position.set(-34,1,-30);G.add(rg);
+      const R=C.mulberry(8);for(let i=0;i<26;i++){const a=R()*6.28,d=60+R()*80,h=10+R()*26,m=new THREE.Mesh(new THREE.ConeGeometry(8+R()*10,h,6),LB(i%2?0x9a86c8:0x7a68a8));m.position.set(Math.cos(a)*d,h/2-1,Math.sin(a)*d);G.add(m)}
+      for(let i=0;i<14;i++){const x=(R()-.5)*50,z=-8-R()*30;if(Math.abs(x)<6)continue;const t=new THREE.Mesh(new THREE.ConeGeometry(1.2,6,6),LB(0x2a4a9c));t.position.set(x,3,z);G.add(t)}}
+    /* Andromeda: the galaxy below him, the dark all round */
+    {const G=mk('andromeda');D.looks.andromeda={bg:new THREE.Color(0x020208),fog:null};
+      G.add(starsP(1400,280,41,1.6,0xe0e8ff));
+      const gx=new THREE.Mesh(new THREE.PlaneGeometry(150,150),new THREE.MeshBasicMaterial({map:galaxyTex(53,'rgba(255,250,235,1)',[170,190,255]),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false}));gx.rotation.x=-Math.PI/2;gx.position.y=-6;G.add(gx);D.gal=gx;
+      const gc=glowS(0xfff0d8,28,.6);gc.position.set(0,-5,0);G.add(gc);
+      G.add(new THREE.HemisphereLight(0xc0d0ff,0x404880,1.3));const k=new THREE.DirectionalLight(0xfff4e0,1.4);k.position.set(0,-10,6);G.add(k);const r=new THREE.DirectionalLight(0x8ab8ff,1.6);r.position.set(-8,8,-10);G.add(r);
+      D.halo=glowS(0xd8f4ff,40,.18);G.add(D.halo)}
+    /* Tamez: silver grass and black glass peaks; its days and nights go by while he sits */
+    {const G=mk('tamez');D.looks.tamez={bg:new THREE.Color(0xc8c0dc),fog:new THREE.Fog(0xc8c0dc,30,190)};
+      D.tz={hemi:new THREE.HemisphereLight(0xe8e4ff,0x6a6a88,1.3),sun:new THREE.DirectionalLight(0xfff4e8,1.6),stars:starsP(900,250,61,1.5)};D.tz.sun.position.set(-10,14,8);G.add(D.tz.hemi,D.tz.sun,D.tz.stars);
+      const gr=new THREE.Mesh(new THREE.PlaneGeometry(400,400),LB(0xffffff,{map:grainTex([140,140,160],5,30)}));gr.rotation.x=-Math.PI/2;G.add(gr);
+      const R=C.mulberry(12),glass=PH(0x0c0a16,{specular:0x9a9ac0,shininess:100});
+      for(let i=0;i<22;i++){const a=R()*6.28,d=40+R()*90,h=14+R()*36,m=new THREE.Mesh(new THREE.ConeGeometry(3+R()*7,h,5),glass);m.position.set(Math.cos(a)*d,h/2-1,Math.sin(a)*d);m.rotation.y=R()*3;G.add(m)}
+      /* silver grass */
+      {const N=2200,g=new THREE.ConeGeometry(.06,.7,3);g.translate(0,.35,0);const im=new THREE.InstancedMesh(g,LB(0xd8dcee),N),o=new THREE.Object3D();
+        for(let i=0;i<N;i++){const x=(R()-.5)*60,z=(R()-.5)*60;o.position.set(x,0,z);o.rotation.set((R()-.5)*.4,R()*3,(R()-.5)*.4);o.scale.setScalar(.6+R()*.8);o.updateMatrix();im.setMatrixAt(i,o.matrix)}G.add(im)}
+      const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.9,0),PH(0x14121e,{specular:0x6a6a8a,shininess:80}));rock.scale.set(1.2,.62,1.1);rock.position.set(0,.4,0);G.add(rock);
+      D.sunS=glowS(0xfff4d0,26,.9);G.add(D.sunS);D.fall=glowS(0xd8f4ff,6,0);G.add(D.fall);
+      D.astro=astronaut();G.add(D.astro.root)}
+    D.A={mair:figure('tyromairon',3.05),nihl:figure('tyronihlus',3),taro:figure('tyrotaronus',2.95,true)};for(const k in D.A)if(D.A[k])S.add(D.A[k].root)},
+  tick(D,dt,s,k){if(s.set==='andromeda'&&D.gal)D.gal.rotation.z+=dt*.04;
+    if(s.set==='tamez'){/* day, or night: in the long wait they go by */
+      const n=s.nights?(1-Math.cos(clamp(k/shotLen2(s))*s.nights*Math.PI*2))/2:0,day=new THREE.Color(0xc8c0dc),night=new THREE.Color(0x0a0818),c=day.clone().lerp(night,n);
+      D.S.background=c;D.S.fog.color.copy(c);D.tz.hemi.intensity=lerp(1.3,.35,n);D.tz.sun.intensity=lerp(1.6,.1,n);D.tz.stars.material.opacity=n;
+      const a=s.nights?clamp(k/shotLen2(s))*s.nights*Math.PI*2:0;D.sunS.position.set(-60*Math.cos(a),60*Math.cos(a)+10,-120);D.sunS.material.opacity=.9*(1-n)}},
+  shots:[
+    {set:'steca',dur:6,card:{g:'Steca',t:'THE EXILE OF TYROTARONUS',s:'After the war with the Conqrix Empire'},cam:[[10,5,16],[7,3.6,11],[0,1.8,0]]},
+    {set:'steca',who:TYM,text:'Steca is ours, brothers. And it is only the first.',cam:[[1.6,2.7,5.6],[1.3,2.7,5],'mair']},
+    {set:'steca',who:TYT,text:'Yours, Tyromairon. I have kept your scales level for long enough.',cam:[[1.5,2.6,-5.8],[1.2,2.6,-5.2],'taro']},
+    {set:'steca',who:TYN,text:'You would turn your back on your own blood?',cam:[[.4,2.5,5.2],[.1,2.5,4.6],'nihl']},
+    {set:'steca',who:TYT,text:'I turn my back on no one. I simply leave.',cam:[[-1.6,2.5,-5.6],[-1.3,2.6,-5],'taro']},
+    {set:'steca',dur:5.4,fout:true,cam:[[2.4,4.2,-8],[2,4.6,-9],[0,1.6,8]]},
+    {set:'andromeda',dur:6.5,fin:true,card:{g:'The Andromeda Galaxy',t:'',s:'Neither light nor dark'},cam:[[50,34,50],[38,26,38],[0,4,0]]},
+    {set:'andromeda',who:TYT,text:'No light. No dark. Here, there will only be balance.',min:5,fout:true,cam:[[0,30,44],[0,25,34],[0,11,0]]},
+    {set:'tamez',dur:5.5,fin:true,card:{g:'Tamez',t:'',s:'The Milky Way'},cam:[[6,2.2,9],[4.5,1.9,7],[0,1.4,0]]},
+    {set:'tamez',dur:8,nights:3,cam:[[3.4,1.6,4.6],[2.6,1.5,3.6],[0,1.1,0]]},
+    {set:'tamez',dur:8.5,card:{g:'2127 AD',t:'',s:'Tamez'},end:true,cam:[[-4.6,2.4,-4.2],[-3.7,2.2,-3.3],[.6,1.3,5]]}],
+  act(D,s,k,dt,once){const A=D.A;
+    if(s.set==='steca'){const leave=s.dur===5.4,u=leave?clamp((k-.4)/4.6):0;
+      put(A.mair,0,0,-2.2,0,mix(STAND,P({la:-.35,laz:.3}),.5),talk(s,TYM,k));put(A.nihl,-1.9,0,-1.6,.2,GUARD,talk(s,TYN,k));
+      put(A.taro,0,0,lerp(2.4,16,u),leave&&k>.4?0:Math.PI,leave&&u>0&&u<1?run(STAND,k*7,.45):STAND,talk(s,TYT,k))}
+    if(A.taro)A.taro.model.traverse(o=>{if(o.userData.blade)o.visible=s.set!=='andromeda'});
+    if(s.set==='andromeda'){const sw=Math.sin(E.t*.6)*.03;put(A.taro,0,6,0,s.who?0:Math.PI/4,Object.assign({},SPREAD,{lean:SPREAD.lean+sw}),talk(s,TYT,k),6);D.halo.position.set(0,14,0)}
+    if(s.set==='tamez'){
+      if(s.card&&s.card.g==='Tamez'){/* he comes down out of the sky as a streak of light */const u=clamp(k/1.6);D.fall.position.set(0,lerp(60,1.4,eo(u)),0);D.fall.material.opacity=u<1?.9:Math.max(0,.9-(k-1.6)*1.2);D.fall.scale.set(3,u<1?18:6,1);
+        if(once('land',1.6)){spark2(new V3(0,.4,0),{n:120,sp:7,up:2,c1:0xd8f4ff,c2:0xffffff});E.flA=.8;$('#enFl').style.background='#e8f8ff';C.blip(90,30,.8,'sawtooth',.08)}
+        if(k>1.5)put(A.taro,0,0,0,Math.PI*.15,mix(kneelOf(A.taro),STAND,ez((k-1.8)/1.4)))}
+      else{D.fall.material.opacity=0;const st=s.nights?SIT:Object.assign({},SIT,{head:SIT.head-.48*ez((k-6)/1.4)});put(A.taro,0,-.95,.05,Math.PI*.15,st)}
+      /* the astronaut climbs up to him */
+      const as=D.astro;as.root.visible=s.card&&s.card.g==='2127 AD';if(as.root.visible){const u=clamp(k/6.2),z=lerp(16,3.4,ez(u)),w=u<1?Math.sin(k*6):0;as.root.position.set(lerp(3,.4,u),0,z);as.root.rotation.y=Math.PI+Math.atan2(lerp(3,.4,u),z)*.2;
+        as.L.ll.rotation.x=w*.6;as.L.rl.rotation.x=-w*.6;as.L.la.rotation.x=-w*.4;as.L.ra.rotation.x=u<1?w*.4:-.6*ez((k-6.6)/.8)}}}};
+/* Tyronihlus: in battle with the Order of Archamus; his oath */
+FILMS.tyronihlus={need:['tyronihlus','tyrotaronus'],
+  build(D){const S=D.S;D.sets={};D.looks={field:{bg:new THREE.Color(0x2a0e10),fog:new THREE.Fog(0x4a2018,24,120)}};const G=new THREE.Group();S.add(G);D.sets.field=G;
+    G.add(skyDome(skyTex([[0,'#0e0614'],[.36,'#3a1022'],[.48,'#a8401a'],[.53,'#ffb060'],[.56,'#4a1a14'],[1,'#140608']])));
+    G.add(new THREE.HemisphereLight(0xff9a70,0x2a1010,1.1));const k=new THREE.DirectionalLight(0xffb070,1.8);k.position.set(-10,6,-14);G.add(k);const r=new THREE.DirectionalLight(0x2affe0,.9);r.position.set(8,6,10);G.add(r);
+    const gr=new THREE.Mesh(new THREE.PlaneGeometry(400,400),LB(0xffffff,{map:grainTex([70,52,40],9)}));gr.rotation.x=-Math.PI/2;G.add(gr);
+    /* fires across the field, broken golden obelisks, the Order's banners */
+    D.fires=[];const R=C.mulberry(19);for(let i=0;i<22;i++){const a=R()*6.28,d=8+R()*40,f=glowS(0xff7a2a,3+R()*4,.85);f.position.set(Math.cos(a)*d,1.4,Math.sin(a)*d);G.add(f);D.fires.push({f,ph:R()*6,s:f.scale.x})}
+    const gold=PH(0xe0b438,{emissive:0x3a2600}),marb=PH(0xeee6d2);
+    for(let i=0;i<9;i++){const a=R()*6.28,d=12+R()*30,ob=new THREE.Mesh(new THREE.CylinderGeometry(.6,1,4+R()*5,4),marb);ob.position.set(Math.cos(a)*d,2,Math.sin(a)*d);ob.rotation.z=(R()-.5)*.8;G.add(ob)}
+    for(let i=0;i<7;i++){const x=-12+i*4,z=18+R()*3,p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,7,5),LB(0x2a1c10));p.position.set(x,3.5,z);p.rotation.z=(R()-.5)*(i%3===0?1.2:.2);G.add(p);
+      const f=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.4),new THREE.MeshLambertMaterial({color:0xf4d630,side:THREE.DoubleSide}));f.position.set(1.1,2.6,0);p.add(f)}
+    D.ord=[];for(let i=0;i<5;i++)D.ord.push(grunt2(D,'#f4d630',i===0));
+    D.A={nihl:figure('tyronihlus',3),hel:figure('tyrotaronus',2.6,true)};if(D.A.hel)D.A.hel.mats.forEach(m=>m.color.lerp(new THREE.Color('#ff9a30'),.45));
+    for(const k in D.A)if(D.A[k])S.add(D.A[k].root)},
+  tick(D,dt){for(const o of D.fires){const s=o.s*(1+Math.sin(E.t*11+o.ph)*.1);o.f.scale.set(s*.8,s*1.3,1)}},
+  shots:[
+    {set:'field',dur:6,card:{g:'A world of the Order of Archamus',t:'THE OATH OF TYRONIHLUS',s:'After the war with the Conqrix Empire'},cam:[[10,4.4,-9],[7.5,3.4,-6.5],[0,1.6,6]]},
+    {set:'field',dur:3.6,ph:'charge',cam:[[-7.4,2.1,-.4],[-6.2,1.9,.8],[0,1.4,2.6]]},
+    {set:'field',dur:3.8,ph:'flurry',cam:[[5.6,2.8,3],[3.2,2.3,6.4],'nihl']},
+    {set:'field',who:HEL,text:'You are a long way from your brother, Tyronihlus. The Order will not let you go further.',ph:'acolyte',cam:[[-1.8,2.3,-2.8],[-1.5,2.3,-2.2],'hel']},
+    {set:'field',dur:3.4,ph:'duel',cam:[[4.2,1.8,3.6],[3.6,2,2.8],[0,1.6,2.4]]},
+    {set:'field',who:TYN,text:'Where is he? Where does Archamus hide?',ph:'down',cam:[[-1.9,1.8,1.8],[-1.6,1.9,1.5],'nihl']},
+    {set:'field',who:HEL,text:'Where your kind will never reach him. In the light.',ph:'down',cam:[[1.9,1.8,-1.2],[1.7,1.9,-.9],'hel']},
+    {set:'field',dur:2.4,ph:'end',cam:[[4.4,2,1],[4,2.2,1.6],[0,1.4,2.6]]},
+    {set:'field',who:TYN,text:'Hear me, Archamus, wherever your light is hiding. I will find you. And I will kill you.',ph:'oath',min:5.2,cam:[[0,1.6,3.4],[0,1.9,2.6],'nihl']},
+    {set:'field',dur:5,ph:'oath2',end:true,cam:[[0,2.4,4],[0,7,12],[0,1.6,0]]}],
+  act(D,s,k,dt,once){const A=D.A,N=A.nihl,ph=s.ph,O=D.ord,gold='#f4d630';
+    /* the Order's troopers: where each one stands, and when it falls */
+    const at=[[0,12],[-1.8,11],[1.8,11.4],[-3.4,12.4],[3.2,12.6]];let nP=GUARD,nYaw=0;
+    if(!ph){O.forEach((u,i)=>gruntPose(u,at[i][0],at[i][1],Math.PI));nP=STAND}
+    else if(ph==='charge'){O.forEach((u,i)=>{const d=clamp(k/2.2),z=lerp(at[i][1],i===0?1.9:3+i*.4,ez(d)),x=lerp(at[i][0],at[i][0]*.7,d);
+        if(i===0&&k>2.25){const f=clamp((k-2.25)/.5);gruntPose(u,x,z+f*2.6,Math.PI,{fall:f,y:Math.sin(f*Math.PI)*.8})}else gruntPose(u,x,z,Math.PI,{run:d<1?1:0,ph:k*12,strike:i===0?clamp((k-1.9)/.3):0})});
+      nP=k<1.9?GUARD:swing(clamp((k-1.9)/.8),'side');if(once('hit',2.25)){spark2(new V3(0,1.4,1.4),{n:90,sp:8,c1:0x2affe0,c2:0xffd860});C.blip(1900,950,.12,'square',.05);E.shake=1}}
+    else if(ph==='flurry'){gruntPose(O[0],0,4.5,Math.PI,{fall:1});
+      const hits=[.7,1.6,2.6];O.slice(1).forEach((u,j)=>{const i=j+1,t=hits[Math.min(2,j>>0)]??2.6,x=at[i][0]*.7,z=3+i*.4,tt=j<2?hits[j]:2.6,f=clamp((k-tt)/.45);
+        gruntPose(u,lerp(x,x*1.6,f),z+f*2,Math.PI+(x<0?.3:-.3),{fall:f,run:k<tt?1:0,ph:k*12,strike:k<tt?clamp((k-tt+.4)/.3):0,y:Math.sin(f*Math.PI)*.6})});
+      nYaw=k<2.4?Math.sin(k*2.6)*.9:0;nP=k<2.3?swing((k*1.3)%1,Math.floor(k*1.3)%2?'over':'side'):mix(OVER,SLASH,eo((k-2.3)/.3));
+      hits.forEach((t,i)=>{if(once('h'+i,t)){spark2(new V3(i===1?-1:1,1.4,2.6),{n:70,sp:8,c1:0x2affe0,c2:0xffd860});C.blip(1900,950,.12,'square',.05);E.shake=.9}});
+      if(once('ring',2.6)){E.flA=.6;$('#enFl').style.background='#2affe0';C.blip(95,28,.8,'sawtooth',.1)}}
+    else{O.forEach((u,i)=>{const x=at[i][0]*.7*(i?1.6:1),z=i?3+i*.4+2:4.5;gruntPose(u,x,z,Math.PI,{fall:1})})}
+    /* the acolyte: walks up, duels him, is beaten to his knees, and struck down */
+    if(A.hel){const H=A.hel;
+      if(ph==='acolyte')put(H,0,0,lerp(9,4.6,ez(k/2.6)),Math.PI,k<2.6?run(STAND,k*7,.4):GUARD,talk(s,HEL,k));
+      else if(ph==='duel'){const c=k<.5?ez(k/.5):1;put(H,0,0,lerp(4.6,2.6,c),Math.PI,k<.5?OVER:k<1.9?BIND:k<2.4?RECOIL:mix(RECOIL,kneelOf(H),ez((k-2.4)/.5)));
+        if(once('c',.5)){spark2(new V3(0,1.9,1.3),{n:110,sp:9,c1:0x2affe0,c2:0xffa030});C.blip(1900,950,.12,'square',.05);C.blip(2600,1300,.28,'triangle',.045,.02);E.shake=1.1}
+        if(once('b',1.9)){spark2(new V3(0,1.6,1.6),{n:90,sp:9,c1:0x2affe0,c2:0xffa030});C.blip(95,28,.6,'sawtooth',.09);E.shake=1.2}}
+      else if(ph==='down')put(H,0,0,2.9,Math.PI,Object.assign({},kneelOf(H),{head:s.who===HEL?-.15:.4}),talk(s,HEL,k));
+      else if(ph==='end'){const f=clamp((k-.55)/.6);put(H,0,0,2.9+f*.5,Math.PI,f>0?mix(kneelOf(H),BACK,ez(f)):kneelOf(H));if(once('k',.55)){spark2(new V3(0,1.2,2.6),{n:120,sp:9,c1:0x2affe0,c2:0xffffff});E.flA=.7;$('#enFl').style.background='#fff';C.blip(110,40,.4,'triangle',.12);E.shake=1.3}}
+      else if(ph==='oath'||ph==='oath2')put(H,0,0,3.4,Math.PI,BACK)}
+    if(ph==='duel')nP=k<.5?GUARD:k<1.9?Object.assign({},BIND,{ra:BIND.ra+Math.sin(k*41)*.04}):mix(BIND,SLASH,eo((k-1.9)/.3));
+    if(ph==='acolyte')nP=GUARD;if(ph==='down')nP=Object.assign({},POINT,{ra:-1.1});
+    if(ph==='end')nP=k<.4?mix(POINT,OVER,ez(k/.4)):k<.6?mix(OVER,SLASH,eo((k-.4)/.2)):mix(SLASH,STAND,ez((k-1.2)/1));
+    if(ph==='oath'||ph==='oath2')nP=ph==='oath2'?RAISE:mix(STAND,RAISE,ez((k-1.2)/.9));
+    put(N,0,0,0,nYaw,nP,talk(s,TYN,k))}};
+/* their books: what became of them, and nothing more */
+Object.assign(BOOKS,{
+  tyromairon:{id:'tyromairon',name:'Tyromairon',sub:'Vector of Darkness<br>Emperor of the Oilkoumene',glow:['#7a1020','#3a0610'],rim:[0xff2a3a,0x8c0f1c],emb:'rgba(255,90,100,.9)',pages:[
+    `<div class="kk">Tyromairon · The Ending</div><h3>The Fall of Obra-Spira</h3><div class="orn">◆ ◆ ◆</div>
+     <p class="dc">Obra-Spira was the first world the Oilkoumene ever took. From its throne, under the black glass spires, Tyromairon ruled their empire, with Tyronihlus at his right hand.</p>`,
+    `<p>Then the worlds of the Rim stopped paying. Tyrotaronus would stand with no one, and left. Half of Cyrannus armed against the throne, and the fleets reached Obra-Spira before morning.</p>
+     <p>The empire was lost in a single night.</p>`,
+    `<p>Tyromairon did not fall with it. He let it burn, and went into the dark, as he had said he would.</p>
+     <p>He went into hiding.</p><div class="end">THE END</div><div class="sig"></div><div class="done">Tyromairon’s campaign is complete.</div>`]},
+  tyrotaronus:{id:'tyrotaronus',name:'Tyrotaronus',sub:'Vector of Neutrality',glow:['#3a6a8a','#12303e'],rim:[0xa8e8ff,0x5a8ab0],emb:'rgba(200,240,255,.9)',pages:[
+    `<div class="kk">Tyrotaronus · The Ending</div><h3>The Exile of Tyrotaronus</h3><div class="orn">◆ ◆ ◆</div>
+     <p class="dc">After the war with the Conqrix Empire, Tyrotaronus left his brothers’ company. He took no side in leaving, as he had taken none in staying.</p>`,
+    `<p>He ruled over the Andromeda Galaxy, and kept it as he had always kept himself: neither light nor dark, only balanced.</p>
+     <p>Then he gave it up, and crossed to the Milky Way, to a planet called Tamez.</p>`,
+    `<p>There he sat in exile, alone among the silver grass, for longer than anyone could count. In 2127 AD, an astronaut climbed up to where he sat.</p>`,
+    `<p>And Tyrotaronus received word that his father had returned.</p><div class="end">THE END</div><div class="sig"></div><div class="done">Tyrotaronus’s campaign is complete.</div>`]},
+  tyronihlus:{id:'tyronihlus',name:'Tyronihlus',sub:'Vector of Order',glow:['#106a62','#06302c'],rim:[0x2affe0,0x22a89c],emb:'rgba(120,255,230,.9)',pages:[
+    `<div class="kk">Tyronihlus · The Ending</div><h3>The Oath of Tyronihlus</h3><div class="orn">◆ ◆ ◆</div>
+     <p class="dc">Tyronihlus never forgave Archamus. Wherever he found the Order of Archamus, he made war on it, and on every world he left behind him he swore the same oath: that he would find Archamus, and kill him.</p>`,
+    `<p>To him, order had always meant obedience to whoever was strongest. Now he obeyed only his oath.</p>
+     <p>Then, like his brother Tyrotaronus, Tyronihlus went into exile too.</p><div class="end">THE END</div><div class="sig"></div><div class="done">Tyronihlus’s campaign is complete.</div>`]}});
+const shotLen2=s=>s.dur||Math.max(s.min||0,2.2+(s.text||'').length/16.5);
+function next2(){F2.i++;F2.k=0;F2.fired=new Set();F2.first=true}
+function film2(dt){
+  const D=F2.D,s=D.shots[F2.i],L=shotLen2(s);F2.k+=dt;
+  if(F2.k>=L){if(F2.i+1<D.shots.length){next2();return film2(0)}toBook();return}
+  const k=F2.k,first=F2.first;F2.first=false;
+  if(F2.set!==s.set){F2.set=s.set;for(const n in D.sets)D.sets[n].visible=n===s.set;const lk=D.looks[s.set];D.S.background=lk.bg.clone();D.S.fog=lk.fog}
+  for(const n in D.A)if(D.A[n]){D.A[n].root.visible=false;D.A[n].root.scale.setScalar(1)}for(const u of D.ord||[])if(u)u.root.visible=false;
+  const once=(n,at)=>{if(k>=at&&!F2.fired.has(n)){F2.fired.add(n);return true}return false};
+  D.act(D,s,k,dt,once);D.tick?.(D,dt,s,k);stepP(F2.P,dt);
+  /* the camera */
+  {const [p0,p1,tg]=s.cam,u=ez(k/L),p=new V3(...p0).lerp(new V3(...p1),u),F=typeof tg==='string'?D.A[tg]:null;
+    const T=F?wp(F.J.head?.o,new V3()).add(new V3(0,.1,0)):new V3(...tg);if(first)F2.look.copy(T);else F2.look.lerp(T,1-Math.exp(-dt*5));
+    E.shake=Math.max(0,E.shake-dt*2.2);const sh=E.shake*.07;cam.position.set(p.x+(Math.random()-.5)*sh,p.y+(Math.random()-.5)*sh,p.z);cam.lookAt(F2.look)}
+  /* the words, the title cards, and the fades */
+  {const sub=$('#enSub'),on=!!s.text&&k>.25&&k<L-.3;if(on&&E.lineFor!==F2.i){E.lineFor=F2.i;$('#enWho').textContent=s.who;$('#enWho').style.color=WHO[s.who]||'#fff';$('#enLine').textContent=s.text}sub.classList.toggle('on',on);
+    const ti=$('#enTitle');if(s.card&&E.cardFor!==F2.i){E.cardFor=F2.i;ti.innerHTML=`<span class="gold">${s.card.g}</span>${s.card.t?`<span class="chrome">${s.card.t}</span>`:''}${s.card.s?`<small>${s.card.s}</small>`:''}`}
+    ti.classList.toggle('on',!!s.card&&k>.9&&k<L-1.1)}
+  E.flA=Math.max(0,(E.flA||0)-dt*2.6);$('#enFl').style.opacity=E.flA;
+  const bl=F2.i===0&&k<1.2?1-k/1.2:s.fin&&k<.8?1-k/.8:(s.fout||s.end)&&k>L-1.2?(k-(L-1.2))/1.2:0;$('#enBl').style.opacity=clamp(bl);
+  C.renderer.render(D.S,cam);
+}
+function start2(kind){const D=FILMS[kind];F2.D=D;
+  if(!D.S){D.S=new THREE.Scene();D.build(D);F2.P=D.P=mkP(D.S)}else F2.P=D.P;
+  F2.i=-1;F2.set=null;E.lineFor=E.cardFor=-1;E.flA=0;E.shake=0;F2.look=new V3();E.phase='film2';next2()}
+
 /* ---------------- playing it ---------------- */
 const NEED=['obsidnia','taredesiba','horpmala','alenia','hamadalia','gorer'];
+const TITLE0=$('#enTitle').innerHTML;
+/* kind: whose ending. Obsidnia's, or one of the films above; anything else plays Obsidnia's */
 function start(kind,done){
+  if(!FILMS[kind])kind='obsidnia';E.kind=kind;
   E.done=done;E.phase='load';E.t=0;C.show('ending');
-  $('#enFilm').style.display='';$('#enBook').className='';$('#enBl').style.opacity=1;$('#enSub').classList.remove('on');$('#enTitle').classList.remove('on');
-  let left=NEED.length;const go=()=>{if(--left)return;
+  $('#enFilm').style.display='';$('#enBook').className='';$('#enBl').style.opacity=1;$('#enSub').classList.remove('on');$('#enTitle').classList.remove('on');$('#enTitle').innerHTML=TITLE0;
+  const need=FILMS[kind]?FILMS[kind].need:NEED;
+  let left=need.length;const go=()=>{if(--left)return;
+    if(FILMS[kind]){try{start2(kind)}catch(e){console.error(e);toBook()}return}
     try{build()}catch(e){console.error(e)}
     if(!Z||!A){toBook();return}
     E.phase='film';E.i=-1;E.flA=0;E.shake=0;E.stop=E.slow=0;E.crack=0;E.flinchQ=[];E.look=new V3();Z.hot=0;next()};
-  for(const id of NEED){const r=C.ROSTER.find(x=>x.id===id);if(r)C.getModel(r,go);else go()}
+  for(const id of need){const r=C.ROSTER.find(x=>x.id===id);if(r)C.getModel(r,go);else go()}
 }
-function frame(dt){E.t+=dt;if(E.phase==='film')film(dt);else if(E.phase==='book')bookFrame(dt);else{C.renderer.setClearColor(0,1);C.renderer.clear()}}
+function frame(dt){E.t+=dt;if(E.phase==='film')film(dt);else if(E.phase==='film2')film2(dt);else if(E.phase==='book')bookFrame(dt);else{C.renderer.setClearColor(0,1);C.renderer.clear()}}
 function key(k){
   if(E.phase==='film'){if(k==='ok'){C.sfx.move();if(E.i+1<SHOTS.length)next();else toBook()}else if(k==='back'){C.sfx.back();toBook()}}
+  else if(E.phase==='film2'){if(k==='ok'){C.sfx.move();if(F2.i+1<F2.D.shots.length)next2();else toBook()}else if(k==='back'){C.sfx.back();toBook()}}
   else if(E.phase==='book'&&!E.out){if(k==='ok'||k==='right')turn();else if(k==='back'){C.sfx.back();E.out=.001}}
 }
-window.OBE={start,frame,key,dbg:()=>({E,Z,A,H,SHOTS,S,cam,fx})};
+window.OBE={start,frame,key,dbg:()=>({E,Z,A,H,SHOTS,S,cam,fx,F2,FILMS})};
 })();

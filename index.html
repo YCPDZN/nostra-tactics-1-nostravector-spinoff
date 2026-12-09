@@ -978,7 +978,7 @@ const CHAPTER5={short:'Chapter 5',title:'Chapter 5: Battle of Timpur',seed:521,t
   bg:`With the Hamadalians and the Minotaurus Scourge now marching under his banner, Obsidnia turns the Conqrix Empire against the Taredesiban Empire. ${HORP}, Alenia, ${GOR}, Trigor'garen'dur and ${HAMA} ride with him. ${TARE} stands alone at the head of his troops.`,
   win:[`Defeat ${TARE}`],lose:['{you} is defeated','Time runs out'],
   priv:`${TARE} is the quickest fighter on the field, and his troops will not break while he stands. Strike at him, and do not let him draw you away from your officers. Push into his camp, or let the battle drag on, and he may do something desperate.`};
-/* Chapters 3 to 5 of Tyronihlus's and Tyrotaronus's campaigns, under their brother Tyromairon */
+/* Chapters 3 to 5 of the Tyro brothers' campaigns (Tyromairon's, Tyronihlus's and Tyrotaronus's), under Tyromairon */
 /* Chapter 3: Lord Zark has not been seen since the Apotheosis, and Tyromairon blames Archamus and Apolinothanatus.
    He storms the Solar Sanctum with Primercer's forces beside his own; part way through, Primercer goes over to
    Archamus and fights on under his own banner (defect, battle.js) */
@@ -1011,7 +1011,8 @@ const CONQRIX_WAR={short:'Chapter 5',title:'Chapter 5: War with the Conqrix Empi
   morale:[7,8],troops:[.8,.9],
   bg:`Tyromairon takes the war to Steca, against his brother Obsidnia, now Emperor of the Conqrix Empire. Alenia, Obsidnia's son Archamostra, ${HORP}, Trigor'garen'dur and ${GOR} stand with him.`,
   win:['Defeat Obsidnia'],lose:['{you} is defeated','Tyromairon is defeated','Time runs out'],
-  priv:`Obsidnia has five officers with him, and ${HORP} and ${GOR} hit harder than anyone on the field. Do not let them surround Tyromairon.`};
+  priv:`Obsidnia has five officers with him, and ${HORP} and ${GOR} hit harder than anyone on the field. Do not let them surround Tyromairon.`,
+  ending:'self'};  /* each brother who wins it gets his own ending: his film, then his book (ending.js) */
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
@@ -1026,7 +1027,7 @@ const STORIES=[
   {id:'obsidnia',chapters:[CAMPAIGN,CHAPTER2,CHAPTER3,CHAPTER4,CHAPTER5]},
   {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[]},
   {id:'archamus',need:['taredesiba'],chapters:[]},
-  {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[CAMPAIGN,obraChapter('t')]},
+  {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
   {id:'primercer',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('p')]},
   {id:'taredesiba',need:['obsidnia'],chapters:[]},
   {id:'tyronihlus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
@@ -1115,7 +1116,7 @@ function obraDefFree(){const A=OBRA_DEF,base={...A,short:'Defense of Obra-Spira'
   return {...flip(base),timeWin:false,bg:'Night has fallen on Obra-Spira. Primercer, now the disciple of Archamus, has come to destroy Tyromairon\'s castle.',
     win:['Destroy the castle','Defeat Tyromairon'],lose:['{you} is defeated','Primercer is defeated','Time runs out'],priv:'Get your troops inside the castle walls and keep them there: every one of them wears the castle down.'}}
 const WAR_SIDES=[{id:'tyromairon',label:"Tyromairon's Forces",sub:'Invade Steca'},{id:'conqrix',label:'Conqrix Empire',sub:'Defend Steca under Obsidnia'}];
-function warFree(){const A=CONQRIX_WAR,base={...A,short:'War with the Conqrix Empire',title:'War with the Conqrix Empire',free:true,intro:null};
+function warFree(){const A=CONQRIX_WAR,base={...A,short:'War with the Conqrix Empire',title:'War with the Conqrix Empire',free:true,intro:null,ending:null};
   if(sideSel===0)return base;
   return {...flip(base),bg:'Tyromairon has brought his forces to Steca to make war on his brother Obsidnia and the Conqrix Empire.',
     win:['Defeat Tyromairon'],lose:['{you} is defeated','Obsidnia is defeated','Time runs out'],priv:'Tyromairon has only his brothers and his wife with him. Strike at him before they can close ranks.'}}
@@ -1545,9 +1546,9 @@ function svOk(){
   else applySave(sv,`Slot ${r.i+1}`);
 }
 /* a campaign win: offer to save before going back to the menu. A chapter with an ending (Chapter 5 of Obsidnia's
-   campaign) plays it first: the cutscene, then the ending book (ending.js) */
+   campaign, and of the three Tyro brothers', each his own) plays it first: the cutscene, then the ending book (ending.js) */
 function afterBattle(won){if(!won||mode!=='campaign'){toMenu();return}
-  const en=curStage().ending;if(en&&window.OBE){window.OBE.start(en,()=>toSaves('save',true));return}
+  let en=curStage().ending;if(en==='self')en=me().id;if(en&&window.OBE){window.OBE.start(en,()=>toSaves('save',true));return}
   toSaves('save',true)}
 
 /* ---------- input ---------- */
