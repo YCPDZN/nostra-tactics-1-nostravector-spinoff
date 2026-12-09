@@ -79,7 +79,7 @@ Chapter 1: The Apotheosis, the Infernal Legion against the Order of Archamus.
 
 - Infernal Legion: Lord Zark (leader, 6★) with officers Obsidnia and Primercer.
 - Tyromairon's Forces, allied with the Legion: Tyromairon (leader, 5★) with officers Tyrotaronus and Tyronihlus. They fight as a separate force in dark red, with their own leader, stars and officers.
-- Order of Archamus: Archamus (leader, 7★) with officer Apolinothanatus.
+- Order of Archamus: Archamus (leader, 7★) with officer Apolinothanatus and sub-officer Librae.
 
 On the briefing's Allies and Enemies pages only the leaders are shown, with yellow morale stars and troops. When a side has more than one force, left and right switch between their leaders. Officers are listed under their leader without stars; a leader with no officers has no Officers box.
 
@@ -125,12 +125,12 @@ Chapter 2 puts three armies on one field:
 | Force | Colour | Leader | Officers |
 |---|---|---|---|
 | Obsidnia's Forces (you, blue on the maps) | Purple | Obsidnia | none |
-| Tyromairon's Forces (enemy, red on the maps) | Dark red | Tyromairon | Tyronihlus, Tyrotaronus, and sub-officers Skotarion and Nyxaeon |
+| Tyromairon's Forces (enemy, red on the maps) | Dark red | Tyromairon | Tyronihlus, Tyrotaronus, and sub-officers Librae, Skotarion and Nyxaeon |
 | Primercer's Forces (third party, yellow on the maps) | Green | Primercer | Sub-officers Kaotheron, Ataxion, Dysnomar and Strobion |
 
 The colour is each army's own (its briefing box, uniforms and flags), from `FORCE`. On the maps, allies are always blue, enemies red and third parties yellow.
 
-Primercer's forces are a **third party**: they fight both other armies, and both fight them. On the briefing map their leader and officers are yellow T shapes with yellow arrows, and the briefing has a **Third Party** page alongside Allies and Enemies. The overview lists all three armies. In battle they are yellow on the radar and maps (officers as T shapes), in messages and in the pause screen's force boxes. Third-party officers go after the nearest officer of either other army, their troopers rush you like enemy troopers do, and in the Campaign Primercer retreats when beaten rather than falling. You win by defeating Tyromairon. The sub-officers are Oilkoumene with names of their own (`SUBS` in `index.html`). In battle they use the Oilkoumene model, a clone of Tyrotaronus's, tinted towards their army's colour with a blade to match, and fight with his moves. They have no encounter or defeat cutscenes, and in the Campaign they fall when beaten instead of retreating. The battlefield has no Solar Sanctum (`noSanctum`): Obsidnia's and Primercer's HQs are stone forts, Tyromairon's a basalt fort in scorched ground.
+Primercer's forces are a **third party**: they fight both other armies, and both fight them. On the briefing map their leader and officers are yellow T shapes with yellow arrows, and the briefing has a **Third Party** page alongside Allies and Enemies. The overview lists all three armies. In battle they are yellow on the radar and maps (officers as T shapes), in messages and in the pause screen's force boxes. Third-party officers go after the nearest officer of either other army, their troopers rush you like enemy troopers do, and in the Campaign Primercer retreats when beaten rather than falling. You win by defeating Tyromairon. The sub-officers are Oilkoumene with names of their own (`SUBS` in `index.html`). In battle they use the Oilkoumene model, a clone of Tyrotaronus's, tinted towards their army's colour with a blade to match, and fight with his moves. They have no encounter or defeat cutscenes, and in the Campaign they fall when beaten instead of retreating. Librae, Tyromairon's wife, is the exception to the army colour: she keeps a rose colour of her own (`tint` in `SUBS`) on either side. The battlefield has no Solar Sanctum (`noSanctum`): Obsidnia's and Primercer's HQs are stone forts, Tyromairon's a basalt fort in scorched ground.
 
 Any chapter can have a third party: give it `third` (the army's name), `thirdCmd` and `thirdOff`, a third entry in `morale` and `troops`, and optionally `cols` to set each leader's colour for that chapter. Its HQ goes in the top-left of the field.
 
@@ -218,6 +218,7 @@ The lore so far:
 
 - The Prime Secretary, an entity with no name, only a title, reset reality back to the Big Bang, and two sons were born from it: Lord Zark, the Prime Evil, and his brother Archamus, the Prime Good.
 - The Oilkoumene is the species that all of Zark's sons belong to: Obsidnia, Tyromairon, Tyrotaronus, Tyronihlus, Primercer and Apolinothanatus. They are biological brothers, and each is a Vector.
+- Librae is a female Oilkoumene, married to Tyromairon. She is a sub-officer, not a playable character: under Archamus in the Apotheosis, and under Tyromairon in the Exodus from Obra-Spira. Her Codex entry shows the Oilkoumene model in her own colour (`of` and `tint` on her `ROSTER` entry, which has `npc` so she isn't offered as a character).
 
 | Character | Title | Alignment |
 | --- | --- | --- |

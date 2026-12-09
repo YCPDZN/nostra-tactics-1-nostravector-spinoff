@@ -463,6 +463,13 @@ function addChains(root){
 const b64buf=b64=>{const bin=atob(b64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);return buf.buffer};
 function getModel(o,cb){
   if(MODELS[o.id])return cb(MODELS[o.id]);
+  /* another character's model in a colour of one's own (of, tint), tinted as sub-officers are in battle */
+  if(o.of)return getModel(ROSTER.find(r=>r.id===o.of),m=>{if(!m)return cb(null);if(!MODELS[o.id]){
+    const root=V.skelClone(m.root),tc=new THREE.Color(o.tint);
+    root.traverse(x=>{if(!x.isMesh)return;const mt=x.material.clone();
+      if(x.userData.blade){if(mt.transparent)mt.color.copy(tc);else if(mt.color.r+mt.color.g+mt.color.b>2)mt.color.copy(tc).lerp(new THREE.Color('#fff'),.6)}else mt.color.lerp(tc,.45);x.material=mt});
+    const r={};for(const key in FIND)for(const n of FIND[key]){const x=root.getObjectByName(n);if(x){r[key]={o:x,p:x.position.clone(),r:x.rotation.clone()};break}}
+    MODELS[o.id]={root,rig:r}}cb(MODELS[o.id])});
   if(typeof BUILD!=='undefined'&&BUILD[o.id]){try{MODELS[o.id]=prep({scene:BUILD[o.id]()})}catch(e){console.error(e);return cb(null)}return cb(MODELS[o.id])}
   const go=()=>{const b=o.id==='obsidnia'?window.OBSIDNIA_GLB:window.OBSIDNIA_MODELS[o.id];if(!b)return cb(null);
     try{new GLTFLoader().parse(b64buf(b),'',g=>{MODELS[o.id]=prep(g);try{addBlades(o.id,MODELS[o.id].root);if(o.id==='primesecretary')addChains(MODELS[o.id].root)}catch(e){console.error(e)}cb(MODELS[o.id])},e=>{console.error(e);cb(null)})}catch(e){console.error(e);cb(null)}};
@@ -908,7 +915,7 @@ function focus(u){if(!u){camTT.set(0,-1,-2.5);camPT.set(0,16,28)}else{camTT.copy
    ========================================================= */
 const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time:60,intro:'reset',
   ally:['Infernal','Legion'],allyCmd:'Lord Zark',enemy:['Order of','Archamus'],enemyCmd:'Archamus',morale:[6,7],troops:[.8,.65],
-  allyOff:['Obsidnia','Primercer'],enemyOff:['Apolinothanatus'],bridgeCut:true,
+  allyOff:['Obsidnia','Primercer'],enemyOff:['Apolinothanatus','Librae'],bridgeCut:true,
   /* allied forces fighting on the same side under their own leader */
   allyForces:[{cmd:'Tyromairon',off:['Tyrotaronus','Tyronihlus'],name:["Tyromairon's",'Forces'],morale:5,troops:.6}],
   bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, a rite that will lift him beyond flesh and make his Order untouchable. Lord Zark, the Prime Evil, will not allow a rival god to be born. He has unleashed the Infernal Legion on the Sanctum with Obsidnia and Primercer at its head, and Tyromairon marches beside him with his own forces and his brothers Tyrotaronus and Tyronihlus.',
@@ -918,7 +925,8 @@ const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time
    Obsidnia's and Tyromairon's, and show as yellow T shapes on the briefing map. Away from the Sanctum (noSanctum) */
 /* Oilkoumene sub-officers: generic officers with names of their own. In battle they use the Oilkoumene model
    (a clone of Tyrotaronus's) tinted towards their army's colour, and fight like him. No encounter or defeat cutscenes */
-const SUBS={Skotarion:{model:'tyrotaronus'},Nyxaeon:{model:'tyrotaronus'},Kaotheron:{model:'tyrotaronus'},Ataxion:{model:'tyrotaronus'},Dysnomar:{model:'tyrotaronus'},Strobion:{model:'tyrotaronus'},
+/* Librae, Tyromairon's wife: an Oilkoumene sub-officer in a rose colour of her own on either side (LIBRAE in ROSTER) */
+const SUBS={Librae:{model:'tyrotaronus',tint:'#c45a8a'},Skotarion:{model:'tyrotaronus'},Nyxaeon:{model:'tyrotaronus'},Kaotheron:{model:'tyrotaronus'},Ataxion:{model:'tyrotaronus'},Dysnomar:{model:'tyrotaronus'},Strobion:{model:'tyrotaronus'},
   /* Chapter 3: Gor'er'garen'dur's brother, on his model in a steel tint; Alenia on her own model, in her own colours (keep) */
   "Trigor'garen'dur":{model:'gorer',tint:'#6a7890'},Alenia:{model:'alenia',keep:true},
   /* Chapter 4: Hamadalia IX's sub-officers look like him without his helmet; the Minotaurus are Horpmala's kind, each in a colour of its own */
@@ -927,10 +935,10 @@ const SUBS={Skotarion:{model:'tyrotaronus'},Nyxaeon:{model:'tyrotaronus'},Kaothe
   Murgash:{model:'horpmala',tint:'#3a5ab8'},Thraxis:{model:'horpmala',tint:'#2a2232'},Zhulgor:{model:'horpmala',tint:'#e0901a'}};
 const CHAPTER2={short:'Chapter 2',title:'Chapter 2: Exodus from Obra-Spira',seed:211,time:60,noSanctum:true,
   ally:["Obsidnia's",'Forces'],allyCmd:'Obsidnia',allyOff:[],
-  enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:['Tyronihlus','Tyrotaronus','Skotarion','Nyxaeon'],
+  enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:['Tyronihlus','Tyrotaronus','Librae','Skotarion','Nyxaeon'],
   third:["Primercer's",'Forces'],thirdCmd:'Primercer',thirdOff:['Kaotheron','Ataxion','Dysnomar','Strobion'],
   morale:[6,6,5],troops:[.65,.75,.6],
-  bg:'Obsidnia leads his own forces out of Obra-Spira. Tyromairon has set his forces across the way out, with his brothers Tyronihlus and Tyrotaronus at his side. And Primercer has come with forces of his own, answering to no one, ready to fall on whoever is nearest.',
+  bg:'Obsidnia leads his own forces out of Obra-Spira. Tyromairon has set his forces across the way out, with his brothers Tyronihlus and Tyrotaronus and his wife Librae at his side. And Primercer has come with forces of his own, answering to no one, ready to fall on whoever is nearest.',
   win:['Defeat Tyromairon'],lose:['{you} is defeated','Time runs out'],
   priv:'Primercer\'s forces are a third party. They will strike at Tyromairon\'s forces as readily as at yours. Let them wear each other down, but do not count on them.'};
 /* Chapter 3 of Obsidnia's campaign: the invasion of Steca, a world of blue land and red rivers (land:'steca') */
@@ -1023,7 +1031,7 @@ function obraFrom(k){
     t:'Obsidnia has few troops and no officers. Break through to him before Primercer\'s forces reach your lines.',
     p:'You answer to no one. Let Obsidnia and Tyromairon wear each other down, then strike Tyromairon while he is weak.'}[k];
   return {...A,ally:a.f,allyCmd:a.c,allyOff:[...a.off],enemy:e.f,enemyCmd:e.c,enemyOff:[...e.off],third:th.f,thirdCmd:th.c,thirdOff:[...th.off],morale:[a.m,e.m,th.m],troops:[a.t,e.t,th.t],
-    bg:'Three armies meet on the way out of Obra-Spira. Obsidnia is leading his own forces out. Tyromairon\'s forces stand across the way, with his brothers Tyronihlus and Tyrotaronus. And Primercer\'s forces, answering to no one, fall on whoever is nearest.',
+    bg:'Three armies meet on the way out of Obra-Spira. Obsidnia is leading his own forces out. Tyromairon\'s forces stand across the way, with his brothers Tyronihlus and Tyrotaronus and his wife Librae. And Primercer\'s forces, answering to no one, fall on whoever is nearest.',
     win:[`Defeat ${e.c}`],lose:['{you} is defeated',`${a.c} is defeated`,'Time runs out'],priv};
 }
 /* Invasion of the Minotaurus and Hamadalians from any of its three armies, as with Obra-Spira; every other leader must fall */
@@ -1069,6 +1077,8 @@ const ROSTER=[
   {id:'horpmala',n:HORP,st:[['Life',98],['Vector',88,1],['Attack',96],['Defense',72],['Speed',70]],w:'Weapon: Claws, horns and wings'},
   /* the bare-headed Hamadalian sub-officers' model: not offered as a character of its own */
   {id:'hamadalian',n:'Hamadalian',npc:true,st:[['Life',70],['Vector',60,1],['Attack',70],['Defense',80],['Speed',60]],w:'Weapon: Energy gladius and scutum'},
+  /* Librae: a sub-officer, not offered as a character. Her model is the Oilkoumene one (Tyrotaronus's) in her own colour */
+  {id:'librae',n:'Librae',npc:true,of:'tyrotaronus',tint:'#c45a8a',st:[['Life',70],['Vector',72,1],['Attack',72],['Defense',74],['Speed',72]],w:'Weapon: Energy sword (bracer emitter)'},
   {id:'alenia',n:'Alenia',st:[['Life',74],['Vector',94,1],['Attack',78],['Defense',70],['Speed',80]],w:'Weapon: Crystal staff'},
   {id:'gorer',n:GOR,st:[['Life',94],['Vector',72,1],['Attack',96],['Defense',90],['Speed',44]],w:'Weapon: War hammer, twin blades and shoulder cannon'},
   /* campaign only, and only once every other campaign is done: not offered in Free mode */
@@ -1099,9 +1109,10 @@ const CODEX=[
   {t:'Obsidnia',id:'obsidnia',sub:'Oilkoumene · Infernal Legion',v:'Vector of Destruction',al:'Chaotic Evil',
     alt:{when:()=>(PROG.done.obsidnia||0)>=3,sub:'Oilkoumene · Emperor of the Conqrix Empire',p:['An Oilkoumene and a son of Lord Zark, and the only one of Zark\'s sons that Zark is said to trust.','After the invasion of Steca he rules the Conqrix Empire as its Emperor, with Alenia as his Empress and wife-to-be.']},p:['An Oilkoumene and a son of Lord Zark. He is his father\'s right hand, and the only one of Zark\'s sons that Zark is said to trust.','Fights in the Infernal Legion under Lord Zark.']},
   {t:'Primercer',id:'primercer',sub:'Oilkoumene · Infernal Legion',v:'Vector of Chaos',al:'Chaotic Neutral',p:['An Oilkoumene and a son of Lord Zark. He keeps no law and wants no throne. He breaks whatever is standing still.','Tyromairon is his arch-enemy, but in the Apotheosis both fight for their father. He serves in the Infernal Legion.']},
-  {t:'Tyromairon',id:'tyromairon',sub:'Oilkoumene · Leader of his own forces',v:'Vector of Darkness',al:'Neutral Evil',p:['An Oilkoumene and one of the first sons of Lord Zark. He serves no cause but his own advantage.','Leads his own forces, with his brothers Tyrotaronus and Tyronihlus as officers, beside Lord Zark\'s Legion.']},
+  {t:'Tyromairon',id:'tyromairon',sub:'Oilkoumene · Leader of his own forces',v:'Vector of Darkness',al:'Neutral Evil',p:['An Oilkoumene and one of the first sons of Lord Zark. He serves no cause but his own advantage.','Leads his own forces, with his brothers Tyrotaronus and Tyronihlus as officers, beside Lord Zark\'s Legion. His wife is Librae, an Oilkoumene too.']},
   {t:'Tyronihlus',id:'tyronihlus',sub:'Oilkoumene · Tyromairon\'s forces',v:'Vector of Order',al:'Lawful Evil',p:['An Oilkoumene and a son of Lord Zark. To him, order means obedience to whoever is strongest.','Serves as an officer under his older brother Tyromairon, and carries out his will without question.']},
   {t:'Tyrotaronus',id:'tyrotaronus',sub:'Oilkoumene · Tyromairon\'s forces',v:'Vector of Neutrality',al:'True Neutral',p:['An Oilkoumene and a son of Lord Zark. He cares only for balance, not for good or evil.','In the Apotheosis he fights as an officer under his brother Tyromairon.']},
+  {t:'Librae',id:'librae',sub:'Oilkoumene · Wife of Tyromairon',p:['A female Oilkoumene, and the wife of Tyromairon.','In the Apotheosis she fights under Archamus, against her husband and his brothers. In the Exodus from Obra-Spira she stands at Tyromairon\'s side.']},
   {t:'Apolinothanatus',id:'apolinothanatus',sub:'Oilkoumene · Order of Archamus',v:'Vector of Light',al:'Neutral Good',p:['An Oilkoumene and a son of Lord Zark. He was once the Vector of Despair (Neutral Evil), until he turned from his father.','The only son of Zark who serves Archamus, his uncle. He stands guard at the Sanctum gate.']},
   {t:'Alenia',id:'alenia',sub:'Empress of the Conqrix Empire',p:['Empress of the Conqrix Empire. On Steca she stands at Gor\'er\'garen\'dur\'s side when Obsidnia\'s forces invade.','She fights with a crystal staff. Her crown of living crystal glows with the same purple light as the staff.'],
     alt:{when:()=>(PROG.done.obsidnia||0)>=3,p:['Empress of the Conqrix Empire. After the invasion of Steca she rules it beside its new Emperor, Obsidnia.','She is to be Obsidnia\'s wife. She fights with a crystal staff, and her crown of living crystal glows with the same purple light.']}},
