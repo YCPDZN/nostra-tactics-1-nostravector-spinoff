@@ -492,7 +492,7 @@ function end(){if(E.phase==='done')return;E.phase='done';$('#enBook').className=
    - Tyromairon: The Fall of Obra-Spira, the Oilkoumene nightmare from NOSTRAVECTOR Remastered (?ending=oilkoumene
      there), line for line, rebuilt in this game's look: the throne of the Oilkoumene Empire, the night it was lost.
      It stops before the nightmare's last shot, which speaks to that game's dreamer.
-   - Tyrotaronus: he leaves his brothers on Steca, rules the Andromeda Galaxy, holding his arms out over it, then sits
+   - Tyrotaronus: he leaves his brothers, rules the Andromeda Galaxy, holding his arms out over it, then sits
      in exile on Tamez, in the Milky Way, until an astronaut (NOSTRAVECTOR's) climbs up to him in 2127 AD.
    - Tyronihlus: in battle against the Order of Archamus, he cuts down its troopers and one of its acolytes, and swears
      to find Archamus and kill him. */
@@ -612,18 +612,17 @@ FILMS.tyromairon={need:['tyromairon','tyronihlus','tyrotaronus'],
     /* the faces in this staging look back along the processional: the brothers face +z */
     for(const n of ['mair','nihl'])if(A[n]&&A[n].root.visible&&s.b!==3)A[n].root.rotation.y=A[n].yaw;
   }};
-/* Tyrotaronus: Steca, Andromeda, Tamez */
+/* Tyrotaronus: the parting, Andromeda, Tamez. Nothing in it follows from Chapter 5, the War with the Conqrix Empire:
+   that battle is not canon (it is there so that every campaign has five chapters), so no ending speaks of it */
 FILMS.tyrotaronus={need:['tyromairon','tyronihlus','tyrotaronus','astronaut'],
   build(D){const S=D.S;D.sets={};D.looks={};const mk=n=>{const G=new THREE.Group();S.add(G);D.sets[n]=G;return G};
-    /* Steca after the war: blue ground, a red river, a violet sky */
-    {const G=mk('steca');D.looks.steca={bg:new THREE.Color(0x2a1850),fog:new THREE.Fog(0x8a5a9c,30,160)};
+    /* the parting, on a world of Cyrannus: dark violet ground under a dusk sky */
+    {const G=mk('parting');D.looks.parting={bg:new THREE.Color(0x2a1850),fog:new THREE.Fog(0x8a5a9c,30,160)};
       G.add(skyDome(skyTex([[0,'#140a30'],[.38,'#3a2060'],[.5,'#8a4a8c'],[.56,'#e0a0a8'],[1,'#2a1850']])));
       G.add(new THREE.HemisphereLight(0xb0a0ff,0x203060,1.2));const k=new THREE.DirectionalLight(0xffd0e0,1.6);k.position.set(-8,10,6);G.add(k);const r=new THREE.DirectionalLight(0xff6070,1);r.position.set(6,4,-10);G.add(r);
-      const gr=new THREE.Mesh(new THREE.PlaneGeometry(400,400),LB(0xffffff,{map:grainTex([60,90,170],3)}));gr.rotation.x=-Math.PI/2;G.add(gr);
-      const rv=new THREE.Mesh(new THREE.PlaneGeometry(5,300),new THREE.MeshBasicMaterial({color:0xe02828}));rv.rotation.set(-Math.PI/2,0,.3);rv.position.set(-34,.03,-20);G.add(rv);
-      const rg=glowS(0xff3020,30,.25);rg.position.set(-34,1,-30);G.add(rg);
+      const gr=new THREE.Mesh(new THREE.PlaneGeometry(400,400),LB(0xffffff,{map:grainTex([62,52,86],3)}));gr.rotation.x=-Math.PI/2;G.add(gr);
       const R=C.mulberry(8);for(let i=0;i<26;i++){const a=R()*6.28,d=60+R()*80,h=10+R()*26,m=new THREE.Mesh(new THREE.ConeGeometry(8+R()*10,h,6),LB(i%2?0x9a86c8:0x7a68a8));m.position.set(Math.cos(a)*d,h/2-1,Math.sin(a)*d);G.add(m)}
-      for(let i=0;i<14;i++){const x=(R()-.5)*50,z=-8-R()*30;if(Math.abs(x)<6)continue;const t=new THREE.Mesh(new THREE.ConeGeometry(1.2,6,6),LB(0x2a4a9c));t.position.set(x,3,z);G.add(t)}}
+      for(let i=0;i<14;i++){const x=(R()-.5)*50,z=-8-R()*30;if(Math.abs(x)<6)continue;const t=new THREE.Mesh(new THREE.ConeGeometry(1.2,6,6),LB(0x2a2244));t.position.set(x,3,z);G.add(t)}}
     /* Andromeda: the galaxy below him, the dark all round */
     {const G=mk('andromeda');D.looks.andromeda={bg:new THREE.Color(0x020208),fog:null};
       G.add(starsP(1400,280,41,1.6,0xe0e8ff));
@@ -650,19 +649,19 @@ FILMS.tyrotaronus={need:['tyromairon','tyronihlus','tyrotaronus','astronaut'],
       D.S.background=c;D.S.fog.color.copy(c);D.tz.hemi.intensity=lerp(1.3,.35,n);D.tz.sun.intensity=lerp(1.6,.1,n);D.tz.stars.material.opacity=n;
       const a=s.nights?clamp(k/shotLen2(s))*s.nights*Math.PI*2:0;D.sunS.position.set(-60*Math.cos(a),60*Math.cos(a)+10,-120);D.sunS.material.opacity=.9*(1-n)}},
   shots:[
-    {set:'steca',dur:6,card:{g:'Steca',t:'THE EXILE OF TYROTARONUS',s:'After the war with the Conqrix Empire'},cam:[[10,5,16],[7,3.6,11],[0,1.8,0]]},
-    {set:'steca',who:TYM,text:'Steca is ours, brothers. And it is only the first.',cam:[[1.6,2.7,5.6],[1.3,2.7,5],'mair']},
-    {set:'steca',who:TYT,text:'Yours, Tyromairon. I have kept your scales level for long enough.',cam:[[1.5,2.6,-5.8],[1.2,2.6,-5.2],'taro']},
-    {set:'steca',who:TYN,text:'You would turn your back on your own blood?',cam:[[.4,2.5,5.2],[.1,2.5,4.6],'nihl']},
-    {set:'steca',who:TYT,text:'I turn my back on no one. I simply leave.',cam:[[-1.6,2.5,-5.6],[-1.3,2.6,-5],'taro']},
-    {set:'steca',dur:5.4,fout:true,cam:[[2.4,4.2,-8],[2,4.6,-9],[0,1.6,8]]},
+    {set:'parting',dur:6,card:{g:'The Cyrannus Galaxy',t:'THE EXILE OF TYROTARONUS',s:''},cam:[[10,5,16],[7,3.6,11],[0,1.8,0]]},
+    {set:'parting',who:TYM,text:'Stay, brother. With the three of us, Cyrannus is ours.',cam:[[1.6,2.7,5.6],[1.3,2.7,5],'mair']},
+    {set:'parting',who:TYT,text:'Yours, Tyromairon. I have kept your scales level for long enough.',cam:[[1.5,2.6,-5.8],[1.2,2.6,-5.2],'taro']},
+    {set:'parting',who:TYN,text:'You would turn your back on your own blood?',cam:[[.4,2.5,5.2],[.1,2.5,4.6],'nihl']},
+    {set:'parting',who:TYT,text:'I turn my back on no one. I simply leave.',cam:[[-1.6,2.5,-5.6],[-1.3,2.6,-5],'taro']},
+    {set:'parting',dur:5.4,fout:true,cam:[[2.4,4.2,-8],[2,4.6,-9],[0,1.6,8]]},
     {set:'andromeda',dur:6.5,fin:true,card:{g:'The Andromeda Galaxy',t:'',s:'Neither light nor dark'},cam:[[50,34,50],[38,26,38],[0,4,0]]},
     {set:'andromeda',who:TYT,text:'No light. No dark. Here, there will only be balance.',min:5,fout:true,cam:[[0,30,44],[0,25,34],[0,11,0]]},
     {set:'tamez',dur:5.5,fin:true,card:{g:'Tamez',t:'',s:'The Milky Way'},cam:[[6,2.2,9],[4.5,1.9,7],[0,1.4,0]]},
     {set:'tamez',dur:8,nights:3,cam:[[3.4,1.6,4.6],[2.6,1.5,3.6],[0,1.1,0]]},
     {set:'tamez',dur:8.5,card:{g:'2127 AD',t:'',s:'Tamez'},end:true,cam:[[-4.6,2.4,-4.2],[-3.7,2.2,-3.3],[.6,1.3,5]]}],
   act(D,s,k,dt,once){const A=D.A;
-    if(s.set==='steca'){const leave=s.dur===5.4,u=leave?clamp((k-.4)/4.6):0;
+    if(s.set==='parting'){const leave=s.dur===5.4,u=leave?clamp((k-.4)/4.6):0;
       put(A.mair,0,0,-2.2,0,mix(STAND,P({la:-.35,laz:.3}),.5),talk(s,TYM,k));put(A.nihl,-1.9,0,-1.6,.2,GUARD,talk(s,TYN,k));
       put(A.taro,0,0,lerp(2.4,16,u),leave&&k>.4?0:Math.PI,leave&&u>0&&u<1?run(STAND,k*7,.45):STAND,talk(s,TYT,k))}
     if(A.taro)A.taro.model.traverse(o=>{if(o.userData.blade)o.visible=s.set!=='andromeda'});
@@ -692,7 +691,7 @@ FILMS.tyronihlus={need:['tyronihlus','tyrotaronus'],
     for(const k in D.A)if(D.A[k])S.add(D.A[k].root)},
   tick(D,dt){for(const o of D.fires){const s=o.s*(1+Math.sin(E.t*11+o.ph)*.1);o.f.scale.set(s*.8,s*1.3,1)}},
   shots:[
-    {set:'field',dur:6,card:{g:'A world of the Order of Archamus',t:'THE OATH OF TYRONIHLUS',s:'After the war with the Conqrix Empire'},cam:[[10,4.4,-9],[7.5,3.4,-6.5],[0,1.6,6]]},
+    {set:'field',dur:6,card:{g:'A world of the Order of Archamus',t:'THE OATH OF TYRONIHLUS',s:''},cam:[[10,4.4,-9],[7.5,3.4,-6.5],[0,1.6,6]]},
     {set:'field',dur:3.6,ph:'charge',cam:[[-7.4,2.1,-.4],[-6.2,1.9,.8],[0,1.4,2.6]]},
     {set:'field',dur:3.8,ph:'flurry',cam:[[5.6,2.8,3],[3.2,2.3,6.4],'nihl']},
     {set:'field',who:HEL,text:'You are a long way from your brother, Tyronihlus. The Order will not let you go further.',ph:'acolyte',cam:[[-1.8,2.3,-2.8],[-1.5,2.3,-2.2],'hel']},
@@ -741,7 +740,7 @@ Object.assign(BOOKS,{
      <p>He went into hiding.</p><div class="end">THE END</div><div class="sig"></div><div class="done">Tyromairon’s campaign is complete.</div>`]},
   tyrotaronus:{id:'tyrotaronus',name:'Tyrotaronus',sub:'Vector of Neutrality',glow:['#3a6a8a','#12303e'],rim:[0xa8e8ff,0x5a8ab0],emb:'rgba(200,240,255,.9)',pages:[
     `<div class="kk">Tyrotaronus · The Ending</div><h3>The Exile of Tyrotaronus</h3><div class="orn">◆ ◆ ◆</div>
-     <p class="dc">After the war with the Conqrix Empire, Tyrotaronus left his brothers’ company. He took no side in leaving, as he had taken none in staying.</p>`,
+     <p class="dc">In time, Tyrotaronus left his brothers’ company. He took no side in leaving, as he had taken none in staying.</p>`,
     `<p>He ruled over the Andromeda Galaxy, and kept it as he had always kept himself: neither light nor dark, only balanced.</p>
      <p>Then he gave it up, and crossed to the Milky Way, to a planet called Tamez.</p>`,
     `<p>There he sat in exile, alone among the silver grass, for longer than anyone could count. In 2127 AD, an astronaut climbed up to where he sat.</p>`,
