@@ -180,6 +180,8 @@ With the Hamadalians and the Minotaurus Scourge now marching under his banner, O
 
 Win by defeating Taredesiba I, who stands alone at the head of his troops (with reinforcements while he stands). The field has no Solar Sanctum and none of Zark's scorched ground (`noScorch`). Free mode offers it, as the Battle of Timpur, from either side once Chapter 4 is won.
 
+**At night** (`night`). The battle is fought under the same starry violet sky as Obsidnia's ending: `SKY.night` sets a dark gradient sky and fog, `lighting(true)` swaps the daylight for cool moonlight with a violet rim light, the mountain ring turns dusky purple, and a star field with a faint galaxy follows the camera. Every other battle calls `lighting(false)` and keeps the daylight. Free mode's Battle of Timpur is at night too.
+
 **The burning camp** (`tareFire`, in `battle.js`). Once in the battle, when you enter Taredesiba I's camp or after five minutes of fighting (`FIRE_T`), whichever comes first, a cutscene plays:
 
 1. Taredesiba I raises his blade and brings it down: "You want my camp? Then take it in ashes!"

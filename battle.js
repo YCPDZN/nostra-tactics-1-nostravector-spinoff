@@ -111,8 +111,15 @@ const scene=new THREE.Scene();
 const TH0={map:'#2c5cff'};const SKY={};for(const [k,a,b,c2,fog] of [['',"#4a6cc0","#9cb4e0","#d8e0ec",0xc8d2e4],['steca',"#2a1850","#8a4a8c","#e0a0a8",0xb890b4]]){const [c,g]=C.cvs(16,256),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,a);gr.addColorStop(.5,b);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,16,256);SKY[k]={tex:C.tex(c),fog}}
 scene.background=SKY[''].tex;
 scene.fog=new THREE.Fog(0xc8d2e4,40,240);
-scene.add(new THREE.HemisphereLight(0xe4ecff,0x6a5434,1.5));
+const hemi=new THREE.HemisphereLight(0xe4ecff,0x6a5434,1.5);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d8,2.1);sun.position.set(-60,120,40);scene.add(sun);
+/* night (a chapter with night, such as the Battle of Timpur), as in Obsidnia's ending: a deep blue sky with a violet glow
+   along the horizon, stars and a young galaxy, moonlight with a violet rim, and violet fog */
+const rimL=new THREE.DirectionalLight(0xa060ff,0);rimL.position.set(80,40,-120);scene.add(rimL);
+SKY.night={fog:0x160c28,tex:(()=>{const [c,g]=C.cvs(16,256),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#02030c');gr.addColorStop(.3,'#0a1030');gr.addColorStop(.47,'#2a1448');gr.addColorStop(.56,'#120a22');gr.addColorStop(1,'#06050c');g.fillStyle=gr;g.fillRect(0,0,16,256);return C.tex(c)})()};
+function lighting(night){
+  if(night){hemi.color.setHex(0x7080b8);hemi.groundColor.setHex(0x1c0a2c);hemi.intensity=1.05;sun.color.setHex(0xb0c0ff);sun.intensity=1.35;rimL.intensity=1.1;scene.fog.near=30;scene.fog.far=220}
+  else{hemi.color.setHex(0xe4ecff);hemi.groundColor.setHex(0x6a5434);hemi.intensity=1.5;sun.color.setHex(0xfff0d8);sun.intensity=2.1;rimL.intensity=0;scene.fog.near=40;scene.fog.far=240}}
 const cam=new THREE.PerspectiveCamera(52,4/3,.1,600);
 const world=new THREE.Group();scene.add(world);
 const sandTex=(()=>{const [c,g]=C.cvs(128,128),im=g.createImageData(128,128);for(let i=0;i<128*128;i++){const n=Math.random()*26-13,j=i*4;im.data[j]=176+n;im.data[j+1]=146+n;im.data[j+2]=96+n*.8;im.data[j+3]=255}g.putImageData(im,0,0);
@@ -225,7 +232,8 @@ function portrait(){
 
 /* Steca's ground: a neutral grain the blue tint shows through (the sand's tan has almost no blue in it to tint) */
 const stecaTex=(()=>{const [c,g]=C.cvs(128,128),im=g.createImageData(128,128);for(let i=0;i<128*128;i++){const n=Math.random()*30-15,j=i*4;im.data[j]=im.data[j+1]=im.data[j+2]=205+n;im.data[j+3]=255}g.putImageData(im,0,0);const t=C.tex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
-function disposeWorld(){world.traverse(o=>{if(o.userData.own){o.geometry.dispose();if(o.material.map&&o.material.map!==sandTex&&o.material.map!==stecaTex)o.material.map.dispose();o.material.dispose()}});world.clear()}
+const B_night=[];
+function disposeWorld(){B_night.forEach(s=>{s.material.map.dispose();s.material.dispose()});B_night.length=0;world.traverse(o=>{if(o.userData.own){o.geometry.dispose();if(o.material.map&&o.material.map!==sandTex&&o.material.map!==stecaTex)o.material.map.dispose();o.material.dispose()}});world.clear()}
 function start(snap){
   const st=C.curStage(),M=C.M(),me=C.me(),N=C.mkNoise(st.seed+5),N2=C.mkNoise(st.seed+9),rnd=C.mulberry(st.seed*13+3);
   portrait();
@@ -236,7 +244,8 @@ function start(snap){
       base:[.2,.4,1],meadow:[.14,.52,.86],fol:[0x24408c,0x3058b0,0x3a62c0],trunk:0x3a2a48,rock:0x4a5a80,strata:[[.36,.44,.7],[.44,.52,.8],[.3,.36,.6],[.5,.6,.88]],mtn:[0x9a86c8,0x7a68a8],road:['rgba(30,40,90,.4)','rgba(24,30,70,.75)']}
     :{river:['rgba(60,92,40,.5)','rgba(44,92,200,.92)','rgba(170,210,255,.55)'],glow:null,map:'#2c5cff',mapHi:'rgba(160,208,255,.8)',
       base:null,meadow:[.46,.66,.26],fol:[0x2c5a24,0x3c7a2c,0x467f30],trunk:0x4a3020,rock:0x7a6a52,strata:[[.62,.46,.32],[.74,.58,.4],[.55,.38,.27],[.8,.66,.48]],mtn:[0xb8c2d4,0xa0acc2],road:['rgba(120,92,52,.4)','rgba(86,62,34,.72)']};
-  scene.background=SKY[land]?.tex||SKY[''].tex;scene.fog.color.setHex(SKY[land]?.fog||SKY[''].fog);
+  const sky=st.night?SKY.night:SKY[land]||SKY[''];scene.background=sky.tex;scene.fog.color.setHex(sky.fog);lighting(!!st.night);
+  if(st.night)TH.mtn=[0x261c3e,0x1a1430]; /* dark mountains against the night sky */
   /* briefing map -> field coordinates */
   const sc=([x,z])=>[x*SC,z*SC];
   const river=M.river.map(sc),roads=M.roads.map(r=>r.map(sc)),HA=sc(M.A),HE=sc(M.E),HT=M.T?sc(M.T):null,noS=!!st.noSanctum;
@@ -419,6 +428,15 @@ function start(snap){
   {const parts=[];for(let L=0;L<2;L++)for(let i=0;i<34;i++){const a=i/34*Math.PI*2+rnd()*.12+L*.09,r=L?560:470,h=(L?110:60)+rnd()*(L?90:60);
       const g=new THREE.ConeGeometry(h*(.9+rnd()*.5),h,5+Math.floor(rnd()*3));g.rotateY(rnd()*6);g.translate(Math.cos(a)*r,h/2-18,Math.sin(a)*r);parts.push(part(g,TH.mtn[L?0:1]))}
     const ring=own(new THREE.Mesh(merge(parts),new THREE.MeshBasicMaterial({vertexColors:true,fog:false})));ring.userData.keep=true;fx.push(()=>ring.position.set(cam.position.x,0,cam.position.z))}
+  /* the night sky's stars and galaxy, which also travel with the camera */
+  if(st.night){const sk=new THREE.Group(),R2=C.mulberry(1200),N=1400,pos=new Float32Array(N*3),col=new Float32Array(N*3);
+    for(let i=0;i<N;i++){const a=R2()*Math.PI*2,u=.06+Math.pow(R2(),.8)*.94,q=Math.sqrt(1-u*u);pos.set([Math.cos(a)*q*540,u*540,Math.sin(a)*q*540],i*3);const cc=new THREE.Color().setHSL(.58+R2()*.08,.7,.6+R2()*.4);col.set([cc.r,cc.g,cc.b],i*3)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+    const pts=new THREE.Points(g,new THREE.PointsMaterial({size:2,sizeAttenuation:false,vertexColors:true,fog:false,depthWrite:false}));pts.userData.own=true;pts.renderOrder=-2;sk.add(pts);
+    const [c,gg]=C.cvs(256,256);gg.translate(128,128);const core=gg.createRadialGradient(0,0,0,0,0,40);core.addColorStop(0,'rgba(255,246,230,1)');core.addColorStop(1,'rgba(200,150,255,0)');gg.fillStyle=core;gg.beginPath();gg.arc(0,0,40,0,7);gg.fill();
+    for(let i=0;i<2600;i++){const arm=i%2,t=R2()*3.4,a=t*1.9+arm*Math.PI+(R2()-.5)*.5,r=10+t*34+(R2()-.5)*10;gg.fillStyle=`rgba(${150+R2()*100|0},${150+R2()*90|0},255,${.08+R2()*.25})`;gg.fillRect(Math.cos(a)*r,Math.sin(a)*r,1.6,1.6)}
+    const gal=new THREE.Sprite(new THREE.SpriteMaterial({map:C.tex(c),blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.9}));gal.position.set(-140,250,-470);gal.scale.set(280,170,1);gal.material.rotation=.4;gal.renderOrder=-1;sk.add(gal);
+    world.add(sk);fx.push(()=>sk.position.set(cam.position.x,0,cam.position.z));B_night.push(gal)}
   flagGeo.dispose();
   {const parts=[],drop=[];world.updateMatrixWorld(true);
     for(const o of world.children){if(!o.isMesh||o.isInstancedMesh||!o.userData.own||o.userData.keep||o===ground||o===over||!o.material.isMeshLambertMaterial||o.material.transparent||o.material.map)continue;
