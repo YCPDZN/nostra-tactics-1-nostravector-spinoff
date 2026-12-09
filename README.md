@@ -225,7 +225,7 @@ Lord Zark has not been seen since the Apotheosis, and Tyromairon blames Archamus
 | Order of Archamus (enemy) | Archamus | sub-officers Heliodor, Solarian, Lumeron, Auricel and Phaethos |
 | Apolinothanatus's Forces (enemy) | Apolinothanatus | sub-officers Elpidion, Anastor and Photiel |
 
-Archamus's five acolytes wear his own form, each tinted a light of its own; Apolinothanatus's three are Oilkoumene. Apolinothanatus's army is ivory. The field has the Solar Sanctum but no scorched ground. Win by defeating Archamus.
+All eight are Oilkoumene sub-officers (the Oilkoumene model, as Skotarion and the others are): Archamus's five are each tinted a light of their own, Apolinothanatus's three their own pale shades. Apolinothanatus's army is ivory. The field has the Solar Sanctum but no scorched ground. Win by defeating Archamus.
 
 **Primercer changes sides** (`defect:'Primercer'`, `defectTo:'Archamus'`, in `battle.js`). After 200 seconds (`DEFECT_T`), or as soon as Apolinothanatus is beaten, Primercer gets a cutscene of his own, like an encounter: *"Tyromairon, you are so dull! Archamus, take me as your disciple!"* (one of three lines, `DEFECT_LINES`). Then he and his whole army go over to Archamus. He still leads them himself, under his own banner, and fights from where he stands. If he falls before then, he never changes sides. A save made after it keeps him on Archamus's side.
 
