@@ -613,7 +613,7 @@ FILMS.tyromairon={need:['tyromairon','tyronihlus','tyrotaronus'],
     for(const n of ['mair','nihl'])if(A[n]&&A[n].root.visible&&s.b!==3)A[n].root.rotation.y=A[n].yaw;
   }};
 /* Tyrotaronus: the parting, Andromeda, Tamez. Nothing in it follows from Chapter 5, the War with the Conqrix Empire:
-   that battle is not canon (it is there so that every campaign has five chapters), so no ending speaks of it */
+   that battle is hypothetical and never happened (it is there so that every campaign has five chapters), so no ending speaks of it */
 FILMS.tyrotaronus={need:['tyromairon','tyronihlus','tyrotaronus','astronaut'],
   build(D){const S=D.S;D.sets={};D.looks={};const mk=n=>{const G=new THREE.Group();S.add(G);D.sets[n]=G;return G};
     /* the parting, on a world of Cyrannus: dark violet ground under a dusk sky */

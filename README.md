@@ -246,7 +246,7 @@ Tyromairon takes the war to Steca, against his brother Obsidnia, now Emperor of 
 | Tyromairon's Forces (you) | Tyromairon | Tyrotaronus, Librae, Tyronihlus |
 | Conqrix Empire (enemy) | Obsidnia | Alenia, Archamostra, Horpmala, Trigor'garen'dur, Gor'er'garen'dur |
 
-This battle is **not canon**: it is there so that each brother's campaign has five chapters. Nothing else in the game follows from it, and no ending speaks of it. Win by defeating Obsidnia. Winning it completes the campaign, and plays that brother's own ending (`ending:'self'`: the brother you play).
+This battle is **hypothetical**: it never happened. It is there only so that each brother's campaign has five chapters. Nothing else in the game follows from it, and no ending speaks of it. Win by defeating Obsidnia. Winning it completes the campaign, and plays that brother's own ending (`ending:'self'`: the brother you play).
 
 **Archamostra** is Obsidnia's son, an Oilkoumene on his father's model in a cobalt of his own (`of:'obsidnia'`, `tint`). He has his own encounter, defeat and retreat lines, his own moveset and GAME OVER colour, a Codex entry, and he can be played in Free mode.
 
