@@ -1098,6 +1098,7 @@ const TARE_OBRA={short:'Chapter 5',title:'Chapter 5: Siege of Obra-Spira',seed:1
   morale:[8,8],troops:[1,1],
   bg:`Night over Obra-Spira, throne world of the Oilkoumene. ${TARE} has come for the castle of Tyromairon, the Vector of Darkness. Everyone who has ever fought for Tyromairon is inside its walls: his brothers Tyrotaronus, Tyronihlus and Primercer, his wife Librae, and his sub-officers Skotarion and Nyxaeon.`,
   win:['Destroy the castle','Defeat Tyromairon'],lose:['{you} is defeated','Time runs out'],
+  ending:'taredesiba',  /* his ending: The Crown and the Light (ending.js) */
   priv:`This is the hardest battle ${TARE} will ever fight. Tyromairon's officers are stronger than any you have met, his reinforcements never stop coming, and his walls are thick. Get your troops inside them and keep them there, and never face the Vectors all at once.`};
 /* Archamus's campaign. He leads the Order of Archamus; from Chapter 3 on, his five acolytes are his sub-officers and
    Apolinothanatus leads forces of his own beside him with his three */
@@ -1157,6 +1158,7 @@ const ZARK_RETURNS={short:'Chapter 5',title:'Chapter 5: Lord Zark Returns',seed:
   morale:[8,8],troops:[.9,1],
   bg:`Lord Zark, the Prime Evil, has returned, and every army that ever marched for him has come back to his banner: Primercer's, Tyromairon's with Tyronihlus, Tyrotaronus and Librae, and Obsidnia's Conqrix Empire with ${HORP}, ${HAMA} and the rest. They march on the Solar Sanctum. Archamus holds it with his acolytes, with Apolinothanatus's forces, and with ${TARE}, who has not forgotten Timpur.`,
   win:['Defeat Lord Zark'],lose:['{you} is defeated','Time runs out'],
+  ending:'archamus',  /* his ending: Finding Archiostal (ending.js) */
   priv:'Three of Zark\'s sons lead armies of their own, and between them they have more officers than you have troops. Do not try to beat them all: hold the Sanctum, and strike at Lord Zark himself.'};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
@@ -1292,7 +1294,7 @@ function tConqFree(){const A=TARE_CONQRIX,base={...A,short:'War on the Conqrix E
   return {...flip(base),bg:`${TARE} has brought the Taredesiban Empire to Steca. Obsidnia must hold it without ${HAMA} or ${HORP}.`,
     win:[`Defeat ${TARE}`],lose:['{you} is defeated','Obsidnia is defeated','Time runs out'],priv:`${TARE} has no officers. Surround him before his speed carries him through your lines.`}}
 const TOBRA_SIDES=[{id:'taredesiban',label:'Taredesiban Empire',sub:'Bring the castle down'},{id:'tyromairon',label:"Tyromairon's Forces",sub:'Hold the castle'}];
-function tObraFree(){const A=TARE_OBRA,base={...A,short:'Siege of Obra-Spira',title:'Siege of Obra-Spira',free:true,intro:null};
+function tObraFree(){const A=TARE_OBRA,base={...A,short:'Siege of Obra-Spira',title:'Siege of Obra-Spira',free:true,intro:null,ending:null};
   if(sideSel===0)return base;
   /* tough only ever makes the castle's defenders harder: from their side it is off */
   return {...flip(base),tough:null,timeWin:'Obra-Spira has held until dawn!!',bg:`${TARE} has come for Tyromairon's castle on Obra-Spira. Tyromairon holds it with his brothers, his wife and his sub-officers.`,
@@ -1321,7 +1323,7 @@ function direFree(){const A=DIRE,base={...A,short:'Taredesiba in Dire Straits',t
     bg:`Obsidnia has come back for Timpur with the whole Conqrix Empire, and ${TARE} cannot hold for long. Archamus has answered his call: the Order of Archamus fights the Conqrix, never you.`,
     win:['Defeat Obsidnia'],lose:['{you} is defeated','Time runs out'],priv:'Every Conqrix officer is marching on you. Fall back towards the Order, and let Archamus\'s forces take the weight.'}}
 const ZRET_SIDES=[{id:'order',label:'Order of Archamus',sub:'Hold the Solar Sanctum'},{id:'zark',label:'Forces of Zark',sub:'Return under Lord Zark'}];
-function zarkFree(){const A=ZARK_RETURNS,base={...A,short:'Lord Zark Returns',title:'Lord Zark Returns',free:true,intro:null};
+function zarkFree(){const A=ZARK_RETURNS,base={...A,short:'Lord Zark Returns',title:'Lord Zark Returns',free:true,intro:null,ending:null};
   if(sideSel===0)return base;
   return {...flip(base),bg:`Lord Zark has returned, and every army that ever marched for him marches on the Solar Sanctum. Archamus holds it with Apolinothanatus's forces and ${TARE}.`,
     win:['Defeat Archamus'],lose:['{you} is defeated','Lord Zark is defeated','Time runs out'],priv:'Archamus has the Sanctum, his acolytes, Apolinothanatus and the Taredesibans. You have numbers: use them.'}}

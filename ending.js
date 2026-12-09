@@ -131,7 +131,7 @@ const swing=(u,style)=>style==='over'?(u<.35?mix(GUARD,OVER,ez(u/.35)):u<.5?mix(
 const defend=u=>{const h=Math.max(0,1-Math.abs(u-.55)/.2);return Object.assign(mix(GUARD,BLOCK,ez(u/.4)),{lean:-.08-h*.25})};
 
 /* ---------------- figures: the officers' own models, posed joint by joint ---------------- */
-const JN={ra:['rightArm','UpperArm_R'],la:['leftArm','UpperArm_L'],rl:['rightLeg','UpperLeg_R'],ll:['leftLeg','UpperLeg_L'],rk:['LowerLeg_R'],lk:['LowerLeg_L'],
+const JN={ra:['rightArm','UpperArm_R','RightArm'],la:['leftArm','UpperArm_L','LeftArm'],rl:['rightLeg','UpperLeg_R','RightLeg'],ll:['leftLeg','UpperLeg_L','LeftLeg'],rk:['LowerLeg_R'],lk:['LowerLeg_L'],
   head:['head','Head'],jaw:['jaw'],tail:['tail'],lw:['leftWing'],rw:['rightWing']};
 const qA=new THREE.Quaternion(),qB=new THREE.Quaternion(),qC=new THREE.Quaternion(),vA=new V3(),AX=new V3(1,0,0),AZ=new V3(0,0,1),UP=new V3(0,1,0);
 function figure(id,h,own){
@@ -827,6 +827,404 @@ Object.assign(BOOKS,{
      <p class="dc">Tyronihlus never forgave Archamus. Wherever he found the Order of Archamus, he made war on it, and on every world he left behind him he swore the same oath: that he would find Archamus, and kill him.</p>`,
     `<p>To him, order had always meant obedience to whoever was strongest. Now he obeyed only his oath.</p>
      <p>Then, like his brother Tyrotaronus, Tyronihlus went into exile too.</p><div class="end">THE END</div><div class="sig"></div><div class="done">Tyronihlus’s campaign is complete.</div>`]}});
+/* ---------------- the last four endings ----------------
+   - Taredesiba I: The Crown and the Light. Back on Timpur after the wars, he walks through his host, and Archamus
+     comes down in a shaft of light; he kneels and bows to him, and his host with him.
+   - Archamus: Finding Archiostal. Hooded, as the Grek always see him, he comes to their garden station over Malana
+     (NOSTRAVECTOR Remastered's: the Sanctum Ring, the Seven Wards, the Spire of Archamus), and leaves Apolinothanatus
+     to keep the light on there.
+   - Lord Zark: A Prince Corrupted. Aridaxx, 1780 AD: in the throne hall of Alphinos Keep, a prince who is not named
+     here (the Sevirrus project's model, models/prince.js) hears a voice in the dark.
+   - The Prime Secretary: Returning Home. Norwich Hospital, 1980 AD. A mother holds her newborn; he watches, and his
+     face does not move. */
+const ARC='ARCHAMUS',APO='APOLINOTHANATUS',GRK='A GREK ELDER',ZRK='LORD ZARK',PRN='THE PRINCE',MTH='THE MOTHER';
+Object.assign(WHO,{[ARC]:'#ffe27a',[APO]:'#fff4c8',[GRK]:'#a8e8a0',[ZRK]:'#ff5a46',[PRN]:'#e8c890',[MTH]:'#ffd0dc'});
+const BOWK=F=>Object.assign({},kneelOf(F),{head:.75,lean:.42}),SEAT=P({rl:-1.45,ll:-1.45,rk:1.45,lk:1.45,ra:-.5,la:-.5,raz:.15,laz:.15,head:.05});
+/* lit windows on a dark hull or wall, as a texture (it doubles as its own glow) */
+function winTex(cols,rows,seed,lit=['#ffd890','#7fe8e0'],base='#16181f',on=.7){const R=C.mulberry(seed),[c,g]=C.cvs(256,256);g.fillStyle=base;g.fillRect(0,0,256,256);
+  const cw=256/cols,rh=256/rows;for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(R()<on){g.fillStyle=lit[R()*lit.length|0];g.globalAlpha=.5+R()*.5;g.fillRect(x*cw+cw*.2,y*rh+rh*.22,cw*.6,rh*.5)}
+  g.globalAlpha=1;const t=C.tex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+function signTex(lines,{w=512,h=128,bg='#14306a',fg='#fff',font="700 52px 'Archivo Narrow', Arial"}={}){const [c,g]=C.cvs(w,h);g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font=font;g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((l,i)=>g.fillText(l,w/2,h*(i+.5)/lines.length));return C.tex(c)}
+const bx2=(G,w,h,d,m,x,y,z,ry=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.y=ry;G.add(o);return o};
+const cy2=(G,rt,rb,h,m,x,y,z,seg=10)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);G.add(o);return o};
+function tree2(G,x,z,s,R,col=0x3a6a2a){cy2(G,.12*s,.18*s,1.6*s,LB(0x4a3424),x,.8*s,z,6);const c=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1*s,0),LB(col,{flatShading:true}));c.position.set(x,2.2*s,z);c.rotation.y=R()*3;G.add(c)}
+/* a figure fading in or out (it must have its own materials) */
+function fadeF(F,a){if(!F)return;for(const m of F.mats){m.transparent=a<.999||!!m.userData.t0;m.opacity=(m.userData.o0??1)*a;m.depthWrite=a>.5}F.root.visible=a>.01;
+  if(F.bl===undefined){F.bl=[];F.model.traverse(o=>{if(o.isMesh&&o.userData.blade)F.bl.push(o)})}for(const o of F.bl)o.visible=a>.7}
+/* a trooper kneeling, head bowed (k: 0 standing to 1 knelt) */
+function gruntKneel(u,x,z,face,k){gruntPose(u,x,z,face,{});if(!u||!k)return;u.root.position.y-=.42*k;u.root.rotation.x=.42*k;u.rig.leftLeg.o.rotation.x=-1.3*k;u.rig.rightLeg.o.rotation.x=.6*k;u.rig.leftArm.o.rotation.x=-.3*k;u.rig.rightArm.o.rotation.x=-.3*k}
+/* rain: short falling streaks */
+function rain2(G,n,w,h,d,seed,col=0xa8b8d0,op=.42){const R=C.mulberry(seed),pos=new Float32Array(n*6);for(let i=0;i<n;i++){const x=(R()-.5)*w,y=R()*h,z=(R()-.5)*d;pos.set([x,y,z,x+.03,y-.55,z],i*6)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const L=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op,fog:false}));L.userData.h=h;L.frustumCulled=false;G.add(L);return L}
+function rainStep(L,dt){if(!L)return;const a=L.geometry.attributes.position;for(let i=0;i<a.count;i+=2){let y=a.getY(i)-dt*20;if(y<0)y+=L.userData.h;a.setY(i,y);a.setY(i+1,y-.55)}a.needsUpdate=true}
+/* a shaft of light from the sky, and its glow on the ground */
+function shaft2(G,col,w=2.2,h=60){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.CylinderGeometry(w,w*1.1,h,24,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));m.position.y=h/2;g.add(m);
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(w*.35,w*.4,h,16,1,true),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));c.position.y=h/2;g.add(c);
+  const pool=glowS(col,w*5,0);pool.position.y=.2;g.add(pool);g.userData={m,c,pool};G.add(g);return g}
+function shaftA(sh,a){const u=sh.userData;u.m.material.opacity=.3*a;u.c.material.opacity=.3*a;u.pool.material.opacity=.8*a;sh.visible=a>.01}
+
+/* ---- Taredesiba I: The Crown and the Light ---- */
+FILMS.taredesiba={need:['taredesiba','archamus'],
+  build(D){const S=D.S;D.sets={};D.looks={};const G=new THREE.Group();S.add(G);D.sets.timpur=G;
+    D.looks.timpur={bg:new THREE.Color(0x8a9ab8),fog:new THREE.Fog(0xc8c0b8,40,220)};
+    G.add(skyDome(skyTex([[0,'#142440'],[.34,'#4a6a9a'],[.46,'#b8c8d8'],[.5,'#ffd8a0'],[.53,'#e8b888'],[1,'#6a6058']])));
+    const sun=glowS(0xfff0c0,70,.85);sun.position.set(0,10,-170);G.add(sun);
+    G.add(new THREE.HemisphereLight(0xdfe8ff,0x6a5a4a,1.15));const k=new THREE.DirectionalLight(0xffe0b0,1.7);k.position.set(0,8,-20);G.add(k);const r=new THREE.DirectionalLight(0x6ff0ff,.8);r.position.set(-8,6,14);G.add(r);
+    const gr=new THREE.Mesh(new THREE.PlaneGeometry(400,400),LB(0xffffff,{map:grainTex([176,182,190],13)}));gr.rotation.x=-Math.PI/2;G.add(gr);
+    /* the processional: pale flagstones edged with cyan light */
+    bx2(G,4,.04,40,PH(0xd8dce4,{specular:0x8a9aaa,shininess:40}),0,.02,4);for(const s of[-1,1])bx2(G,.1,.06,40,new THREE.MeshBasicMaterial({color:0x6ff0ff}),s*2.05,.04,4);
+    /* the city of Timpur round the plaza: pale towers with cyan crowns, domes */
+    const R=C.mulberry(41),stone=LB(0xc8ccd4),glowC=0x6ff0ff;
+    for(let i=0;i<26;i++){const a=i/26*Math.PI*2+R()*.1,d=48+R()*30,x=Math.sin(a)*d,z=Math.cos(a)*d-10;if(Math.abs(x)<14&&z<-30){}
+      const h=10+R()*28;cy2(G,1.6+R()*1.4,2.4+R()*1.6,h,stone,x,h/2,z,8);const cr=new THREE.Mesh(new THREE.ConeGeometry(1.8,4,8),PH(0x9ab0c0,{emissive:0x1a4a50}));cr.position.set(x,h+2,z);G.add(cr);
+      const gl=glowS(glowC,3.5,.7);gl.position.set(x,h+4.4,z);G.add(gl);if(i%3===0){const dm=new THREE.Mesh(new THREE.SphereGeometry(6,16,10,0,6.3,0,1.6),stone);dm.position.set(x*1.15,0,z*1.15);G.add(dm)}}
+    /* cyan banners along the processional */
+    for(let z=-4;z<=20;z+=6)for(const s of[-1,1]){const p=cy2(G,.07,.09,6,LB(0x2a2a34),s*11.5,3,z,5);const f=new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.6),new THREE.MeshLambertMaterial({color:0x2ee8f4,side:THREE.DoubleSide}));f.position.set(0,1.6,.75);f.rotation.y=Math.PI/2;p.add(f)}
+    D.shaft=shaft2(G,0xffe8a0,2.4,80);D.shaft.position.set(0,0,-7);
+    /* his host: ranks either side of the processional, facing the end of it */
+    D.host=[];for(const s of[-1,1])for(let c=0;c<4;c++)for(let w=0;w<6;w++){const u=grunt2(D,'#2ee8f4',c===0&&w===0);if(u)D.host.push({u,x:s*(3.6+c*1.9),z:16-w*3.2,row:w})}
+    D.ord=D.host.map(h=>h.u);
+    D.A={tare:figure('taredesiba',2.3,true),arch:figure('archamus',3.5,true)};if(D.A.tare)try{crown(D.A.tare)}catch(e){}
+    for(const k in D.A)if(D.A[k])S.add(D.A[k].root)},
+  shots:[
+    {set:'timpur',ph:'host',dur:7,card:{g:'Timpur',t:'THE CROWN AND THE LIGHT',s:'The Taredesiban Empire · after the wars'},cam:[[16,11,30],[10,7,24],[0,1.5,0]]},
+    {set:'timpur',ph:'walk',dur:5.5,cam:[[1.6,1.9,22],[1.2,1.9,12],'tare']},
+    {set:'timpur',ph:'stop',who:TAR,text:'Hamadalia Prime. Mintropolis. Steca. Obra-Spira. Every war they brought us is won, and Timpur still stands.',cam:[[-1.4,2,-3.6],[-1.1,2.1,-3],'tare']},
+    {set:'timpur',ph:'stop',who:TAR,text:'But I have not forgotten the night at the gates of the Conqrix, when I called out into the dark, and was answered.',cam:[[1.3,1.6,-2.2],[1,1.7,-2.6],'tare']},
+    {set:'timpur',ph:'descend',dur:6,cam:[[0,2.4,8],[0,2.2,5.5],[0,4.5,-7]]},
+    {set:'timpur',ph:'face',who:ARC,text:'King of Timpur. You have fought well for your children.',cam:[[.9,2.6,-3.4],[.7,2.7,-3.9],'arch']},
+    {set:'timpur',ph:'face',who:TAR,text:'Only because you came when I called. I never thanked you.',cam:[[-1,1.7,-4.2],[-.8,1.8,-3.8],'tare']},
+    {set:'timpur',ph:'bow',dur:6,cam:[[9,5,6],[7,4,3],[0,1.2,-4]]},
+    {set:'timpur',ph:'bowed',who:TAR,text:'From this day, every king who wears this crown will remember whose light it was.',min:5,cam:[[1.6,.9,-2.8],[1.3,1,-3.1],'tare']},
+    {set:'timpur',ph:'bowed',who:ARC,text:'Rise, Taredesiba. Your people will always have my light.',min:4.6,cam:[[-2.2,1.5,-1.8],[-1.9,1.7,-2.3],'arch']},
+    {set:'timpur',ph:'rise',dur:7,end:true,cam:[[0,3,6],[0,13,22],[0,3,-6]]}],
+  act(D,s,k,dt,once){const A=D.A,ph=s.ph,T=A.tare,Ar=A.arch,ord=['host','walk','stop','descend','face','bow','bowed','rise'].indexOf(ph);
+    /* Taredesiba walks the processional, then stands, kneels and bows */
+    const tz=ph==='host'?16:ph==='walk'?lerp(15,-2,ez(k/5.2)):-2.6;
+    const tp=ph==='walk'?run(STAND,k*6.5,.42):ph==='bow'?mix(STAND,BOWK(T),ez((k-.4)/1.6)):ph==='bowed'?BOWK(T):ph==='rise'?mix(BOWK(T),STAND,ez((k-3.6)/1.8)):ph==='descend'?mix(STAND,P({head:-.35,lean:-.05}),ez(k/2)):STAND;
+    put(T,0,0,tz,Math.PI,tp,talk(s,TAR,k));
+    /* the host kneels behind him, row by row */
+    for(const h of D.host){const kn=ph==='bow'?clamp((k-1-h.row*.35)/.8):ph==='bowed'?1:ph==='rise'?1-clamp((k-4.2-h.row*.2)/.8):0;
+      const flinch=ph==='descend'?Math.max(0,Math.sin(clamp((k-2)/1.2)*Math.PI))*.2:0;gruntKneel(h.u,h.x,h.z,Math.PI,kn);if(flinch&&h.u)h.u.root.rotation.x=-flinch}
+    /* the light comes down, and Archamus in it */
+    const sa=ph==='descend'?clamp(k/1.2):ord>=4&&ph!=='rise'?.4:ph==='rise'?Math.max(0,1-clamp((k-3)/2)):0;shaftA(D.shaft,ph==='rise'?Math.max(sa,k<3?1:0):sa*(ph==='descend'?1:.7));
+    if(ord>=3&&Ar){const y=ph==='descend'?lerp(24,0,eo(clamp((k-1.4)/3))):ph==='rise'?lerp(0,30,ez(clamp((k-2.2)/3.5))):0;
+      const p=ph==='face'?mix(STAND,P({ra:-.6,raz:.4,la:-.2}),.6):ph==='bowed'&&s.who===ARC?mix(STAND,P({ra:-1.2,raz:.3,la:-.15,head:.2}),ez(k/1.2)):ph==='rise'?mix(P({ra:-1.2,raz:.3,head:.2}),STAND,ez(k/1.5)):STAND;
+      put(Ar,0,y,-7,0,p,talk(s,ARC,k));fadeF(Ar,ph==='descend'?clamp((k-1.2)/1.2):ph==='rise'?1-clamp((k-4)/2):1)}
+    if(ph==='descend'&&once('land',4.2)){spark2(new V3(0,.4,-7),{n:140,sp:6,up:3,c1:0xffe8a0,c2:0xffffff,life:1});E.flA=.55;$('#enFl').style.background='#fff4d0';C.blip(220,880,.8,'triangle',.06);C.blip(110,55,.9,'sine',.08)}
+    if(ph==='bow'&&once('kneel',1.6))C.blip(160,80,.5,'triangle',.05)}};
+BOOKS.taredesiba={id:'taredesiba',name:'Taredesiba I',sub:'First King of Timpur<br>Emperor of the Taredesibans',glow:['#0a6a74','#062e34'],rim:[0x6ff0ff,0x2ee8f4],emb:'rgba(140,250,255,.9)',pages:[
+  `<div class="kk">Taredesiba I · The Ending</div><h3>The Crown and the Light</h3><div class="orn">◆ ◆ ◆</div>
+   <p class="dc">Taredesiba I came home from Obra-Spira with every war won. Hamadalia Prime, Mintropolis and Steca had fallen to him, and the castle of Tyromairon after them. No empire would march on Timpur again in his lifetime.</p>`,
+  `<p>He had not forgotten who answered him at the gates of the Conqrix. Before his whole host, on the processional of Timpur, he knelt to Archamus, the Prime Good, and bowed his head, and his people knelt behind him.</p>
+   <p>From that day, the Taredesibans have worshipped Archamus.</p>`,
+  `<p>They keep no Order and no priesthood. Every ruler who has worn the crown of Timpur since, king or consul, has sworn to remember whose light it was, and that is their whole faith. They have kept it for twelve billion years.</p>
+   <p>The Grek, who came to him far later, have never quite agreed with them about whose god he is.</p><div class="end">THE END</div><div class="sig"></div><div class="done">Taredesiba I’s campaign is complete.</div>`]};
+
+/* ---- Archamus: Finding Archiostal ---- */
+FILMS.archamus={need:['archamushooded','grek','apolinothanatus'],
+  build(D){const S=D.S;D.sets={};D.looks={};const mk=n=>{const G=new THREE.Group();S.add(G);D.sets[n]=G;return G};
+    const gold=PH(0xe0b438,{specular:0xfff0b0,shininess:80,emissive:0x3a2600}),hull=PH(0x8a8e98,{specular:0xc8ccd8,shininess:50}),teal=new THREE.MeshBasicMaterial({color:0x5ff0e0});
+    /* the Malana Prime system: Archiostal, the garden station, turning over Malana */
+    {const G=mk('space');D.looks.space={bg:new THREE.Color(0x020309),fog:null};
+      G.add(starsP(1600,320,57,1.5));const band=new THREE.Mesh(new THREE.PlaneGeometry(420,90),new THREE.MeshBasicMaterial({map:galaxyTex(77,'rgba(255,248,230,.9)',[170,190,255]),transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));band.position.set(0,40,-260);band.rotation.z=.3;G.add(band);
+      G.add(new THREE.HemisphereLight(0x8a9ac0,0x101018,.7));const sunL=new THREE.DirectionalLight(0xfff4e0,2.2);sunL.position.set(60,30,40);G.add(sunL);
+      const mt=(()=>{const R=C.mulberry(12),[c,g]=C.cvs(256,128);g.fillStyle='#2a5a7a';g.fillRect(0,0,256,128);for(let i=0;i<70;i++){g.fillStyle=R()<.5?'rgba(70,130,70,.8)':'rgba(220,230,240,.5)';g.beginPath();g.ellipse(R()*256,R()*128,8+R()*30,4+R()*10,R()*3,0,7);g.fill()}return C.tex(c)})();
+      const malana=new THREE.Mesh(new THREE.SphereGeometry(55,48,32),new THREE.MeshPhongMaterial({map:mt,shininess:12}));malana.position.set(-70,-38,-150);G.add(malana);D.malana=malana;
+      const st=new THREE.Group();G.add(st);D.station=st;
+      /* the Sanctum Ring: a band of hull, glazed over, gold rims either side */
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(10,1.5,16,72),hull);ring.rotation.x=Math.PI/2;st.add(ring);
+      const glaze=new THREE.Mesh(new THREE.TorusGeometry(10,1.25,12,72,Math.PI*2),new THREE.MeshPhongMaterial({color:0x3a7a4a,emissive:0x1a4a2a,shininess:90,specular:0xffffff}));glaze.rotation.x=Math.PI/2;glaze.scale.set(.985,.985,1.06);st.add(glaze);
+      for(const s of[-1,1]){const rim=new THREE.Mesh(new THREE.TorusGeometry(10,.22,8,72),gold);rim.rotation.x=Math.PI/2;rim.position.y=s*1.35;st.add(rim)}
+      /* the hub, its spokes, and the Spire of Archamus with its seven-sided crown */
+      const hub=new THREE.Mesh(new THREE.SphereGeometry(1.6,16,12),hull);st.add(hub);
+      for(let i=0;i<4;i++){const a=i*Math.PI/2,sp=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,9,6),hull);sp.rotation.z=Math.PI/2;sp.rotation.y=a;sp.position.set(Math.cos(a)*4.9,0,-Math.sin(a)*4.9);st.add(sp)}
+      const spire=new THREE.Mesh(new THREE.CylinderGeometry(.35,.9,18,10),hull);spire.position.y=9;st.add(spire);
+      for(const y of[3,7,11,15]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.75-y*.025,.78-y*.025,.35,10),gold);b.position.y=y;st.add(b)}
+      const crw=new THREE.Mesh(new THREE.CylinderGeometry(1.2,.5,1.3,7),gold);crw.position.y=18.4;st.add(crw);
+      D.spireLight=glowS(0xffe8a0,9,0);D.spireLight.position.y=19.6;st.add(D.spireLight);
+      /* the Seven Wards: long arms, each a city, fanning out from the ring and curving up like petals */
+      const wt=winTex(12,40,5);
+      for(let i=0;i<7;i++){const a=i/7*Math.PI*2,arm=new THREE.Group();arm.rotation.y=a;st.add(arm);
+        const seg=(r0,len,tilt,yy)=>{const g=new THREE.Group();g.position.set(r0,yy,0);g.rotation.z=tilt;arm.add(g);
+          const b=new THREE.Mesh(new THREE.BoxGeometry(len,1.1,2.6),new THREE.MeshPhongMaterial({color:0x6a6e78,map:wt,emissive:0xffffff,emissiveMap:wt,emissiveIntensity:.8,shininess:40}));b.position.x=len/2;g.add(b);
+          for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.BoxGeometry(len,.08,.08),teal);e.position.set(len/2,.55,s*1.3);g.add(e)}
+          for(let t=1;t<len-1;t+=1.6){const tw=new THREE.Mesh(new THREE.BoxGeometry(.6,.5+((t*7+i*3)%5)*.25,.7),hull);tw.position.set(t,.8,0);g.add(tw)}return g};
+        seg(11,8,.12,0);const g2=seg(18.9,7,.42,.95);const tip=glowS(i%2?0x5ff0e0:0xffd890,2.6,.9);tip.position.set(7.2,0,0);g2.add(tip)}
+      st.rotation.x=.08;
+      /* his light, crossing the stars */
+      D.streak=glowS(0xffe8a0,5,0);G.add(D.streak);D.trail=glowS(0xffd060,10,0);D.trail.scale.set(18,2.4,1);G.add(D.trail)}
+    /* inside the Sanctum Ring: gardens and a lake under the glass, the hull walls either side, the ring curving up ahead */
+    {const G=mk('garden');D.looks.garden={bg:new THREE.Color(0x05060c),fog:new THREE.Fog(0x7a8a9a,40,340)};
+      G.add(starsP(900,300,23,1.4));const mal=glowS(0x7ab0e0,60,.5);mal.position.set(40,150,-180);G.add(mal);
+      G.add(new THREE.HemisphereLight(0xd8e4ff,0x3a4a2a,1.15));const k=new THREE.DirectionalLight(0xfff0d8,1.4);k.position.set(10,30,10);G.add(k);
+      const RR=260,cylG=new THREE.CylinderGeometry(RR,RR,90,120,1,true);const floor=new THREE.Mesh(cylG,new THREE.MeshLambertMaterial({color:0xffffff,map:grainTex([86,128,70],31,26,90),side:THREE.BackSide}));
+      floor.rotation.z=Math.PI/2;floor.position.y=RR;G.add(floor);
+      /* the far side of the ring, its gardens up over your head, and the hub and Spire at its centre */
+      const hub=glowS(0xffe8a0,18,.6);hub.position.set(0,RR,0);G.add(hub);const sp=new THREE.Mesh(new THREE.CylinderGeometry(3,3,120,10),PH(0xc8a040,{emissive:0x3a2a08}));sp.rotation.z=Math.PI/2;sp.position.set(0,RR,0);G.add(sp);
+      const R=C.mulberry(9);
+      /* the hull walls, forty decks of lit windows, teal strips and gold buttresses */
+      const wt=winTex(30,40,8,['#ffd890','#9ff0e8','#ffe8c0'],'#2a2c34',.75);wt.repeat.set(5,1);
+      for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.BoxGeometry(2,90,240),new THREE.MeshLambertMaterial({color:0x8a8e98,map:wt,emissive:0xffffff,emissiveMap:wt,emissiveIntensity:.55}));w.position.set(s*44,40,-60);w.rotation.z=-s*.14;G.add(w);
+        for(let z=40;z>-180;z-=24){const b=new THREE.Mesh(new THREE.BoxGeometry(3,60,2.4),gold);b.position.set(s*41,28,z);b.rotation.z=-s*.14;G.add(b)}
+        for(let y=6;y<80;y+=14){const st=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,240),teal);st.position.set(s*(42.6-y*.14),y,-60);G.add(st)}}
+      /* the canopy's golden ribs, arching between the walls */
+      for(let z=30;z>-180;z-=22){const rb=new THREE.Mesh(new THREE.TorusGeometry(48,.45,6,40,Math.PI),gold);rb.position.set(0,58,z);G.add(rb)}
+      /* gardens: meadow, a winding lake, groves, lamps among the trees */
+      const lakeM=PH(0x2a5a7a,{specular:0xffffff,shininess:100,emissive:0x081a24});
+      for(const [x,z,w,d,r] of [[-14,-24,10,4,.3],[-4,-30,9,3.4,-.2],[7,-26,8,3.2,.4],[15,-19,7,3,-.5]]){const l=new THREE.Mesh(new THREE.CircleGeometry(1,32),lakeM);l.rotation.x=-Math.PI/2;l.rotation.z=r;l.scale.set(w,d,1);l.position.set(x,.03,z);G.add(l)}
+      for(let i=0;i<70;i++){const x=(R()-.5)*76,z=12-R()*110;if(Math.abs(x)<9&&z>-14)continue;if(z<-16&&z>-34&&Math.abs(x)<20)continue;tree2(G,x,z,.9+R()*.9,R,[0x3a6a2a,0x4a7a32,0x2e5a28][i%3])}
+      for(let i=0;i<10;i++){const x=(i%2?1:-1)*(6+R()*3),z=8-i*4;cy2(G,.06,.08,2.4,LB(0x3a3a40),x,1.2,z,5);const l=glowS(0xffe0a0,1.6,.8);l.position.set(x,2.5,z);G.add(l)}
+      /* the temple city ahead: white walls, golden domes */
+      for(let i=0;i<14;i++){const x=(R()-.5)*44,z=-50-R()*30,h=4+R()*10;bx2(G,4+R()*4,h,4+R()*4,LB(0xeee8d8),x,h/2,z,R()*.5);if(i%3===0){const dm=new THREE.Mesh(new THREE.SphereGeometry(2.6,14,10,0,6.3,0,1.6),gold);dm.position.set(x,h,z);G.add(dm)}}
+      {const t=cy2(G,2.4,3.4,22,LB(0xeee8d8),0,11,-66,8);const c=new THREE.Mesh(new THREE.ConeGeometry(3,6,7),gold);c.position.set(0,25,-66);G.add(c)}
+      D.shaft=shaft2(G,0xffe8a0,2,90);D.shaft.position.set(0,0,-4);D.apoF=glowS(0xfff4c8,6,0);G.add(D.apoF)}
+    D.A={arch:figure('archamushooded',3.4,true),apo:figure('apolinothanatus',3.05,true)};
+    for(let i=0;i<5;i++){const F=figure('grek',2.05,true);if(F){if(i!==2)F.mats.forEach(m=>m.color.lerp(new THREE.Color(['#8aa070','#a09070','#6a8a8a','#9a8a6a','#7a9a7a'][i]),.25));D.A['g'+i]=F}}
+    for(const k in D.A)if(D.A[k])S.add(D.A[k].root)},
+  tick(D,dt,s,k){if(D.station){D.station.rotation.y+=dt*.05;D.malana.rotation.y+=dt*.01}},
+  shots:[
+    {set:'space',ph:'far',dur:7.5,card:{g:'The Malana Prime System',t:'FINDING ARCHIOSTAL',s:'Archiostal · the garden station of the Grek'},cam:[[44,26,52],[36,20,44],[0,4,0]]},
+    {set:'space',ph:'streak',dur:5.5,cam:[[28,9,34],[24,8,30],[0,3,0]]},
+    {set:'garden',ph:'shaft',dur:6.5,fin:true,cam:[[0,4,22],[0,3,17],[0,5,-6]]},
+    {set:'garden',ph:'stand',dur:4.5,cam:[[1.2,1.1,-.8],[1,1.4,-1.3],'arch']},
+    {set:'garden',ph:'talk',who:GRK,text:'Who are you? No ship brought you here.',cam:[[-1.6,1.9,-1.2],[-1.3,1.9,-.7],'g2']},
+    {set:'garden',ph:'talk',who:ARC,text:'No. I have been walking a long time, looking for somewhere worth keeping.',cam:[[1.2,2.4,-.8],[1,2.5,-1.4],'arch']},
+    {set:'garden',ph:'talk',who:ARC,text:'You have grown a garden among the stars, and kept it alive. That is rarer than you know.',cam:[[-.8,2.5,-1.6],[-.6,2.6,-2],'arch']},
+    {set:'garden',ph:'talk',who:GRK,text:'We built it to have somewhere to pray. But we never knew to whom.',cam:[[1.4,1.8,-.6],[1.1,1.8,-.2],'g2']},
+    {set:'garden',ph:'talk',who:ARC,text:'Then I will guide you. Do good by the rules I give you, and this garden will never die.',min:5,cam:[[0,2.2,1.6],[0,2.4,.6],'arch']},
+    {set:'garden',ph:'kneel',dur:5,cam:[[8,4.6,8],[6.4,3.8,6.4],[0,1,-2]]},
+    {set:'garden',ph:'apo',who:ARC,text:'Apolinothanatus.',min:3.4,cam:[[3.3,2.6,-4.7],[3,2.65,-4.9],'arch']},
+    {set:'garden',ph:'apo2',who:APO,text:'I am here, uncle.',min:3.2,cam:[[1.4,2.4,-4.2],[1.2,2.5,-4.8],'apo']},
+    {set:'garden',ph:'apo2',who:ARC,text:'Watch over this place for me. Keep the light on.',cam:[[3.6,2.5,-5.2],[3.3,2.55,-5],'arch']},
+    {set:'garden',ph:'apo2',who:APO,text:'Always.',min:3,fout:true,cam:[[.6,2.2,-4],[.5,2.3,-4.6],'apo']},
+    {set:'space',ph:'lit',dur:8,fin:true,end:true,cam:[[30,14,38],[40,24,50],[0,8,0]]}],
+  act(D,s,k,dt,once){const A=D.A,ph=s.ph;
+    if(s.set==='space'){D.spireLight.material.opacity=ph==='lit'?clamp((k-1.2)/2)*.95:0;D.spireLight.scale.setScalar(ph==='lit'?9+Math.sin(k*3)*.6:9);
+      const u=ph==='streak'?clamp(k/4.6):-1;D.streak.material.opacity=u>=0&&u<1?.95:0;D.trail.material.opacity=u>=0&&u<1?.55:0;
+      if(u>=0){const p=new V3(-90,30,-60).lerp(new V3(0,19.6,0),ez(u));D.streak.position.copy(p);D.trail.position.copy(p).add(new V3(-6,1.8,-4));D.trail.material.rotation=-.32}
+      if(ph==='streak'&&once('arrive',4.6)){spark2(new V3(0,19.6,0),{n:120,sp:5,up:1,c1:0xffe8a0,c2:0xffffff,life:1});E.flA=.4;$('#enFl').style.background='#fff4d0';C.blip(300,900,.6,'triangle',.05)}
+      if(ph==='lit'&&once('kindle',1.2))C.blip(196,392,1.4,'triangle',.05);return}
+    /* the Grek wardens, in a half-circle facing where he stands; then they kneel */
+    const gp=[[-4.2,1.2],[-2.2,2.2],[0,2.6],[2.2,2.2],[4.2,1.2]],ko=['far','streak','shaft','stand','talk'].includes(ph)?0:1;
+    gp.forEach(([x,z],i)=>{const F=A['g'+i];if(!F)return;const kk=ph==='kneel'?clamp((k-.6-i*.35)/.9):ko;const look=ph==='shaft'?P({head:-.55,lean:-.1}):STAND;
+      put(F,x,0,z,[0,-4],kk>0?mix(look,BOWK(F),ez(kk)):look,i===2?talk(s,GRK,k):0)});
+    /* his light comes down onto the lawn, and he stands in it, hooded */
+    const sh=ph==='shaft'?clamp((k-1)/1.2)*(1-clamp((k-5.2)/1)):ph==='stand'?Math.max(0,.6-k*.3):0;shaftA(D.shaft,sh);
+    if(ph!=='shaft'||k>4.6){const p=s.who===ARC?(s.text.startsWith('Then')?mix(STAND,P({ra:-1.5,raz:.5,la:-.2,head:.05}),ez(k/1.2)):s.text==='Apolinothanatus.'?mix(STAND,P({la:-1.3,laz:-.6,ra:-.2,head:-.1}),ez(k/.8)):mix(STAND,P({ra:-.5,raz:.3}),.5)):STAND;
+      put(A.arch,0,0,-4,ph.startsWith('apo')?Math.atan2(3.5,-3):0,p,talk(s,ARC,k));fadeF(A.arch,ph==='shaft'?clamp((k-4.6)/.8):1)}
+    if(ph==='shaft'&&once('land',4.6)){spark2(new V3(0,.3,-4),{n:120,sp:5,up:3,c1:0xffe8a0,c2:0xffffff,life:1});E.flA=.5;$('#enFl').style.background='#fff4d0';C.blip(220,660,.7,'triangle',.05)}
+    /* Apolinothanatus comes in a flash of pale gold */
+    if(ph==='apo'||ph==='apo2'){const land=ph==='apo'?clamp((k-1.4)/.6):1;D.apoF.position.set(3.5,1.6,-7);D.apoF.material.opacity=ph==='apo'?Math.max(0,Math.sin(clamp((k-1.2)/1)*Math.PI))*.9:0;
+      if(land>0){put(A.apo,3.5,0,-7,[0,-4],ph==='apo'?mix(kneelOf(A.apo),STAND,ez(land)):mix(STAND,P({head:.25,ra:-.3,la:-.3}),s.text==='Always.'?ez(k/1):0),talk(s,APO,k));fadeF(A.apo,land)}
+      if(ph==='apo'&&once('apo',1.5)){spark2(new V3(3.5,1,-7),{n:110,sp:6,up:2,c1:0xfff4c8,c2:0xffffff,life:.9});C.blip(500,1200,.4,'triangle',.05)}}}};
+BOOKS.archamus={id:'archamushooded',name:'Archamus',sub:'The Prime Good',glow:['#8a6a10','#3a2c06'],rim:[0xffe27a,0xf4d630],emb:'rgba(255,230,140,.9)',pages:[
+  `<div class="kk">Archamus · The Ending</div><h3>Finding Archiostal</h3><div class="orn">◆ ◆ ◆</div>
+   <p class="dc">Lord Zark was driven from the Solar Sanctum, and the Order of Archamus stood. Then Archamus went walking among the stars, looking for somewhere worth keeping.</p>`,
+  `<p>In the Malana Prime system he found Archiostal: a garden station of the Grek, a ring of forest and lakes under glass, turning over the world of Malana. The Grek had built it to have somewhere to pray, and had never known to whom.</p>
+   <p>He came to them hooded, and no Grek has ever seen his face.</p>`,
+  `<p>He gave them rules, and did not explain them, and the Grek have followed them ever since. His priesthood, the Order of Archamus, came to control Archiostal, and through it the Grek Empire. The Spire at its heart still carries his light.</p>
+   <p>He left Apolinothanatus to watch over the station, and the Vector of Light keeps the light on there still.</p>`,
+  `<p>Scholars aboard Archiostal still argue about what Archamus is: a god, the last of some older species, or something stranger than either. The Grek themselves do not argue. They simply listen.</p>
+   <p>His brother has never stopped waiting for him.</p><div class="end">THE END</div><div class="sig"></div><div class="done">Archamus’s campaign is complete.</div>`]};
+
+/* ---- Lord Zark: A Prince Corrupted ---- */
+FILMS.lordzark={need:['lordzark','prince'],
+  build(D){const S=D.S;D.sets={};D.looks={};const G=new THREE.Group();S.add(G);D.sets.hall=G;
+    D.looks.hall={bg:new THREE.Color(0x05040a),fog:new THREE.Fog(0x0a0712,16,80)};
+    D.hemi=new THREE.HemisphereLight(0x5a6a9a,0x140a10,.75);G.add(D.hemi);const moon=new THREE.DirectionalLight(0x9ab0ff,1.1);moon.position.set(-12,14,4);G.add(moon);
+    D.red=new THREE.PointLight(0xff2a10,0,30,1.4);D.red.position.set(0,5,-11);G.add(D.red);
+    const stone=LB(0x4a4650),dark=LB(0x24222a),goldM=PH(0xc8962e,{specular:0xfff0b0,shininess:70,emissive:0x2a1a04});
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(22,44),LB(0xffffff,{map:grainTex([70,66,76],27,18,10)}));fl.rotation.x=-Math.PI/2;fl.position.z=-8;G.add(fl);
+    bx2(G,3.2,.03,32,LB(0x6a0c14),0,.02,-6);for(const s of[-1,1])bx2(G,.12,.04,32,goldM,s*1.66,.03,-6);
+    for(const s of[-1,1]){bx2(G,.6,16,44,stone,s*10,8,-8);
+      /* tall windows, and the moonlight falling through them */
+      for(let z=6;z>-22;z-=7){const w=new THREE.Mesh(new THREE.PlaneGeometry(2.2,7),new THREE.MeshBasicMaterial({color:0x6a80c8}));w.position.set(s*9.68,6.5,z);w.rotation.y=-s*Math.PI/2;G.add(w);
+        const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,12),new THREE.MeshBasicMaterial({color:0x8aa0ff,transparent:true,opacity:.09,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));b.position.set(s*6.6,4,z);b.rotation.set(0,-s*Math.PI/2,s*.55);G.add(b)}}
+    bx2(G,20,16,.6,stone,0,8,-28);bx2(G,20,.6,44,dark,0,16,-8);
+    /* columns down both sides of the hall */
+    for(let z=6;z>=-20;z-=6.5)for(const s of[-1,1]){cy2(G,.55,.65,11,stone,s*5.8,5.5,z,12);bx2(G,1.6,.5,1.6,dark,s*5.8,11.1,z);bx2(G,1.6,.4,1.6,dark,s*5.8,.2,z)}
+    /* the dais, the throne and the banners of the house behind it */
+    for(let i=0;i<3;i++)bx2(G,7-i*1.4,.3,3.4-i*.6,dark,0,.15+i*.3,-23.4-i*.3);
+    const th=new THREE.Group();th.position.set(0,.9,-24.6);G.add(th);bx2(th,1.5,.45,1.2,goldM,0,.45,0);bx2(th,1.5,2.8,.25,goldM,0,1.6,-.5);bx2(th,1.15,.12,.9,LB(0x8a1020),0,.72,.05);
+    for(const s of[-1,1]){bx2(th,.2,.8,1.1,goldM,s*.8,.75,0);const f=new THREE.Mesh(new THREE.ConeGeometry(.16,.5,4),goldM);f.position.set(s*.62,3.25,-.5);th.add(f)}
+    const emb=(()=>{const [c,g]=C.cvs(128,256);g.fillStyle='#5a0a12';g.fillRect(0,0,128,256);g.strokeStyle='#d8a838';g.lineWidth=6;g.beginPath();g.arc(64,90,34,0,7);g.stroke();g.beginPath();g.moveTo(64,40);g.lineTo(64,140);g.moveTo(14,90);g.lineTo(114,90);g.stroke();g.fillStyle='#d8a838';g.fillRect(0,236,128,20);return C.tex(c)})();
+    for(const x of[-5,0,5]){const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,6.5),new THREE.MeshLambertMaterial({map:emb,side:THREE.DoubleSide}));b.position.set(x,9,-27.6);G.add(b)}
+    /* braziers along the carpet: they gutter when he comes */
+    D.braz=[];for(const z of[2,-8,-17])for(const s of[-1,1]){cy2(G,.12,.22,1.4,dark,s*3.4,.7,z,6);const f=glowS(0xff9a40,2.2,.9);f.position.set(s*3.4,1.8,z);G.add(f);D.braz.push({f,ph:z*1.3+s})}
+    D.bl=[new THREE.PointLight(0xff9a40,1.4,18,1.6),new THREE.PointLight(0xff9a40,1.4,18,1.6)];D.bl[0].position.set(0,2.5,-8);D.bl[1].position.set(0,2.5,-17);D.bl.forEach(l=>G.add(l));
+    /* the dark he comes out of */
+    D.mist=glowS(0x200006,26,0);D.mist.position.set(0,4,-10);G.add(D.mist);D.eyes=glowS(0xff3010,1.4,0);G.add(D.eyes);
+    D.A={zark:figure('lordzark',4.6,true),prince:figure('prince',1.95,true)};
+    /* his eyes: the irises, which the dark will light */
+    D.iris=[];if(D.A.prince)D.A.prince.model.traverse(o=>{if(o.isMesh&&/^(Iris|Pupil)/.test(o.name)&&o.material.emissive){D.iris.push(o.material)}});
+    for(const k in D.A)if(D.A[k])S.add(D.A[k].root)},
+  tick(D,dt,s,k){const dim=s.dim??1;for(const b of D.braz){const fl=1+Math.sin(E.t*11+b.ph)*.08+Math.sin(E.t*23+b.ph*2)*.05;b.f.scale.setScalar(2.2*fl*(.25+.75*dim));b.f.material.opacity=.9*(.3+.7*dim)}D.bl.forEach(l=>l.intensity=1.4*dim)},
+  shots:[
+    {set:'hall',ph:'open',dur:7.5,card:{g:'Aridaxx · 1780 AD',t:'A PRINCE CORRUPTED',s:'Alphinos Keep'},cam:[[0,4,10],[0,3,0],[0,1.6,-22]]},
+    {set:'hall',ph:'alone',who:PRN,text:'One day. One day all of this will be mine.',cam:[[1.6,1.9,-15.4],[1.3,1.9,-15.9],[0,1.9,-24]]},
+    {set:'hall',ph:'gutter',dur:3.8,dim:.3,cam:[[-3.5,2.2,-11],[-3,2.4,-12],[0,1.6,-18]]},
+    {set:'hall',ph:'voice',who:ZRK,text:'One day? Your father is in good health, little prince. He could sit on that throne for another sixty years.',dim:.3,cam:[[-.9,1.75,-16.4],[-.7,1.8,-16.9],'prince']},
+    {set:'hall',ph:'voice',who:PRN,text:'Who is there? Show yourself! Guards!',dim:.3,cam:[[1.1,1.75,-16.6],[.9,1.78,-16.9],'prince']},
+    {set:'hall',ph:'emerge',dur:5,dim:.22,cam:[[1.4,1,-19.8],[1.1,1.2,-19.6],[0,3,-12]]},
+    {set:'hall',ph:'speak',who:ZRK,text:'They will not come. They cannot hear me. Only you can.',dim:.22,cam:[[1.8,3.6,-17.4],[1.5,3.7,-17],'zark']},
+    {set:'hall',ph:'speak',who:ZRK,text:'You were born one step below that throne, and they expect you to wait there all your life. Is that what you want?',dim:.22,cam:[[-3.6,2.6,-15.6],[-3.3,2.6,-16],'prince']},
+    {set:'hall',ph:'speak',who:PRN,text:'No.',min:3,dim:.22,cam:[[.4,1.7,-16.6],[.35,1.72,-16.9],'prince']},
+    {set:'hall',ph:'close',who:ZRK,text:'Then stop waiting. Take it. I will show you how.',dim:.22,cam:[[3.4,2.4,-16],[3,2.4,-15.6],[0,2.3,-16.4]]},
+    {set:'hall',ph:'close',who:PRN,text:'And what do you want in return?',dim:.22,cam:[[-1.2,1.75,-16.7],[-1,1.78,-16.9],'prince']},
+    {set:'hall',ph:'close',who:ZRK,text:'Only to watch.',min:4.2,laugh:true,dim:.22,cam:[[1.8,3.2,-17.2],[1.5,3.3,-16.9],'zark']},
+    {set:'hall',ph:'turn',dur:8.5,dim:.5,end:true,cam:[[0,2,-12],[0,3.4,-8],[0,1.8,-23]]}],
+  act(D,s,k,dt,once){const A=D.A,ph=s.ph,Pz=-18;
+    /* the prince: at the foot of the dais, facing the throne; then round to face the dark */
+    const back=['voice','emerge','speak','close'].includes(ph)&&!(ph==='voice'&&s.who===ZRK&&k<1.6);
+    let pf=back?0:Math.PI,pp=s.who===PRN&&s.text.startsWith('Who')?mix(STAND,GUARD,ez(k/.6)):ph==='emerge'?mix(GUARD,P({lean:-.15,head:-.3,ra:-.5,la:-.5}),ez((k-1.5)/1.5)):STAND;
+    if(ph==='voice'&&s.who===ZRK){pf=Math.PI-ez(clamp((k-1.4)/1))*Math.PI}
+    if(ph==='alone')pp=mix(STAND,P({ra:-.7,raz:.25,head:-.2}),ez(k/1.5));
+    let pz=Pz,py=0;
+    if(ph==='turn'){/* he turns back to the throne, walks up the dais and sits */const w=clamp((k-2.8)/2.8);pf=k<2.8?ez(clamp((k-.4)/1))*Math.PI:Math.PI;pz=lerp(Pz,-24.3,ez(w));py=lerp(0,.9,clamp((k-3.8)/1.4));
+      pp=w<1?(w>0?run(STAND,k*6,.35):STAND):mix(STAND,SEAT,ez((k-5.6)/1));if(k>5.6)pf=0}
+    put(A.prince,0,py,pz,pf,pp,talk(s,PRN,k));
+    /* the neck: the snap to one side, then the smile of someone who has decided */
+    const snap=ph==='turn'?(k<2.6?clamp((k-1.6)/.12)*.42*(1-clamp((k-2.3)/.4)*.3):0):0;if(snap&&A.prince)bend(A.prince,'head',snap,AZ);
+    for(const m of D.iris){m.emissive.setRGB(ph==='close'&&s.laugh?clamp(k/2)*.9:ph==='turn'?.9*(1-clamp((k-6)/2)):0,0,0)}
+    /* Lord Zark, out of the dark */
+    const zin=ph==='emerge'?clamp((k-.6)/2.4):['speak','close'].includes(ph)?1:ph==='turn'?1-clamp((k-.2)/2.2):0;
+    D.red.intensity=zin*3.2;D.mist.material.opacity=Math.max(ph==='gutter'?clamp(k/3)*.5:ph==='voice'?.5:0,zin*.7);
+    D.eyes.material.opacity=ph==='voice'&&s.who===ZRK?clamp((k-2)/1)*.9:0;D.eyes.position.set(0,4.2,-11.5);
+    if(zin>0){const zz=ph==='close'?-15.2:ph==='emerge'?lerp(-10,-14.2,ez(zin)):-14.2,lean=ph==='close'?.32:0;
+      const zp=ph==='emerge'?mix(P({head:.3}),P({ra:-.6,la:-.6,raz:.5,laz:.5,head:-.05}),ez(zin)):s.laugh?Object.assign({},P({ra:-.5,la:-.5,raz:.6,laz:.6}),{head:-.3+Math.sin(k*9)*.05*(k>.6&&k<3?1:0),lean:-.08}):P({ra:-.9,raz:.35,la:-.35,laz:.4,lean,head:.25});
+      put(A.zark,0,0,zz,Math.PI,zp,talk(s,ZRK,k));fadeF(A.zark,zin);
+      const wing=ph==='emerge'?ez(zin)*.6:.6;if(A.zark){bend(A.zark,'lw',-wing,UP);bend(A.zark,'rw',wing,UP);bend(A.zark,'tail',Math.sin(E.t*1.3)*.2,UP)}}
+    if(ph==='gutter'&&once('g',.3))C.blip(140,60,1.2,'sawtooth',.04);
+    if(ph==='emerge'&&once('e',.6))C.blip(70,40,1.6,'sawtooth',.07);
+    if(s.laugh)for(const t of[.8,1.15,1.5,1.85])if(once('l'+t,t))C.blip(130,90,.2,'sawtooth',.05);
+    if(ph==='turn'&&once('snap',1.6))C.blip(1600,400,.05,'square',.06)}};
+BOOKS.lordzark={id:'lordzark',name:'Lord Zark',sub:'The Prime Evil',glow:['#8a1010','#3a0606'],rim:[0xff3a20,0xe8222a],emb:'rgba(255,110,70,.9)',pages:[
+  `<div class="kk">Lord Zark · The Ending</div><h3>A Prince Corrupted</h3><div class="orn">◆ ◆ ◆</div>
+   <p class="dc">Lord Zark rarely acts with his own hands. He whispers, bargains and offers power to people who are already reaching for it, then watches what they become.</p>`,
+  `<p>In 1780 AD, in the throne hall of Alphinos Keep on Aridaxx, he found a prince young, proud and impatient, standing one step below a throne he had already decided was his.</p>
+   <p>The prince’s name is not written here. Those who survived what came after still lower their voices when they say it.</p>`,
+  `<p>Zark did not take the throne for him. He only showed him how. A cult grew out of that night, and called itself by Zark’s name.</p>
+   <p>Zark himself was never found. His followers insist he was never there at all, and that this is exactly how he prefers it.</p>`,
+  `<p>He has opposed his brother Archamus for longer than any species has kept records. His sons still serve him, the ones who have not turned.</p>
+   <p>He asks nothing of them in return. Only to watch.</p><div class="end">THE END</div><div class="sig"></div><div class="done">Lord Zark’s campaign is complete.</div>`]};
+
+/* ---- The Prime Secretary: Returning Home ---- */
+/* the mother: built for this film, sitting up in bed with her newborn in her arms */
+function mkMother(){const g=new THREE.Group(),skin=LB(0xe6c0a2),gown=LB(0xbcd0e2),hair=LB(0x4a2c1a,{flatShading:true}),wrap=LB(0xf6f1e6);
+  const body=new THREE.Group();g.add(body);
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,.62,12),gown);t.position.y=.31;body.add(t);
+  const sh=new THREE.Mesh(new THREE.SphereGeometry(.21,12,8,0,6.3,0,1.5),gown);sh.position.y=.58;sh.scale.set(1.18,.5,.78);body.add(sh);
+  const nk=new THREE.Mesh(new THREE.CylinderGeometry(.05,.058,.12,8),skin);nk.position.y=.68;body.add(nk);
+  const head=new THREE.Group();head.position.y=.72;body.add(head);
+  const hd=new THREE.Mesh(new THREE.SphereGeometry(.11,16,12),skin);hd.scale.set(.88,1.08,.94);hd.position.y=.1;head.add(hd);
+  const hr=new THREE.Mesh(new THREE.IcosahedronGeometry(.15,1),hair);hr.position.set(0,.17,-.065);hr.scale.set(1.04,.86,.95);head.add(hr);
+  /* a 1980 perm: curls round the sides and back of her head, clear of her face */
+  for(let i=0;i<12;i++){const a=1.15+i*.36,c=new THREE.Mesh(new THREE.IcosahedronGeometry(.055,0),hair);c.position.set(Math.sin(a)*.12,.05+(i%2)*.03,Math.cos(a)*.1-.03);head.add(c)}
+  for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.IcosahedronGeometry(.045,0),hair);c.position.set(-.08+i*.04,.235,.03);head.add(c)}
+  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.011,6,4),LB(0x2a1a14));e.position.set(s*.036,.115,.098);head.add(e)}
+  const ms=new THREE.Mesh(new THREE.BoxGeometry(.04,.006,.01),LB(0xa86a64));ms.position.set(0,.055,.1);head.add(ms);
+  /* the baby, swaddled across her arms, his head in the crook of her left elbow */
+  const baby=new THREE.Group();baby.position.set(.02,.43,.21);baby.rotation.z=.18;body.add(baby);
+  const bw=new THREE.Mesh(new THREE.SphereGeometry(.085,14,10),wrap);bw.scale.set(2,1,1.05);baby.add(bw);
+  const hood=new THREE.Mesh(new THREE.SphereGeometry(.072,12,10),wrap);hood.position.set(-.16,.03,0);baby.add(hood);
+  const bf=new THREE.Mesh(new THREE.SphereGeometry(.05,12,10),LB(0xf2c8b4));bf.position.set(-.168,.032,.042);baby.add(bf);
+  const bh=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),LB(0xf2c8b4));bh.position.set(-.07,.075,.07);baby.add(bh);
+  /* her arms, limb by limb from shoulder to elbow to hand, round him */
+  const limb=(a,b2,r,m)=>{const A3=new V3(...a),B3=new V3(...b2),d=B3.clone().sub(A3),o=new THREE.Mesh(new THREE.CylinderGeometry(r*.9,r,d.length(),8),m);o.position.copy(A3).add(B3).multiplyScalar(.5);o.quaternion.setFromUnitVectors(UP,d.normalize());body.add(o);
+    const j=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),m);j.position.copy(B3);body.add(j)};
+  limb([.2,.57,0],[.25,.34,.1],.05,gown);limb([.25,.34,.1],[.0,.38,.27],.04,skin);
+  limb([-.2,.57,0],[-.25,.36,.1],.05,gown);limb([-.25,.36,.1],[.06,.45,.28],.04,skin);
+  for(const p of[[.0,.38,.27],[.06,.45,.28]]){const hn=new THREE.Mesh(new THREE.SphereGeometry(.042,8,6),skin);hn.position.set(...p);body.add(hn)}
+  return {root:g,body,head,baby}}
+FILMS.primesecretary={need:['primesecretary'],
+  build(D){const S=D.S;D.sets={};D.looks={};const mk=n=>{const G=new THREE.Group();S.add(G);D.sets[n]=G;return G};
+    /* Norwich at night, in the rain: the hospital, its lit windows, sodium lamps on a wet street */
+    {const G=mk('street');D.looks.street={bg:new THREE.Color(0x0a0c14),fog:new THREE.Fog(0x14161e,14,90)};
+      G.add(skyDome(skyTex([[0,'#04050a'],[.4,'#0c1018'],[.5,'#3a2a24'],[.53,'#1a1614'],[1,'#08080a']])));
+      G.add(new THREE.HemisphereLight(0x5a6a8a,0x1a1410,.55));
+      const road=new THREE.Mesh(new THREE.PlaneGeometry(200,200),PH(0x1a1a20,{specular:0x5a5a6a,shininess:60,map:grainTex([40,40,46],3,10,40)}));road.rotation.x=-Math.PI/2;G.add(road);
+      bx2(G,80,.16,4,LB(0x4a4a50),0,.08,-6);bx2(G,80,.16,.2,LB(0x6a6a70),0,.12,-4);
+      const wt=winTex(18,6,4,['#f4e8c0','#e8f0e8','#ffe0a0'],'#2a2620',.6);
+      const blk=new THREE.Mesh(new THREE.BoxGeometry(46,16,14),new THREE.MeshLambertMaterial({color:0x8a7a6a,map:wt,emissive:0xffffff,emissiveMap:wt,emissiveIntensity:.7}));blk.position.set(0,8,-16);G.add(blk);
+      bx2(G,46.4,.6,14.4,LB(0x5a4a40),0,16.2,-16);bx2(G,10,4,4,LB(0x9a8a7a),0,2,-8.4);
+      const sg=new THREE.Mesh(new THREE.PlaneGeometry(8,1.6),new THREE.MeshBasicMaterial({map:signTex(['NORWICH HOSPITAL','MATERNITY'],{h:192,bg:'#103a8a'})}));sg.position.set(0,4.6,-6.36);G.add(sg);
+      const door=new THREE.Mesh(new THREE.PlaneGeometry(3,2.6),new THREE.MeshBasicMaterial({color:0xf4ecd0}));door.position.set(0,1.3,-6.38);G.add(door);
+      const dl=new THREE.PointLight(0xfff0d0,1.6,14,1.5);dl.position.set(0,2.4,-5);G.add(dl);
+      /* sodium lamps */
+      for(const x of[-18,-6,6,18]){cy2(G,.08,.12,6,LB(0x3a3a40),x,3,-3.6,6);bx2(G,1.2,.12,.3,LB(0x3a3a40),x+.5,6,-3.6);const l=glowS(0xffa040,3.2,.85);l.position.set(x+1,5.85,-3.6);G.add(l)}
+      for(const x of[-12,12]){const pl=new THREE.PointLight(0xff9a3a,2.2,22,1.4);pl.position.set(x,5.6,-3);G.add(pl)}
+      /* a car of the time, parked at the kerb */
+      {const c=new THREE.Group();c.position.set(-9,0,-1.6);G.add(c);const pm=PH(0x8a4a1a,{specular:0x8a8a8a,shininess:60});bx2(c,4.2,.7,1.7,pm,0,.6,0);bx2(c,2.4,.6,1.6,pm,-.2,1.2,0);bx2(c,2.3,.5,1.62,new THREE.MeshPhongMaterial({color:0x1a2030,shininess:90,specular:0xffffff}),-.2,1.2,0);
+        for(const [x,z] of[[-1.4,.86],[1.4,.86],[-1.4,-.86],[1.4,-.86]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.24,12),LB(0x111111));w.rotation.x=Math.PI/2;w.position.set(x,.34,z);c.add(w)}}
+      D.rainS=rain2(G,1400,60,16,24,7)}
+    /* the ward: a quiet room at night, a bedside lamp, rain on the window, the clock on the wall */
+    {const G=mk('ward');D.looks.ward={bg:new THREE.Color(0x0e1014),fog:null};
+      G.add(new THREE.HemisphereLight(0x6a7a90,0x2a2420,.55));
+      const lamp=new THREE.PointLight(0xffc880,2.6,9,1.4);lamp.position.set(-2,1.4,-2.4);G.add(lamp);const win=new THREE.DirectionalLight(0x7a9aff,.45);win.position.set(2,3,-6);G.add(win);
+      D.chainL=new THREE.PointLight(0xffd27a,0,4,1.6);G.add(D.chainL);
+      const fl=new THREE.Mesh(new THREE.PlaneGeometry(8,8),LB(0xffffff,{map:grainTex([170,176,150],15,16,6)}));fl.rotation.x=-Math.PI/2;G.add(fl);
+      const wallM=LB(0xa8c0aa),tileM=LB(0x7a9a86);
+      bx2(G,8,3.2,.1,wallM,0,1.6,-3.5);bx2(G,8,1.1,.12,tileM,0,.55,-3.44);bx2(G,.1,3.2,8,wallM,-3.6,1.6,0);bx2(G,.12,1.1,8,tileM,-3.54,.55,0);bx2(G,.1,3.2,8,wallM,3.6,1.6,0);bx2(G,.12,1.1,8,tileM,3.54,.55,0);
+      bx2(G,8,.1,8,LB(0xd8d8d0),0,3.2,0);bx2(G,1.4,.06,.2,new THREE.MeshBasicMaterial({color:0x5a6a6a}),0,3.12,0);
+      /* the window: night outside, orange streetlight, rain running down */
+      const wn=(()=>{const R=C.mulberry(3),[c,g]=C.cvs(128,128);const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#0a0e1a');gr.addColorStop(.7,'#1a1a24');gr.addColorStop(1,'#4a2a14');g.fillStyle=gr;g.fillRect(0,0,128,128);
+        const r=g.createRadialGradient(90,100,2,90,100,40);r.addColorStop(0,'rgba(255,170,70,.8)');r.addColorStop(1,'rgba(255,120,40,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+        g.strokeStyle='rgba(200,210,230,.25)';for(let i=0;i<40;i++){const x=R()*128,y=R()*128;g.beginPath();g.moveTo(x,y);g.lineTo(x+R()*2-1,y+6+R()*14);g.stroke()}return C.tex(c)})();
+      const w=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.4),new THREE.MeshBasicMaterial({map:wn}));w.position.set(1.8,1.85,-3.43);G.add(w);
+      for(const [x,y,ww,hh] of[[1.8,2.58,1.96,.08],[1.8,1.12,1.96,.08],[.86,1.85,.08,1.5],[2.74,1.85,.08,1.5],[1.8,1.85,.05,1.4]])bx2(G,ww,hh,.06,LB(0xe8e8e0),x,y,-3.4);
+      for(const s of[-1,1]){const cu=new THREE.Mesh(new THREE.PlaneGeometry(.5,1.8),new THREE.MeshLambertMaterial({color:0xd8a8a0,side:THREE.DoubleSide}));cu.position.set(1.8+s*1.15,1.75,-3.36);G.add(cu)}
+      /* the bed: a cream metal frame, white sheets, a cellular blanket */
+      const frame=LB(0xe8e2d0),bedX=-.7;
+      bx2(G,1.1,.18,2.2,LB(0xf4f4f0),bedX,.62,-2.2);bx2(G,1.16,.1,1.5,LB(0xc8b8d8),bedX,.74,-1.75);bx2(G,1.18,.34,.05,LB(0xc8b8d8),bedX,.58,-1.02);
+      for(const [x,z] of[[-.55,-3.3],[.55,-3.3],[-.55,-1.1],[.55,-1.1]])cy2(G,.03,.03,.62,frame,bedX+x,.31,z,6);
+      bx2(G,1.16,.9,.05,frame,bedX,1,-3.32);bx2(G,1.16,.5,.05,frame,bedX,.75,-1.08);
+      const pil=new THREE.Mesh(new THREE.SphereGeometry(.5,12,8),LB(0xffffff));pil.scale.set(1,.3,.5);pil.position.set(bedX,.9,-3.1);pil.rotation.x=-.9;G.add(pil);
+      /* the bedside cabinet, its lamp, a cot by the bed, the clock */
+      bx2(G,.5,.7,.45,LB(0xd8d0b8),-1.9,.35,-2.9);cy2(G,.04,.06,.4,LB(0x8a7a5a),-1.9,.9,-2.9,6);const sd=new THREE.Mesh(new THREE.ConeGeometry(.22,.24,12,1,true),LB(0xf0e0b0,{side:THREE.DoubleSide,emissive:0x6a5020}));sd.position.set(-1.9,1.16,-2.9);G.add(sd);
+      const lg=glowS(0xffd890,1.2,.7);lg.position.set(-1.9,1.06,-2.9);G.add(lg);
+      bx2(G,.5,.04,.8,frame,.55,.62,-2.4);const cot=new THREE.Mesh(new THREE.BoxGeometry(.48,.32,.78),new THREE.MeshPhongMaterial({color:0xdfefff,transparent:true,opacity:.35,shininess:100}));cot.position.set(.55,.8,-2.4);G.add(cot);
+      for(const [x,z] of[[.33,-2.75],[.77,-2.75],[.33,-2.05],[.77,-2.05]])cy2(G,.015,.015,.6,frame,x,.3,z,5);
+      const ck=new THREE.Mesh(new THREE.CircleGeometry(.24,24),LB(0xf8f8f0));ck.position.set(-1,2.5,-3.43);G.add(ck);const rim=new THREE.Mesh(new THREE.TorusGeometry(.24,.025,6,24),LB(0x2a2a2a));rim.position.copy(ck.position);G.add(rim);
+      D.hh=new THREE.Mesh(new THREE.BoxGeometry(.02,.13,.01),LB(0x111111));D.hh.geometry.translate(0,.06,0);D.hh.position.set(-1,2.5,-3.41);G.add(D.hh);
+      D.mh=new THREE.Mesh(new THREE.BoxGeometry(.014,.19,.01),LB(0x111111));D.mh.geometry.translate(0,.09,0);D.mh.position.set(-1,2.5,-3.405);G.add(D.mh);
+      /* the door, ajar, the corridor light behind it */
+      bx2(G,.06,2.2,1.1,LB(0x8a9aa8),3.0,1.1,1.8,.6);const cl=new THREE.Mesh(new THREE.PlaneGeometry(1,2.2),new THREE.MeshBasicMaterial({color:0xe8f0e0}));cl.position.set(3.54,1.1,1.6);cl.rotation.y=-Math.PI/2;G.add(cl);
+      D.mom=mkMother();D.mom.root.position.set(bedX,.7,-2.75);D.mom.body.rotation.x=-.38;G.add(D.mom.root);
+      D.dust=glowS(0xffd27a,3,0);G.add(D.dust)}
+    D.A={ps:figure('primesecretary',2.2,true)};for(const k in D.A)if(D.A[k])S.add(D.A[k].root)},
+  tick(D,dt,s,k){rainStep(D.rainS,dt);const T=3*3600+12*60+E.t*.5;D.hh.rotation.z=-T/43200*Math.PI*2;D.mh.rotation.z=-(T%3600)/3600*Math.PI*2;
+    if(s.set==='ward'&&Math.floor(E.t)!==D.tk){D.tk=Math.floor(E.t);C.blip(2400,2200,.02,'square',.012)}},
+  shots:[
+    {set:'street',ph:'out',dur:7.5,card:{g:'Norwich, East Anglia',t:'RETURNING HOME',s:'Norwich Hospital · 1980 AD'},cam:[[-14,9,14],[-10,6,10],[0,3,-10]]},
+    {set:'street',ph:'walk',dur:6,cam:[[-3,1.3,1.6],[0,1.5,1],'ps']},
+    {set:'ward',ph:'room',dur:6,fin:true,cam:[[2.8,2.2,2.8],[2.4,2,2.4],[-.7,1,-2.6]]},
+    {set:'ward',ph:'hold',who:MTH,text:'There you are. There you are, little one.',cam:[[.3,1.55,-1.3],[.2,1.5,-1.5],[-.7,1.12,-2.6]]},
+    {set:'ward',ph:'him',dur:5,cam:[[-1.6,1.3,-2.2],[-1.5,1.32,-2.3],[-.7,1.8,.4]]},
+    {set:'ward',ph:'hold',who:MTH,text:'Your dad’s gone to ring your nan. He’ll be back in a minute.',cam:[[.3,2.5,1.6],[.25,2.45,1.4],[-.7,1.05,-2.6]]},
+    {set:'ward',ph:'face',dur:5.5,cam:[[-.4,1.85,-1.2],[-.45,1.9,-1],'ps']},
+    {set:'ward',ph:'hold',who:MTH,text:'Welcome home.',min:4,cam:[[.05,1.5,-1.5],[-.02,1.46,-1.68],[-.7,1.22,-2.62]]},
+    {set:'ward',ph:'go',dur:7.5,end:true,cam:[[2.6,2,2.4],[3,2.3,3],[-.7,1.2,-1.6]]}],
+  act(D,s,k,dt,once){const A=D.A,ph=s.ph,M=D.mom;
+    if(s.set==='street'){/* he walks up the wet pavement to the doors */const x=ph==='out'?-14:lerp(-8,-.6,clamp(k/5.6)),moving=ph==='walk'&&k<5.6;put(A.ps,x,.16,-5.4,moving?Math.PI/2:Math.PI,moving?run(STAND,k*5,.32):STAND);if(ph==='out')A.ps.root.visible=false;return}
+    /* the mother rocks him, and looks down at him; she never looks up */
+    if(M){M.body.rotation.z=Math.sin(E.t*1.3)*.03;M.baby.rotation.y=Math.sin(E.t*1.3)*.08;M.head.rotation.x=.42+Math.sin(E.t*.6)*.03+(s.who===MTH?Math.sin(k*9)*.012:0);M.head.rotation.y=-.12}
+    /* the Prime Secretary, at the foot of her bed: still, his face unmoving, his chains faintly lit */
+    const here=ph!=='room'||k>2.4,gone=ph==='go'?clamp((k-2)/2.2):0;
+    if(here&&gone<1){put(A.ps,-.7,0,.35,[-.7,-3],STAND);if(ph==='go'&&k>.8&&k<2){A.ps.yaw=lerp(Math.PI,Math.PI*1.9,ez((k-.8)/1.2));A.ps.root.rotation.y=A.ps.yaw}fadeF(A.ps,ph==='room'?clamp((k-2.4)/1.6):1-gone)}
+    D.chainL.position.set(-.7,1.2,.6);D.chainL.intensity=here?(1-gone)*(.5+Math.sin(E.t*1.7)*.15):0;
+    D.dust.position.set(-.7,1.2,.35);D.dust.material.opacity=ph==='go'?Math.sin(gone*Math.PI)*.6:0;
+    if(ph==='go'&&once('gone',2.2)){spark2(new V3(-.7,1.2,.35),{n:90,sp:1.5,up:1.5,c1:0xffd27a,c2:0xfff4d0,life:1.4,g:1});C.blip(880,660,.9,'triangle',.02)}
+    if(ph==='room'&&once('in',2.6))C.blip(392,392,.6,'sine',.015)}};
+BOOKS.primesecretary={id:'primesecretary',name:'Josiah Richards',sub:'The Prime Secretary',glow:['#7a6020','#2e2408'],rim:[0xffd27a,0xd9a72e],emb:'rgba(255,220,140,.9)',pages:[
+  `<div class="kk">The Prime Secretary · The Ending</div><h3>Returning Home</h3><div class="orn">◆ ◆ ◆</div>
+   <p class="dc">In a timeline that no longer exists, a civil servant from Norwich became the first Prime Secretary of the United Kingdom. When his wife was taken from him, he reset everything, from the Earth to the Laniakea Supercluster, and began it all again.</p>`,
+  `<p>Whatever he became in doing so, he did not come back as a man. His sons were born in the new beginning, the Prime Evil and the Prime Good, and their sons after them, and he let them make war on each other for longer than any species has kept records.</p>`,
+  `<p>Then, when the universe he had begun again reached 1980 AD, he went home.</p>
+   <p>In a hospital in Norwich, on a wet night, a woman sat up in bed with her newborn son in her arms. The Prime Secretary stood at the foot of her bed and watched them, and nothing in his face moved. She never saw him.</p>`,
+  `<p>The records do not say who the child grew up to be. Under <em>Children</em>, the few that survive the reset read only: [Redacted].</p>
+   <p>He has never broken a rule he wrote himself, and he wrote all of them.</p><div class="end">THE END</div><div class="sig"></div><div class="done">The Prime Secretary’s campaign is complete.</div>`]};
 const shotLen2=s=>s.dur||Math.max(s.min||0,2.2+(s.text||'').length/16.5);
 function next2(){F2.i++;F2.k=0;F2.fired=new Set();F2.first=true}
 function film2(dt){
@@ -856,7 +1254,8 @@ function start2(kind){const D=FILMS[kind];F2.D=D;
 /* ---------------- playing it ---------------- */
 const NEED=['obsidnia','taredesiba','horpmala','alenia','hamadalia','gorer'];
 const TITLE0=$('#enTitle').innerHTML;
-/* kind: whose ending. Obsidnia's, or one of the films above; anything else plays Obsidnia's */
+/* kind: whose ending. Obsidnia's, or one of the films above (the Tyro brothers', Primercer's, Taredesiba I's, Archamus's,
+   Lord Zark's and the Prime Secretary's); anything else plays Obsidnia's */
 function start(kind,done){
   if(!FILMS[kind])kind='obsidnia';E.kind=kind;
   E.done=done;E.phase='load';E.t=0;C.show('ending');

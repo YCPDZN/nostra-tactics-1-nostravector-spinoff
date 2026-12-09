@@ -210,6 +210,29 @@ Then the save screen comes up ("Obsidnia's campaign is complete!"), and from the
 
 It is all in `ending.js`: the shots are `SHOTS`, what happens in each is `act`, and the book's pages are `PAGES`. To watch it without winning Chapter 5, add `?ending=obsidnia` to the game's address and press Start on the title screen. Nothing is saved.
 
+## Endings for everyone
+
+Every character with a campaign has an ending: a cutscene, then a book with their head beside it (`FILMS` and `BOOKS` in `ending.js`). Enter skips to the next shot, Esc to the book. Add `?ending=<id>` to the game's address and press Start on the title screen to watch any of them; nothing is saved.
+
+| Character | Ending | `?ending=` | Plays after |
+|---|---|---|---|
+| Obsidnia | The Light at the Edge of the Dark | `obsidnia` | his Chapter 5 |
+| Tyromairon | The Fall of Obra-Spira | `tyromairon` | his Chapter 5 |
+| Tyronihlus | The Oath of Tyronihlus | `tyronihlus` | his Chapter 5 |
+| Tyrotaronus | The Exile of Tyrotaronus | `tyrotaronus` | his Chapter 5 |
+| Primercer | What Happens to Rulers | `primercer` | his Chapter 5 |
+| Taredesiba I | **The Crown and the Light** | `taredesiba` | his Chapter 5, the Siege of Obra-Spira |
+| Archamus | **Finding Archiostal** | `archamus` | his Chapter 5, Lord Zark Returns |
+| Lord Zark | **A Prince Corrupted** | `lordzark` | his campaign's last chapter, once it has chapters |
+| The Prime Secretary | **Returning Home** | `primesecretary` | his campaign's last chapter, once it has chapters |
+
+Lord Zark's and the Prime Secretary's campaigns have no chapters yet, so for now their endings can only be watched with `?ending=`. When their chapters are written, put `ending:'lordzark'` or `ending:'primesecretary'` on the last one.
+
+- **Taredesiba I: The Crown and the Light.** Timpur at dawn, after the wars. Crowned, he walks the processional between his host in ranks under cyan banners, remembering the night at the gates of the Conqrix when he called out and was answered. A shaft of light falls at its end and Archamus comes down in it. Taredesiba kneels and bows to him, and his host kneels behind him, row by row; Archamus tells him to rise, and goes back up into the light. The book: the Taredesibans have worshipped Archamus ever since, with no Order and no priesthood, only the oath every ruler of Timpur swears.
+- **Archamus: Finding Archiostal.** The Malana Prime system: Archiostal, the Grek's garden station from NOSTRAVECTOR Remastered, turning over Malana, with the Sanctum Ring, the Seven Wards curving up like petals, and the Spire of Archamus at its centre, still dark. His light crosses the stars to it. Inside the ring, among the gardens and the lake under the golden ribs of the canopy, with the hull walls' lit decks on either side and the ring curving up ahead, he comes down hooded before five Grek wardens. They built the station to have somewhere to pray, and never knew to whom; he offers to guide them, and they kneel. He calls Apolinothanatus and leaves him to keep the light on, and the Spire's light kindles. The Grek are the Sevirrus project's rigged Grek (`models/grek.js`, `assets/grek.glb`).
+- **Lord Zark: A Prince Corrupted.** Aridaxx, 1780 AD: the throne hall of Alphinos Keep at night, moonlight through tall windows, braziers along a red carpet to an empty throne. A prince stands at the foot of the dais (the Sevirrus project's model, `models/prince.js`, `assets/prince_1780.glb`; he is never named). The braziers gutter, and a voice in the dark asks why he should wait sixty years. Lord Zark comes out of the shadows, wings spread, and offers to show him how to take it, asking only to watch. The prince's eyes catch red, he snaps his neck to one side, walks up the dais and sits on the throne.
+- **The Prime Secretary: Returning Home.** Norwich, 1980 AD, on a wet night: the hospital's lit windows and its MATERNITY sign, sodium lamps, a car of the time at the kerb. He walks up to the doors in the rain. In a quiet ward, by a bedside lamp, with rain on the window and the clock ticking, a mother sits up in bed with her newborn in her arms, talking to him. The Prime Secretary stands at the foot of her bed and watches, and his face never moves; she never sees him. He turns and is gone in a drift of gold. The mother and baby are built for the film (`mkMother` in `ending.js`).
+
 ## The Tyro brothers' campaigns
 
 After the Apotheosis and the Exodus from Obra-Spira, Tyromairon, Tyronihlus and Tyrotaronus fight on under Tyromairon, with Librae and each other, in the same three chapters (`DISCIPLE`, `OBRA_DEF` and `CONQRIX_WAR` in `index.html`). Tyromairon leads in all three; if he falls, you lose. Playing Tyromairon, you are that leader.
@@ -289,7 +312,7 @@ The book: no one saw him do it. He never took the throne, he was Archamus's disc
 
 ## Taredesiba I's campaign
 
-Opens once Obsidnia's campaign is complete. Taredesiba I leads the Taredesiban Empire in all five chapters, alone at the head of his troops with no officers (`TARE_TIMPUR`, `HAMA_PRIME`, `MINTROPOLIS`, `TARE_CONQRIX` and `TARE_OBRA` in `index.html`). It has no ending of its own yet: winning Chapter 5 brings up the save screen ("Taredesiba I's campaign is complete!") and opens Archamus's campaign.
+Opens once Obsidnia's campaign is complete. Taredesiba I leads the Taredesiban Empire in all five chapters, alone at the head of his troops with no officers (`TARE_TIMPUR`, `HAMA_PRIME`, `MINTROPOLIS`, `TARE_CONQRIX` and `TARE_OBRA` in `index.html`). Winning Chapter 5 plays his ending, *The Crown and the Light* (see Endings for everyone), then the save screen ("Taredesiba I's campaign is complete!"), and opens Archamus's campaign.
 
 | Chapter | Battle | Enemy | Win by |
 |---|---|---|---|
@@ -309,7 +332,7 @@ Opens once Obsidnia's campaign is complete. Taredesiba I leads the Taredesiban E
 
 ## Archamus's campaign
 
-Opens once Taredesiba I's campaign is complete. Archamus leads the Order of Archamus in all five chapters (`ARCH_APO`, `ARCH_HUNT`, `ARCH_MINTRO`, `DIRE` and `ZARK_RETURNS` in `index.html`). From Chapter 3 on, his five acolytes (Heliodor, Solarian, Lumeron, Auricel, Phaethos) are his sub-officers, and Apolinothanatus leads forces of his own beside him with Elpidion, Anastor and Photiel. It has no ending of its own yet: winning Chapter 5 brings up the save screen ("Archamus's campaign is complete!").
+Opens once Taredesiba I's campaign is complete. Archamus leads the Order of Archamus in all five chapters (`ARCH_APO`, `ARCH_HUNT`, `ARCH_MINTRO`, `DIRE` and `ZARK_RETURNS` in `index.html`). From Chapter 3 on, his five acolytes (Heliodor, Solarian, Lumeron, Auricel, Phaethos) are his sub-officers, and Apolinothanatus leads forces of his own beside him with Elpidion, Anastor and Photiel. Winning Chapter 5 plays his ending, *Finding Archiostal* (see Endings for everyone), then the save screen ("Archamus's campaign is complete!").
 
 | Chapter | Battle | Against | Win by |
 |---|---|---|---|
