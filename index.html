@@ -1009,12 +1009,39 @@ const OBRA_DEF={short:'Chapter 4',title:'Chapter 4: Defense of Obra-Spira',seed:
    and no ending speaks of it */
 const CONQRIX_WAR={short:'Chapter 5',title:'Chapter 5: War with the Conqrix Empire',seed:529,time:60,noSanctum:true,land:'steca',
   ally:["Tyromairon's",'Forces'],allyCmd:'Tyromairon',allyOff:['Tyrotaronus','Librae','Tyronihlus'],
-  enemy:['Conqrix','Empire'],enemyCmd:'Obsidnia',enemyOff:['Alenia','Archamostra',HORP,"Trigor'garen'dur",GOR],
+  enemy:['Conqrix','Empire'],enemyCmd:'Obsidnia',enemyOff:['Alenia','Archamostra',HORP,HAMA,"Trigor'garen'dur",GOR],
   morale:[7,8],troops:[.8,.9],
-  bg:`What if? This battle never happened. But had Tyromairon taken the war to Steca, against his brother Obsidnia, Emperor of the Conqrix Empire, Alenia, Obsidnia's son Archamostra, ${HORP}, Trigor'garen'dur and ${GOR} would have stood with Obsidnia.`,
+  bg:`What if? This battle never happened. But had Tyromairon taken the war to Steca, against his brother Obsidnia, Emperor of the Conqrix Empire, Alenia, Obsidnia's son Archamostra, ${HORP}, ${HAMA}, Trigor'garen'dur and ${GOR} would have stood with Obsidnia.`,
   win:['Defeat Obsidnia'],lose:['{you} is defeated','Tyromairon is defeated','Time runs out'],
-  priv:`Obsidnia has five officers with him, and ${HORP} and ${GOR} hit harder than anyone on the field. Do not let them surround Tyromairon.`,
-  ending:'self'};  /* each brother who wins it gets his own ending: his film, then his book (ending.js) */
+  priv:`Obsidnia has six officers with him, and ${HORP} and ${GOR} hit harder than anyone on the field. Do not let them surround Tyromairon.`,
+  ending:'self'};
+/* Chapters 3 to 5 of Primercer's campaign. Since the Disciple of Archamus (the brothers' Chapter 3) he has been
+   Archamus's disciple, and he leads his own forces with his four sub-officers */
+const PRIM_OFF=['Kaotheron','Ataxion','Dysnomar','Strobion'];
+/* Chapter 3: the Defense of Obra-Spira, from Primercer's side. Bring Tyromairon's castle down, or beat Tyromairon */
+const OBRA_SIEGE={...OBRA_DEF,short:'Chapter 3',title:'Chapter 3: Siege of Obra-Spira',seed:421,timeWin:false,
+  ally:OBRA_DEF.enemy,allyCmd:'Primercer',allyOff:[...PRIM_OFF],enemy:OBRA_DEF.ally,enemyCmd:'Tyromairon',enemyOff:[...OBRA_DEF.allyOff],
+  morale:[OBRA_DEF.morale[1],OBRA_DEF.morale[0]],troops:[OBRA_DEF.troops[1],OBRA_DEF.troops[0]],
+  bg:'Primercer has left Tyromairon to become the disciple of Archamus. Now night has fallen on Obra-Spira, and he has come with his forces for Tyromairon\'s castle, held by Tyromairon, his brothers Tyronihlus and Tyrotaronus and his wife Librae. He will stop at nothing to destroy it.',
+  win:['Destroy the castle','Defeat Tyromairon'],lose:['{you} is defeated','Time runs out'],
+  priv:'Get your troops inside the castle walls and keep them there: every one of them wears the castle down. Tyromairon\'s brothers will try to drive them out.'};
+/* Chapter 4: Primercer against Apolinothanatus and his three sub-officers */
+const APOLIN={short:'Chapter 4',title:'Chapter 4: Battle against Apolinothanatus',seed:613,time:60,noScorch:true,
+  ally:["Primercer's",'Forces'],allyCmd:'Primercer',allyOff:[...PRIM_OFF],
+  enemy:["Apolinothanatus's",'Forces'],enemyCmd:'Apolinothanatus',enemyOff:['Elpidion','Anastor','Photiel'],
+  morale:[7,7],troops:[.8,.85],
+  bg:'Primercer, the disciple of Archamus, meets Apolinothanatus in battle before the Solar Sanctum. Apolinothanatus has his three sub-officers, Elpidion, Anastor and Photiel, at his side.',
+  win:['Defeat Apolinothanatus'],lose:['{you} is defeated','Time runs out'],
+  priv:'Apolinothanatus is the Vector of Light, and his blade reaches further than it looks. Thin out his sub-officers before you face him.'};
+/* Chapter 5: Primercer lays siege to Steca. Obsidnia holds it from his castle (castle: the HQ of his side, battle.js) */
+const STECA_SIEGE={short:'Chapter 5',title:'Chapter 5: Siege of Steca',seed:719,time:45,noSanctum:true,land:'steca',
+  castle:'Obsidnia',
+  ally:["Primercer's",'Forces'],allyCmd:'Primercer',allyOff:[...PRIM_OFF],
+  enemy:['Conqrix','Empire'],enemyCmd:'Obsidnia',enemyOff:['Alenia',HORP,HAMA,GOR],
+  morale:[7,7],troops:[.95,.75],
+  bg:`Primercer has brought his forces to Steca and laid siege to it. Obsidnia, Emperor of the Conqrix Empire, holds it from his castle, with Alenia, ${HORP}, ${HAMA} and ${GOR}.`,
+  win:['Destroy the castle','Defeat Obsidnia'],lose:['{you} is defeated','Time runs out'],
+  priv:`Get your troops inside the castle walls and keep them there: every one of them wears the castle down. ${GOR} and ${HORP} hit hardest; do not fight them in the open.`};  /* each brother who wins it gets his own ending: his film, then his book (ending.js) */
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
@@ -1030,7 +1057,7 @@ const STORIES=[
   {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[]},
   {id:'archamus',need:['taredesiba'],chapters:[]},
   {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
-  {id:'primercer',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('p')]},
+  {id:'primercer',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('p'),OBRA_SIEGE,APOLIN,STECA_SIEGE]},
   {id:'taredesiba',need:['obsidnia'],chapters:[]},
   {id:'tyronihlus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
   {id:'tyrotaronus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
@@ -1122,8 +1149,19 @@ function warFree(){const A=CONQRIX_WAR,base={...A,short:'War with the Conqrix Em
   if(sideSel===0)return base;
   return {...flip(base),bg:'What if? This battle never happened. But had Tyromairon brought his forces to Steca to make war on his brother Obsidnia, the Conqrix Empire would have stood against him.',
     win:['Defeat Tyromairon'],lose:['{you} is defeated','Obsidnia is defeated','Time runs out'],priv:'Tyromairon has only his brothers and his wife with him. Strike at him before they can close ranks.'}}
+const APOLIN_SIDES=[{id:'primercer',label:"Primercer's Forces",sub:'Face Apolinothanatus'},{id:'apolinothanatus',label:"Apolinothanatus's Forces",sub:'Face Primercer'}];
+function apolinFree(){const A=APOLIN,base={...A,short:'Battle against Apolinothanatus',title:'Battle against Apolinothanatus',free:true,intro:null};
+  if(sideSel===0)return base;
+  return {...flip(base),bg:'Primercer, the disciple of Archamus, has come to meet Apolinothanatus in battle before the Solar Sanctum, with his four sub-officers.',
+    win:['Defeat Primercer'],lose:['{you} is defeated','Apolinothanatus is defeated','Time runs out'],priv:'Primercer answers to no one, and his sub-officers fight as wildly as he does. Hold together and let them come to you.'}}
+const SSIEGE_SIDES=[{id:'primercer',label:"Primercer's Forces",sub:'Bring the castle down'},{id:'conqrix',label:'Conqrix Empire',sub:'Hold the castle under Obsidnia'}];
+function stecaSiegeFree(){const A=STECA_SIEGE,base={...A,short:'Siege of Steca',title:'Siege of Steca',free:true,intro:null};
+  if(sideSel===0)return base;
+  return {...flip(base),timeWin:'Steca has held!!',bg:'Primercer has laid siege to Steca. Obsidnia holds it from his castle, and Primercer will stop at nothing to bring it down.',
+    win:['Defeat Primercer','Hold the castle until time runs out'],lose:['{you} is defeated','Obsidnia is defeated','The castle falls'],priv:'Primercer\'s troops will head straight for the castle, and every one of them inside its walls brings it closer to falling. Drive them out.'}}
 const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',label:'Exodus from Obra-Spira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree},{id:'steca',label:'Invasion of Steca',ch:CHAPTER3,sides:STECA_SIDES,make:stecaFree},{id:'minotaurus',label:'Minotaurus and Hamadalians',ch:CHAPTER4,sides:MINO_SIDES,make:minoFree},{id:'taredesiban',label:'Battle of Timpur',ch:CHAPTER5,sides:TARE_SIDES,make:tareFree},
-  {id:'disciple',label:'The Disciple of Archamus',ch:DISCIPLE,sides:DISC_SIDES,make:discipleFree},{id:'obradef',label:'Defense of Obra-Spira',ch:OBRA_DEF,sides:OBRADEF_SIDES,make:obraDefFree},{id:'conqrixwar',label:'War with the Conqrix Empire',ch:CONQRIX_WAR,sides:WAR_SIDES,make:warFree}];
+  {id:'disciple',label:'The Disciple of Archamus',ch:DISCIPLE,sides:DISC_SIDES,make:discipleFree},{id:'obradef',label:'Defense of Obra-Spira',ch:OBRA_DEF,sides:OBRADEF_SIDES,make:obraDefFree},{id:'conqrixwar',label:'War with the Conqrix Empire',ch:CONQRIX_WAR,sides:WAR_SIDES,make:warFree},
+  {id:'apolin',label:'Battle against Apolinothanatus',ch:APOLIN,sides:APOLIN_SIDES,make:apolinFree},{id:'stecasiege',label:'Siege of Steca',ch:STECA_SIEGE,sides:SSIEGE_SIDES,make:stecaSiegeFree}];
 const freeList=()=>FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i===0||(i>0&&(PROG.done[x.id]||0)>=i)}));
 const freeCur=()=>{const L=freeList();return L[Math.min(stSel,L.length-1)]||FREE[0]};
 function freeStage(){const F=freeCur();if(sideSel>=F.sides.length)sideSel=0;return F.make()}
