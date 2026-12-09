@@ -968,23 +968,28 @@ const CHAPTER5={short:'Chapter 5',title:'Chapter 5: Invasion of the Taredesibans
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
    need: the campaigns to finish before it opens ('all' = every other one). Until then it is listed as a silhouette,
    or not at all if hidden. A campaign with no chapters yet is open but can't be played: its missions come later. */
+/* every campaign has CHAPTERS chapters. One with fewer written so far shows the next as coming soon, and is not
+   complete (and opens nothing) until all of them are won. Primercer, Tyromairon, Tyronihlus and Tyrotaronus start
+   with the Apotheosis on Lord Zark's side, then the Exodus from Obra-Spira from their own army's side */
+const CHAPTERS=5;
 const STORIES=[
   {id:'obsidnia',chapters:[CAMPAIGN,CHAPTER2,CHAPTER3,CHAPTER4,CHAPTER5]},
   {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[]},
   {id:'archamus',need:['taredesiba'],chapters:[]},
-  {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[]},
-  {id:'primercer',need:['obsidnia'],chapters:[]},
+  {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[CAMPAIGN,obraChapter('t')]},
+  {id:'primercer',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('p')]},
   {id:'taredesiba',need:['obsidnia'],chapters:[]},
-  {id:'tyronihlus',need:['obsidnia'],chapters:[]},
-  {id:'tyrotaronus',need:['obsidnia'],chapters:[]},
+  {id:'tyronihlus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t')]},
+  {id:'tyrotaronus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t')]},
   {id:'primesecretary',need:'all',hidden:true,chapters:[]}
 ];
 const story=id=>STORIES.find(x=>x.id===id);
-const storyDone=id=>{const x=story(id);return !!x&&x.chapters.length>0&&(PROG.done[id]||0)>=x.chapters.length};
+const storyDone=id=>{const x=story(id);return !!x&&x.chapters.length>0&&(PROG.done[id]||0)>=Math.max(CHAPTERS,x.chapters.length)};
 const storyOpen=id=>{const x=story(id);if(!x)return false;if(!x.need)return true;
   return (x.need==='all'?STORIES.filter(y=>y.id!==id).map(y=>y.id):x.need).every(storyDone)};
 /* the chapter to play: the next one not yet won, or the first again once the campaign is done */
-const storyChapter=id=>{const x=story(id),n=x.chapters.length;if(!n)return -1;const d=PROG.done[id]||0;return d<n?d:0};
+/* -1: nothing to play yet (no chapters, or the next one is still to come) */
+const storyChapter=id=>{const x=story(id),n=x.chapters.length;if(!n)return -1;const d=PROG.done[id]||0;return d<n?d:storyDone(id)?0:-1};
 let chIdx=0;
 const poss=n=>n.endsWith('s')?n+"'":n+"'s",andList=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
 const needText=x=>x.need==='all'?'Complete every campaign':`Complete ${andList(x.need.map(id=>poss(ROSTER.find(r=>r.id===id).n)))} campaign${x.need.length>1?'s':''}`;
@@ -1008,14 +1013,16 @@ function apotheosisFree(){
 /* Exodus from Obra-Spira from any of its three armies: the one you lead becomes your side, Tyromairon's stays the enemy
    unless you lead it (then Obsidnia's is), and the army left over is the third party */
 const OBRA_SIDES=[{id:'obsidnia',label:"Obsidnia's Forces",sub:'Lead the escape from Obra-Spira'},{id:'tyromairon',label:"Tyromairon's Forces",sub:'Hold the way out'},{id:'primercer',label:"Primercer's Forces",sub:'Answer to no one'}];
-function obraFree(){
+function obraFree(){return {...obraFrom('otp'[sideSel%3]),short:'Exodus from Obra-Spira',title:'Exodus from Obra-Spira',free:true,intro:null}}
+/* the same battle as a campaign's Chapter 2, from one army's side: 'o' Obsidnia's, 't' Tyromairon's, 'p' Primercer's */
+function obraChapter(k){return {...obraFrom(k),short:'Chapter 2',title:'Chapter 2: Exodus from Obra-Spira'}}
+function obraFrom(k){
   const A=CHAPTER2,arm={o:{f:A.ally,c:A.allyCmd,off:A.allyOff,m:A.morale[0],t:A.troops[0]},t:{f:A.enemy,c:A.enemyCmd,off:A.enemyOff,m:A.morale[1],t:A.troops[1]},p:{f:A.third,c:A.thirdCmd,off:A.thirdOff,m:A.morale[2],t:A.troops[2]}};
-  const [a,e,th]=[['o','t','p'],['t','o','p'],['p','t','o']][sideSel%3].map(k=>arm[k]);
-  const priv=['Primercer\'s forces are a third party. They will strike at Tyromairon\'s forces as readily as at yours. Let them wear each other down, but do not count on them.',
-    'Obsidnia has few troops and no officers. Break through to him before Primercer\'s forces reach your lines.',
-    'You answer to no one. Let Obsidnia and Tyromairon wear each other down, then strike Tyromairon while he is weak.'][sideSel%3];
-  return {...A,short:'Exodus from Obra-Spira',title:'Exodus from Obra-Spira',free:true,intro:null,
-    ally:a.f,allyCmd:a.c,allyOff:[...a.off],enemy:e.f,enemyCmd:e.c,enemyOff:[...e.off],third:th.f,thirdCmd:th.c,thirdOff:[...th.off],morale:[a.m,e.m,th.m],troops:[a.t,e.t,th.t],
+  const [a,e,th]={o:'otp',t:'top',p:'pto'}[k].split('').map(x=>arm[x]);
+  const priv={o:'Primercer\'s forces are a third party. They will strike at Tyromairon\'s forces as readily as at yours. Let them wear each other down, but do not count on them.',
+    t:'Obsidnia has few troops and no officers. Break through to him before Primercer\'s forces reach your lines.',
+    p:'You answer to no one. Let Obsidnia and Tyromairon wear each other down, then strike Tyromairon while he is weak.'}[k];
+  return {...A,ally:a.f,allyCmd:a.c,allyOff:[...a.off],enemy:e.f,enemyCmd:e.c,enemyOff:[...e.off],third:th.f,thirdCmd:th.c,thirdOff:[...th.off],morale:[a.m,e.m,th.m],troops:[a.t,e.t,th.t],
     bg:'Three armies meet on the way out of Obra-Spira. Obsidnia is leading his own forces out. Tyromairon\'s forces stand across the way, with his brothers Tyronihlus and Tyrotaronus. And Primercer\'s forces, answering to no one, fall on whoever is nearest.',
     win:[`Defeat ${e.c}`],lose:['{you} is defeated',`${a.c} is defeated`,'Time runs out'],priv};
 }
@@ -1187,6 +1194,7 @@ function toChars(){show('chars');heroTX=1.2;if(chSel>=offList().length)chSel=0;p
 let pick=null;
 function pickRows(){const id=me().id,x=story(id),n=x.chapters.length,d=PROG.done[id]||0,r=[];
   if(d>0&&d<n)r.push({k:'cont',l:`Continue: Chapter ${d+1}`,sub:x.chapters[d].title.replace(/^Chapter \d+: /,'')});
+  else if(d>=n&&!storyDone(id))r.push({k:'soon',l:`Chapter ${d+1}`,sub:'Coming soon'});
   r.push({k:'load',l:'Load progress…',sub:'Carry on from a save'});
   r.push({k:'new',l:'Start from Chapter 1',sub:x.chapters[0].title.replace(/^Chapter \d+: /,'')});
   return r}
@@ -1195,12 +1203,13 @@ function renderPick(){const el=$('#cPick');el.hidden=!pick;$('#cStats').style.vi
   el.innerHTML=`<h4>${esc(me().n)}'s campaign</h4>`+r.map((o,i)=>`<button class="li${i===pick.sel?' sel':''}" data-hover="pk" data-i="${i}"><span>${o.l}</span><small>${esc(o.sub)}</small></button>`).join('')}
 function playChapter(i){chIdx=i;sfx.ok();pick=null;$('#cPick').hidden=true;if(curStage().intro)toIntro(toBrief);else toBrief()}
 function pickOk(){const o=pickRows()[pick.sel],id=me().id;
-  if(o.k==='cont')playChapter(PROG.done[id]||0);
+  if(o.k==='soon')sfx.back();
+  else if(o.k==='cont')playChapter(PROG.done[id]||0);
   else if(o.k==='new')playChapter(0);
   else{sfx.ok();svFor=id;toSaves('load')}}
 /* after loading from the campaign: carry on with that character, at their next chapter */
 function continueFor(id){svFor=null;mode='campaign';const i=offList().findIndex(o=>o.id===id);
-  if(i<0||offList()[i].lock||offList()[i].soon)return false;chSel=i;show('chars');renderChars();playChapter(storyChapter(id));return true}
+  if(i<0||offList()[i].lock||offList()[i].soon)return false;chSel=i;show('chars');renderChars();const c=storyChapter(id);if(c<0)openPick();else playChapter(c);return true}
 function toBrief(){show('brief');bSel=0;bView=null;buildMap(curStage());renderBrief()}
 function toOptions(){show('options');oSel=0;renderOptions()}
 function toCodex(){show('codex');heroTX=1.2;renderCodex()}
@@ -1400,16 +1409,16 @@ const cleanDone=d=>{const o={};if(d&&typeof d==='object')for(const x of STORIES)
 const saveData=()=>{const d={game:'obsidnia-nostravector-prequel',v:2,t:Date.now(),done:{...PROG.done}};
   if(svBattle&&window.OBB){const st=curStage();d.battle={mode,ch:chIdx,side:sideSel,stage:freeCur().id,me:me().id,name:me().n,title:st.title,snap:window.OBB.snapshot()}}
   return d};
-const doneCount=d=>STORIES.filter(x=>x.chapters.length&&(d[x.id]||0)>=x.chapters.length).length;
+const doneCount=d=>STORIES.filter(x=>x.chapters.length&&(d[x.id]||0)>=Math.max(CHAPTERS,x.chapters.length)).length;
 const slotInfo=sv=>{if(!sv)return 'Empty';const n=doneCount(sv.done||{}),dt=new Date(sv.t),b=sv.battle,
     when=`${dt.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})} ${dt.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}`;
   if(b){const tl=Math.max(0,b.snap?.time||0);return `In battle: ${esc(b.title||'')} as ${esc(b.name||'')}, ${Math.floor(tl/60)}:${String(Math.floor(tl%60)).padStart(2,'0')} left · ${when}`}
   if(svFor){const x=story(svFor),d=(sv.done||{})[svFor]||0,nm=ROSTER.find(r=>r.id===svFor).n;
-    return `${esc(nm)}: ${d>=x.chapters.length&&x.chapters.length?'campaign complete':d?`Chapter ${d+1} next`:'not started'} · ${n} campaign${n===1?'':'s'} complete · ${when}`}
+    return `${esc(nm)}: ${d>=Math.max(CHAPTERS,x.chapters.length)&&x.chapters.length?'campaign complete':d?`Chapter ${d+1} next`:'not started'} · ${n} campaign${n===1?'':'s'} complete · ${when}`}
   return `${n} campaign${n===1?'':'s'} complete · ${when}`};
 function svRows(){const r=[];for(let i=0;i<SLOTS;i++)r.push({k:'slot',i});r.push({k:'file'});if(svAfter)r.push({k:'skip'});else r.push({k:'back'});return r}
 function toSaves(m,after=false,inBattle=false){if(after||inBattle)svFor=null;svMode=m;svAfter=after;svBattle=inBattle;svSel=0;svAsk=-1;show('saves');heroTX=1.2;
-  const nx=after&&nextChapter();$('#svMsg').textContent=after?(nx?`Victory! Save your progress before ${nx.title}?`:`${me().n}'s campaign is complete! Save your progress before returning to the menu?`):'';renderSaves()}
+  const nx=after&&nextChapter();$('#svMsg').textContent=after?(nx?`Victory! Save your progress before ${nx.title}?`:storyDone(me().id)?`${me().n}'s campaign is complete! Save your progress before returning to the menu?`:`Victory! Chapter ${(PROG.done[me().id]||0)+1} is coming soon. Save your progress before returning to the menu?`):'';renderSaves()}
 /* after a campaign win (and the save offer): the next chapter not yet won, or the menu once the campaign is complete */
 function nextChapter(){const x=story(me().id),d=PROG.done[me().id]||0;return x&&d<x.chapters.length?x.chapters[d]:null}
 function goOn(){const nx=nextChapter();if(!nx){toMenu();return}chIdx=PROG.done[me().id]||0;if(nx.intro)toIntro(toBrief);else toBrief()}
