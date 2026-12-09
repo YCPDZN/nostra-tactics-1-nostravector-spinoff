@@ -16,13 +16,14 @@ Controls: mouse or touch, arrow keys with Enter and Esc, or a gamepad (D-pad or 
 | --- | --- |
 | `index.html` | The menu: scene, cubes, panels, audio and input |
 | `battle.js` | The battle: field, soldiers, officers, combat, HUD, victory and defeat |
+| `ending.js` | Obsidnia's ending: the cutscene after Chapter 5, then the ending book |
 | `three-bundle.js` | three.js r160 with GLTFLoader and SkeletonUtils, bundled for offline use |
 | `fonts.css` | Archivo Narrow and PT Serif, embedded |
 | `model.js` | The Obsidnia model as base64, so the page can load it from disk |
 | `models/*.js` | The other officers, same format. Loaded when picked on officer select |
 | `assets/*.glb` | Source models. The game doesn't load these directly |
 
-Keep `index.html`, `battle.js`, `three-bundle.js`, `fonts.css`, `model.js` and the `models` folder together.
+Keep `index.html`, `battle.js`, `ending.js`, `three-bundle.js`, `fonts.css`, `model.js` and the `models` folder together.
 
 ## Officers
 
@@ -174,6 +175,23 @@ With the Hamadalians and the Minotaurus Scourge now marching under his banner, O
 | Taredesiban Empire (enemy) | Cyan | Taredesiba I | none |
 
 Win by defeating Taredesiba I, who stands alone at the head of his troops (with reinforcements while he stands). The field has no Solar Sanctum and none of Zark's scorched ground (`noScorch`). Free mode offers it from either side once Chapter 4 is won.
+
+### The ending
+
+Winning Chapter 5 in Campaign ends Obsidnia's campaign with his ending (`ending:'obsidnia'` on the chapter). Free mode never plays it.
+
+1. **The cutscene.** This is the Taredesiban nightmare from NOSTRAVECTOR Remastered (`?ending=tared` there), shot for shot and line for line, in this game's look. It is 12,000,000,000 BC, on a world of the Conqrix Empire: dark basalt split by violet fire, under newborn blue stars and a young galaxy, with the black spires of the Conqrix citadel on the horizon. Taredesiba I, crowned, leads his host in ranks under cyan banners. The Conqrix legion stands behind Obsidnia, with Horpmala, Alenia, Hamadalia IX and Gor'er'garen'dur at its head. Both hosts turn to follow the fight and flinch from the blows.
+   - Obsidnia mocks him, then breaks his ward of light with three bolts of dark magic.
+   - He beats Taredesiba down blow by blow and throws him on his back.
+   - Taredesiba calls on Archamus. A shaft of light answers, and the light wins the struggle between the two beams.
+   - Obsidnia flees through a rift, promising to come back for the children of Timpur.
+
+   Captions show who is speaking. Enter (A) goes to the next shot, and Esc (B) skips to the book.
+2. **The ending book.** An open book tells what became of Obsidnia afterwards, with his head beside it, turned towards the pages. It follows the Nostrapedia: the Taredesibans worship Archamus from then on, and Obsidnia rules the Conqrix Empire with Alenia for more than a billion years. He builds the Grob Robotic Collective, which overthrows him eleven billion years ago, and he serves Lord Zark still. Enter turns the page. On the last page, or with Esc, the book closes.
+
+Then the save screen comes up ("Obsidnia's campaign is complete!"), and from there you go back to the menu.
+
+It is all in `ending.js`: the shots are `SHOTS`, what happens in each is `act`, and the book's pages are `PAGES`. To watch it without winning Chapter 5, add `?ending=obsidnia` to the game's address and press Start on the title screen. Nothing is saved.
 
 ## Saving and loading
 

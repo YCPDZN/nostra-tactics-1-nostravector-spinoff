@@ -1313,5 +1313,5 @@ addEventListener('keyup',e=>{keys[norm(e.key).toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 window.addEventListener('pointerdown',e=>{if(C.state()!=='battle'||!B)return;if(B.over&&B.resShown){press('Enter');return}if(!B.paused&&e.target.closest('#gl,#ui')&&!e.target.closest('button'))press('j')});
 
-window.OBB={prepare,start,frame,snapshot,abort,dbg:()=>B,world:()=>world};
+window.OBB={prepare,start,frame,snapshot,abort,mkGrunt:makeGrunt,dbg:()=>B,world:()=>world};
 })();

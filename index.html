@@ -275,6 +275,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <script src="three-bundle.js"></script>
 <script src="model.js"></script>
 <script src="battle.js" defer></script>
+<script src="ending.js" defer></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -954,7 +955,7 @@ const CHAPTER4={short:'Chapter 4',title:'Chapter 4: Invasion of the Minotaurus a
 /* Chapter 5 of Obsidnia's campaign: Obsidnia takes the Conqrix Empire and its new allies, Horpmala and Hamadalia IX
    among them, to war against the Taredesiban Empire. Taredesiba I stands alone at the head of his troops */
 const TARE='Taredesiba I';
-const CHAPTER5={short:'Chapter 5',title:'Chapter 5: Invasion of the Taredesibans',seed:521,time:60,noSanctum:true,noScorch:true,
+const CHAPTER5={short:'Chapter 5',title:'Chapter 5: Invasion of the Taredesibans',seed:521,time:60,noSanctum:true,noScorch:true,ending:'obsidnia',
   ally:['Conqrix','Empire'],allyCmd:'Obsidnia',allyOff:[HORP,'Alenia',"Trigor'garen'dur",GOR,HAMA],
   enemy:['Taredesiban','Empire'],enemyCmd:TARE,enemyOff:[],
   morale:[8,8],troops:[.85,1],
@@ -1029,7 +1030,7 @@ function minoFree(){
     priv:'Every army here fights the other two. Let your enemies wear each other down, but both of their leaders must fall.'}}
 /* Invasion of the Taredesibans from either side */
 const TARE_SIDES=[{id:'conqrix',label:'Conqrix Empire',sub:'Invade under Obsidnia'},{id:'taredesiban',label:'Taredesiban Empire',sub:`Defend under ${TARE}`}];
-function tareFree(){const A=CHAPTER5,base={...A,short:'Invasion of the Taredesibans',title:'Invasion of the Taredesibans',free:true,intro:null,
+function tareFree(){const A=CHAPTER5,base={...A,short:'Invasion of the Taredesibans',title:'Invasion of the Taredesibans',free:true,intro:null,ending:null,
     bg:`The Conqrix Empire, with the Hamadalians and the Minotaurus Scourge behind it, marches on the Taredesiban Empire. ${TARE} meets it at the head of his troops.`};
   if(sideSel===0)return base;
   return {...base,ally:A.enemy,allyCmd:A.enemyCmd,allyOff:[...A.enemyOff],enemy:A.ally,enemyCmd:A.allyCmd,enemyOff:[...A.allyOff],morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],
@@ -1110,7 +1111,7 @@ const SIDEV={Allies:['allyForces','allies','cy'],Enemies:['enemyForces','enemies
    STATE + SCREENS
    ========================================================= */
 let fSel=0,xSel=0,state='boot',mode='free',sel=0,chSel=0,bSel=0,bView=null,oSel=0,introT=-1,loadDone=false,typer=0;
-const SCR=['boot','title','menu','stages','chars','brief','options','codex','load','battle','saves','intro'];
+const SCR=['boot','title','menu','stages','chars','brief','options','codex','load','battle','saves','intro','ending'];
 function show(s){state=s;SCR.forEach(n=>$('#s-'+n)?.classList.toggle('on',n===s))}
 const curStage=()=>mode==='campaign'?story(me().id)?.chapters[chIdx]||CAMPAIGN:freeStage();
 
@@ -1219,7 +1220,11 @@ function toLoad(){
   else setTimeout(()=>{if(state!=='load')return;loadDone=true;$('#lNow').textContent='PRESS START';$('#lCube').hidden=true;$('#lMsg').innerHTML='Battle module missing.<br><span class="gr">Keep battle.js next to index.html.</span>'},2800);
 }
 function setSel(i,quiet){if(i!==sel&&!quiet)sfx.move();sel=i;labels.forEach((b,k)=>b.classList.toggle('on',k===i))}
-function start(){if(state!=='title')return;sfx.ok();introT=0;cubes.forEach(c=>c.g.position.set(c.home.x*3,c.home.y+6,-16));toMenu()}
+/* ?ending=obsidnia plays Obsidnia's ending from the title screen, then goes on to the menu. Nothing is saved */
+let previewEnd=(location.search.match(/[?&]ending=(\w+)/)||[])[1]||null;
+function start(){if(state!=='title')return;sfx.ok();
+  if(previewEnd&&window.OBE){const k=previewEnd;previewEnd=null;window.OBE.start(k,()=>{show('title');start()});return}
+  introT=0;cubes.forEach(c=>c.g.position.set(c.home.x*3,c.home.y+6,-16));toMenu()}
 function confirmMenu(){sfx.ok();const id=MODES[sel].id;if(id==='campaign'){mode='campaign';chSel=Math.max(0,offList().findIndex(o=>!o.lock&&!o.soon));toChars()}else if(id==='free'){chSel=0;toStages()}else if(id==='codex')toCodex();else toOptions()}
 function ready(){show('title')}
 
@@ -1403,7 +1408,7 @@ const slotInfo=sv=>{if(!sv)return 'Empty';const n=doneCount(sv.done||{}),dt=new 
   return `${n} campaign${n===1?'':'s'} complete · ${when}`};
 function svRows(){const r=[];for(let i=0;i<SLOTS;i++)r.push({k:'slot',i});r.push({k:'file'});if(svAfter)r.push({k:'skip'});else r.push({k:'back'});return r}
 function toSaves(m,after=false,inBattle=false){if(after||inBattle)svFor=null;svMode=m;svAfter=after;svBattle=inBattle;svSel=0;svAsk=-1;show('saves');heroTX=1.2;
-  const nx=after&&nextChapter();$('#svMsg').textContent=after?`Victory! Save your progress before ${nx?nx.title:'returning to the menu'}?`:'';renderSaves()}
+  const nx=after&&nextChapter();$('#svMsg').textContent=after?(nx?`Victory! Save your progress before ${nx.title}?`:`${me().n}'s campaign is complete! Save your progress before returning to the menu?`):'';renderSaves()}
 /* after a campaign win (and the save offer): the next chapter not yet won, or the menu once the campaign is complete */
 function nextChapter(){const x=story(me().id),d=PROG.done[me().id]||0;return x&&d<x.chapters.length?x.chapters[d]:null}
 function goOn(){const nx=nextChapter();if(!nx){toMenu();return}chIdx=PROG.done[me().id]||0;if(nx.intro)toIntro(toBrief);else toBrief()}
@@ -1454,8 +1459,11 @@ function svOk(){
   if(svMode==='save'){try{localStorage.setItem(slotKey(r.i),JSON.stringify(saveData()));sfx.ok();svDone(`Saved to Slot ${r.i+1}.`)}catch(e){sfx.buzz();$('#svMsg').textContent='Could not save here. Try saving to a file.'}}
   else applySave(sv,`Slot ${r.i+1}`);
 }
-/* a campaign win: offer to save before going back to the menu */
-function afterBattle(won){if(won&&mode==='campaign')toSaves('save',true);else toMenu()}
+/* a campaign win: offer to save before going back to the menu. A chapter with an ending (Chapter 5 of Obsidnia's
+   campaign) plays it first: the cutscene, then the ending book (ending.js) */
+function afterBattle(won){if(!won||mode!=='campaign'){toMenu();return}
+  const en=curStage().ending;if(en&&window.OBE){window.OBE.start(en,()=>toSaves('save',true));return}
+  toSaves('save',true)}
 
 /* ---------- input ---------- */
 const NAV={left:{0:1,1:0,2:3,3:2},right:{0:1,1:0,2:3,3:2},up:{0:2,1:3,2:0,3:1},down:{0:2,1:3,2:0,3:1}};
@@ -1508,6 +1516,7 @@ function key(k){
       break;}
     case 'load':if(loadDone&&(k==='ok'||k==='back')){sfx.back();toMenu()}break;
     case 'intro':if(k==='ok'||k==='back')endIntro();break;
+    case 'ending':window.OBE?.key(k);break;
     case 'saves':{const n=svRows().length;
       if(ud){svSel=(svSel+ud+n)%n;svAsk=-1;sfx.move();renderSaves()}
       else if(k==='ok')svOk();
@@ -1572,6 +1581,7 @@ function frame(){
   if((state==='battle'||state==='saves'&&svBattle)&&window.OBB){if(state==='saves')pollPad();window.OBB.frame(dt,t);requestAnimationFrame(frame);return}
   pollPad();
   if(state==='intro'){introFrame(dt);requestAnimationFrame(frame);return}
+  if(state==='ending'&&window.OBE){window.OBE.frame(dt);requestAnimationFrame(frame);return}
   const onMap=state==='stages'||state==='brief';
   if(!onMap){
     camera.position.set(Math.sin(t*.25)*.3*dr*sm2,2.6+Math.sin(t*.31)*.08*dr*sm2,10);camera.lookAt(0,2.3,0);
