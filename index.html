@@ -931,7 +931,11 @@ const SUBS={Skotarion:{model:'tyrotaronus'},Nyxaeon:{model:'tyrotaronus'},Kaothe
   /* Chapter 4: Hamadalia IX's sub-officers look like him without his helmet; the Minotaurus are Horpmala's kind, each in a colour of its own */
   Varrox:{model:'hamadalian',keep:true},Cassivex:{model:'hamadalian',keep:true},Septimar:{model:'hamadalian',keep:true},Aurelix:{model:'hamadalian',keep:true},Decimor:{model:'hamadalian',keep:true},
   Gorvath:{model:'horpmala',tint:'#7a7a86'},Skarnox:{model:'horpmala',tint:'#d8c8a0'},Velkrath:{model:'horpmala',tint:'#5aa040'},
-  Murgash:{model:'horpmala',tint:'#3a5ab8'},Thraxis:{model:'horpmala',tint:'#2a2232'},Zhulgor:{model:'horpmala',tint:'#e0901a'}};
+  Murgash:{model:'horpmala',tint:'#3a5ab8'},Thraxis:{model:'horpmala',tint:'#2a2232'},Zhulgor:{model:'horpmala',tint:'#e0901a'},
+  /* The Disciple of Archamus: Archamus's acolytes wear his own form, each in a light of its own; Apolinothanatus's
+     officers are Oilkoumene who turned to the light with him */
+  Heliodor:{model:'archamus',tint:'#ff9a30'},Solarian:{model:'archamus',tint:'#fff4c8'},Lumeron:{model:'archamus',tint:'#9cc4ff'},Auricel:{model:'archamus',tint:'#d8a0ff'},Phaethos:{model:'archamus',tint:'#ff6a50'},
+  Elpidion:{model:'tyrotaronus',tint:'#f0e6b0'},Anastor:{model:'tyrotaronus',tint:'#d8f0ff'},Photiel:{model:'tyrotaronus',tint:'#ffd890'}};
 const CHAPTER2={short:'Chapter 2',title:'Chapter 2: Exodus from Obra-Spira',seed:211,time:60,noSanctum:true,
   ally:["Obsidnia's",'Forces'],allyCmd:'Obsidnia',allyOff:[],
   enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:['Tyronihlus','Tyrotaronus','Librae','Skotarion','Nyxaeon'],
@@ -974,6 +978,40 @@ const CHAPTER5={short:'Chapter 5',title:'Chapter 5: Battle of Timpur',seed:521,t
   bg:`With the Hamadalians and the Minotaurus Scourge now marching under his banner, Obsidnia turns the Conqrix Empire against the Taredesiban Empire. ${HORP}, Alenia, ${GOR}, Trigor'garen'dur and ${HAMA} ride with him. ${TARE} stands alone at the head of his troops.`,
   win:[`Defeat ${TARE}`],lose:['{you} is defeated','Time runs out'],
   priv:`${TARE} is the quickest fighter on the field, and his troops will not break while he stands. Strike at him, and do not let him draw you away from your officers. Push into his camp, or let the battle drag on, and he may do something desperate.`};
+/* Chapters 3 to 5 of Tyronihlus's and Tyrotaronus's campaigns, under their brother Tyromairon */
+/* Chapter 3: Lord Zark has not been seen since the Apotheosis, and Tyromairon blames Archamus and Apolinothanatus.
+   He storms the Solar Sanctum with Primercer's forces beside his own; part way through, Primercer goes over to
+   Archamus and fights on under his own banner (defect, battle.js) */
+const ACOLYTES=['Heliodor','Solarian','Lumeron','Auricel','Phaethos'];
+const DISCIPLE={short:'Chapter 3',title:'Chapter 3: The Disciple of Archamus',seed:331,time:60,noScorch:true,
+  defect:'Primercer',defectTo:'Archamus',
+  ally:["Tyromairon's",'Forces'],allyCmd:'Tyromairon',allyOff:['Librae','Tyrotaronus','Tyronihlus'],
+  allyForces:[{cmd:'Primercer',off:[],name:["Primercer's",'Forces'],morale:5,troops:.65}],
+  enemy:['Order of','Archamus'],enemyCmd:'Archamus',enemyOff:[...ACOLYTES],
+  enemyForces:[{cmd:'Apolinothanatus',off:['Elpidion','Anastor','Photiel'],name:["Apolinothanatus's",'Forces'],morale:6,troops:.7}],
+  morale:[6,7],troops:[.75,.75],
+  bg:'Lord Zark has not been seen since the Apotheosis, and Tyromairon blames Archamus and Apolinothanatus for it. He storms the Solar Sanctum with his brothers Tyronihlus and Tyrotaronus and his wife Librae. Primercer has brought his own forces along, for reasons of his own.',
+  win:['Defeat Archamus'],lose:['{you} is defeated','Tyromairon is defeated','Time runs out'],
+  priv:'Archamus\'s five acolytes hold the road to the Sanctum, and Apolinothanatus leads forces of his own. As for Primercer, he answers to no one. Do not turn your back on him.'};
+/* Chapter 4: night at Obra-Spira. Tyromairon holds its castle; Primercer, now Archamus's disciple, comes to bring it
+   down. His troops make for the castle, and every one inside its walls wears it down (castle, battle.js). Hold until
+   dawn (timeWin) or beat Primercer */
+const OBRA_DEF={short:'Chapter 4',title:'Chapter 4: Defense of Obra-Spira',seed:419,time:30,noSanctum:true,noScorch:true,night:true,
+  castle:'Tyromairon',timeWin:'Obra-Spira has held until dawn!!',
+  ally:["Tyromairon's",'Forces'],allyCmd:'Tyromairon',allyOff:['Librae','Tyrotaronus','Tyronihlus'],
+  enemy:["Primercer's",'Forces'],enemyCmd:'Primercer',enemyOff:['Kaotheron','Ataxion','Dysnomar','Strobion'],
+  morale:[7,7],troops:[.7,.95],
+  bg:'Night has fallen on Obra-Spira. Tyromairon holds its castle with his brothers Tyronihlus and Tyrotaronus and his wife Librae. Primercer, now the disciple of Archamus, has come for it with his forces, and he will stop at nothing to destroy it.',
+  win:['Defeat Primercer','Hold the castle until dawn'],lose:['{you} is defeated','Tyromairon is defeated','The castle falls'],
+  priv:'Primercer\'s troops will head straight for the castle, and every one of them inside its walls brings it closer to falling. Drive them out, and strike at Primercer when he comes himself.'};
+/* Chapter 5: Tyromairon takes his forces to Steca, against Obsidnia and the Conqrix Empire */
+const CONQRIX_WAR={short:'Chapter 5',title:'Chapter 5: War with the Conqrix Empire',seed:529,time:60,noSanctum:true,land:'steca',
+  ally:["Tyromairon's",'Forces'],allyCmd:'Tyromairon',allyOff:['Tyrotaronus','Librae','Tyronihlus'],
+  enemy:['Conqrix','Empire'],enemyCmd:'Obsidnia',enemyOff:['Alenia','Archamostra',HORP,"Trigor'garen'dur",GOR],
+  morale:[7,8],troops:[.8,.9],
+  bg:`Tyromairon takes the war to Steca, against his brother Obsidnia, now Emperor of the Conqrix Empire. Alenia, Obsidnia's son Archamostra, ${HORP}, Trigor'garen'dur and ${GOR} stand with him.`,
+  win:['Defeat Obsidnia'],lose:['{you} is defeated','Tyromairon is defeated','Time runs out'],
+  priv:`Obsidnia has five officers with him, and ${HORP} and ${GOR} hit harder than anyone on the field. Do not let them surround Tyromairon.`};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
@@ -981,7 +1019,8 @@ const CHAPTER5={short:'Chapter 5',title:'Chapter 5: Battle of Timpur',seed:521,t
    or not at all if hidden. A campaign with no chapters yet is open but can't be played: its missions come later. */
 /* every campaign has CHAPTERS chapters. One with fewer written so far shows the next as coming soon, and is not
    complete (and opens nothing) until all of them are won. Primercer, Tyromairon, Tyronihlus and Tyrotaronus start
-   with the Apotheosis on Lord Zark's side, then the Exodus from Obra-Spira from their own army's side */
+   with the Apotheosis on Lord Zark's side, then the Exodus from Obra-Spira from their own army's side. Tyronihlus and
+   Tyrotaronus go on under Tyromairon: The Disciple of Archamus, the Defense of Obra-Spira, the War with the Conqrix Empire */
 const CHAPTERS=5;
 const STORIES=[
   {id:'obsidnia',chapters:[CAMPAIGN,CHAPTER2,CHAPTER3,CHAPTER4,CHAPTER5]},
@@ -990,8 +1029,8 @@ const STORIES=[
   {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[CAMPAIGN,obraChapter('t')]},
   {id:'primercer',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('p')]},
   {id:'taredesiba',need:['obsidnia'],chapters:[]},
-  {id:'tyronihlus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t')]},
-  {id:'tyrotaronus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t')]},
+  {id:'tyronihlus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
+  {id:'tyrotaronus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
   {id:'primesecretary',need:'all',hidden:true,chapters:[]}
 ];
 const story=id=>STORIES.find(x=>x.id===id);
@@ -1062,7 +1101,26 @@ function stecaFree(){const A=CHAPTER3,base={...A,short:'Invasion of Steca',title
   return {...base,ally:A.enemy,allyCmd:A.enemyCmd,allyOff:[...A.enemyOff],enemy:A.ally,enemyCmd:A.allyCmd,enemyOff:[...A.allyOff],morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],
     bg:`Obsidnia has landed on Steca with his forces. The Conqrix Tribes will not give up their world: ${GOR}, his brother Trigor'garen'dur and Alenia march to meet him.`,
     win:['Defeat Obsidnia'],lose:['{you} is defeated',`${GOR} is defeated`,'Time runs out'],priv:'Obsidnia has few troops and no officers. Surround him before he can break your lines.'}}
-const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',label:'Exodus from Obra-Spira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree},{id:'steca',label:'Invasion of Steca',ch:CHAPTER3,sides:STECA_SIDES,make:stecaFree},{id:'minotaurus',label:'Minotaurus and Hamadalians',ch:CHAPTER4,sides:MINO_SIDES,make:minoFree},{id:'taredesiban',label:'Battle of Timpur',ch:CHAPTER5,sides:TARE_SIDES,make:tareFree}];
+/* the other side of a two-army chapter: its armies, officers, morale and troops swapped */
+const flip=A=>({...A,ally:A.enemy,allyCmd:A.enemyCmd,allyOff:[...A.enemyOff],enemy:A.ally,enemyCmd:A.allyCmd,enemyOff:[...A.allyOff],
+  allyForces:A.enemyForces,enemyForces:A.allyForces,morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]]});
+const DISC_SIDES=[{id:'tyromairon',label:"Tyromairon's Forces",sub:'Storm the Solar Sanctum'},{id:'order',label:'Order of Archamus',sub:'Defend the Sanctum'}];
+function discipleFree(){const A=DISCIPLE,base={...A,short:'The Disciple of Archamus',title:'The Disciple of Archamus',free:true,intro:null};
+  if(sideSel===0)return base;
+  return {...flip(base),bg:'Tyromairon blames Archamus and Apolinothanatus for Lord Zark\'s disappearance, and has come to storm the Solar Sanctum with his brothers, his wife Librae and Primercer\'s forces.',
+    win:['Defeat Tyromairon'],lose:['{you} is defeated','Archamus is defeated','Time runs out'],priv:'Primercer marches with Tyromairon, but he has been listening to Archamus. He may yet change sides.'}}
+const OBRADEF_SIDES=[{id:'tyromairon',label:"Tyromairon's Forces",sub:'Hold the castle'},{id:'primercer',label:"Primercer's Forces",sub:'Bring the castle down'}];
+function obraDefFree(){const A=OBRA_DEF,base={...A,short:'Defense of Obra-Spira',title:'Defense of Obra-Spira',free:true,intro:null};
+  if(sideSel===0)return base;
+  return {...flip(base),timeWin:false,bg:'Night has fallen on Obra-Spira. Primercer, now the disciple of Archamus, has come to destroy Tyromairon\'s castle.',
+    win:['Destroy the castle','Defeat Tyromairon'],lose:['{you} is defeated','Primercer is defeated','Time runs out'],priv:'Get your troops inside the castle walls and keep them there: every one of them wears the castle down.'}}
+const WAR_SIDES=[{id:'tyromairon',label:"Tyromairon's Forces",sub:'Invade Steca'},{id:'conqrix',label:'Conqrix Empire',sub:'Defend Steca under Obsidnia'}];
+function warFree(){const A=CONQRIX_WAR,base={...A,short:'War with the Conqrix Empire',title:'War with the Conqrix Empire',free:true,intro:null};
+  if(sideSel===0)return base;
+  return {...flip(base),bg:'Tyromairon has brought his forces to Steca to make war on his brother Obsidnia and the Conqrix Empire.',
+    win:['Defeat Tyromairon'],lose:['{you} is defeated','Obsidnia is defeated','Time runs out'],priv:'Tyromairon has only his brothers and his wife with him. Strike at him before they can close ranks.'}}
+const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',label:'Exodus from Obra-Spira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree},{id:'steca',label:'Invasion of Steca',ch:CHAPTER3,sides:STECA_SIDES,make:stecaFree},{id:'minotaurus',label:'Minotaurus and Hamadalians',ch:CHAPTER4,sides:MINO_SIDES,make:minoFree},{id:'taredesiban',label:'Battle of Timpur',ch:CHAPTER5,sides:TARE_SIDES,make:tareFree},
+  {id:'disciple',label:'The Disciple of Archamus',ch:DISCIPLE,sides:DISC_SIDES,make:discipleFree},{id:'obradef',label:'Defense of Obra-Spira',ch:OBRA_DEF,sides:OBRADEF_SIDES,make:obraDefFree},{id:'conqrixwar',label:'War with the Conqrix Empire',ch:CONQRIX_WAR,sides:WAR_SIDES,make:warFree}];
 const freeList=()=>FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i===0||(i>0&&(PROG.done[x.id]||0)>=i)}));
 const freeCur=()=>{const L=freeList();return L[Math.min(stSel,L.length-1)]||FREE[0]};
 function freeStage(){const F=freeCur();if(sideSel>=F.sides.length)sideSel=0;return F.make()}
@@ -1082,13 +1140,15 @@ const ROSTER=[
   {id:'hamadalian',n:'Hamadalian',npc:true,st:[['Life',70],['Vector',60,1],['Attack',70],['Defense',80],['Speed',60]],w:'Weapon: Energy gladius and scutum'},
   /* Librae, Tyromairon's wife: the Oilkoumene model (Tyrotaronus's) in a rose colour of her own, on either side */
   {id:'librae',n:'Librae',of:'tyrotaronus',tint:'#c45a8a',st:[['Life',70],['Vector',78,1],['Attack',78],['Defense',66],['Speed',88]],w:'Weapon: Energy sword (bracer emitter)'},
+  /* Archamostra, Obsidnia's son: an Oilkoumene on his father's model, in a cobalt of his own */
+  {id:'archamostra',n:'Archamostra',of:'obsidnia',tint:'#3a6ae8',st:[['Life',74],['Vector',84,1],['Attack',84],['Defense',76],['Speed',74]],w:'Weapon: Energy sword (bracer emitter)'},
   {id:'alenia',n:'Alenia',st:[['Life',74],['Vector',94,1],['Attack',78],['Defense',70],['Speed',80]],w:'Weapon: Crystal staff'},
   {id:'gorer',n:GOR,st:[['Life',94],['Vector',72,1],['Attack',96],['Defense',90],['Speed',44]],w:'Weapon: War hammer, twin blades and shoulder cannon'},
   /* campaign only, and only once every other campaign is done: not offered in Free mode */
   {id:'primesecretary',n:'Josiah Richards',file:'models/primesecretary.js',secret:true,st:[['Life',98],['Vector',99,1],['Attack',92],['Defense',94],['Speed',64]],w:'Weapon: Golden chains'}
 ];
 /* each army's colour, keyed by its leader: briefing boxes, troop uniforms, battle names */
-const FORCE={[HAMA]:'#28b8b0',[HORP]:'#e05010',[GOR]:'#b07a30','Josiah Richards':'#d9a72e','Primercer':'#3cc048','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80'};
+const FORCE={[HAMA]:'#28b8b0',[HORP]:'#e05010',[GOR]:'#b07a30','Josiah Richards':'#d9a72e','Primercer':'#3cc048','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80','Apolinothanatus':'#e8ecff'};
 const forceCol=(leader,ally)=>FORCE[leader]||(ally?'#3a66ff':'#e03030');
 /* briefing box in the army's colour: a dark fill with a lighter border */
 const forceBox=hex=>{const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255],f=Math.max(...c)<150?.62:.4;
@@ -1117,6 +1177,7 @@ const CODEX=[
   {t:'Tyrotaronus',id:'tyrotaronus',sub:'Oilkoumene · Tyromairon\'s forces',v:'Vector of Neutrality',al:'True Neutral',p:['An Oilkoumene and a son of Lord Zark. He cares only for balance, not for good or evil.','In the Apotheosis he fights as an officer under his brother Tyromairon.']},
   {t:'Librae',id:'librae',sub:'Oilkoumene · Wife of Tyromairon',p:['A female Oilkoumene, and the wife of Tyromairon. She fights like a duellist: quick lunges, crossing cuts and a long running thrust.','In the Apotheosis she fights under Archamus, against her husband and his brothers. In the Exodus from Obra-Spira she stands at Tyromairon\'s side.']},
   {t:'Apolinothanatus',id:'apolinothanatus',sub:'Oilkoumene · Order of Archamus',v:'Vector of Light',al:'Neutral Good',p:['An Oilkoumene and a son of Lord Zark. He was once the Vector of Despair (Neutral Evil), until he turned from his father.','The only son of Zark who serves Archamus, his uncle. He stands guard at the Sanctum gate.']},
+  {t:'Archamostra',id:'archamostra',sub:'Oilkoumene · Son of Obsidnia',p:['An Oilkoumene, and the son of Obsidnia. He has his father\'s strength, and more speed than his father ever had.','He fights for the Conqrix Empire at his father\'s side when Tyromairon brings his war to Steca.']},
   {t:'Alenia',id:'alenia',sub:'Empress of the Conqrix Empire',p:['Empress of the Conqrix Empire. On Steca she stands at Gor\'er\'garen\'dur\'s side when Obsidnia\'s forces invade.','She fights with a crystal staff. Her crown of living crystal glows with the same purple light as the staff.'],
     alt:{when:()=>(PROG.done.obsidnia||0)>=3,p:['Empress of the Conqrix Empire. After the invasion of Steca she rules it beside its new Emperor, Obsidnia.','She is to be Obsidnia\'s wife. She fights with a crystal staff, and her crown of living crystal glows with the same purple light.']}},
   {t:GOR,id:'gorer',sub:'Leader of the Conqrix Tribes',p:['Leader of the Conqrix Tribes, who hold the planet Steca, a world of blue plains and red rivers.','He fights with a great hammer, two long blades and a cannon on his shoulder. His brother Trigor\'garen\'dur and Alenia fight at his side.']},

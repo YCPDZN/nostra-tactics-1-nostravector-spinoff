@@ -29,7 +29,7 @@ Keep `index.html`, `battle.js`, `ending.js`, `three-bundle.js`, `fonts.css`, `mo
 
 ## Officers
 
-Obsidnia, Tyromairon, Archamus, Lord Zark, Taredesiba I, Tyronihlus, Tyrotaronus, Apolinothanatus and Primercer, and in Free mode also Hamadalia IX, Horpmala, Librae, Alenia and Gor'er'garen'dur. Each one's stats and weapon are in the `ROSTER` array in `index.html` (placeholder numbers). To add an officer, pack the `.glb` into `models/<id>.js` in the same format and add a `ROSTER` entry with `file:'models/<id>.js'`.
+Obsidnia, Tyromairon, Archamus, Lord Zark, Taredesiba I, Tyronihlus, Tyrotaronus, Apolinothanatus and Primercer, and in Free mode also Hamadalia IX, Horpmala, Librae, Alenia, Archamostra and Gor'er'garen'dur. Each one's stats and weapon are in the `ROSTER` array in `index.html` (placeholder numbers). To add an officer, pack the `.glb` into `models/<id>.js` in the same format and add a `ROSTER` entry with `file:'models/<id>.js'`.
 
 ### Healing items
 
@@ -58,6 +58,7 @@ Every officer fights in a way that fits who they are. Each one has their own fou
 | Apolinothanatus | Light: graceful | Flowing sweeps that lift him off his feet, a pirouette, then a rising full pirouette | Gliding dash |
 | Taredesiba I | The Emperor: the quickest fighter | Jab, cross, front kick (with his knee joints), then a spinning roundhouse | Flying knee |
 | Alenia | The Empress: poised and precise | Crystal-staff sweeps from each side, a thrust, then the crystal raised for a burst of light all round her | Gliding thrust |
+| Archamostra | His father's strength, but quicker | A rising cut, a hammer-fist, a spinning cleave that hits twice, then a leap that brings both fists down all round him | Shoulder ram |
 | Librae | A duellist's footwork | A lunging thrust, a backhand cut, two crossing cuts, then a leap that brings her blade down all round her | A long running thrust, the fastest charge |
 | Josiah Richards | The Prime Secretary: unhurried and exact | Long lashes of his golden chains from each hand, a double overhead chain slam, then a spinning sweep that hits three times all round | Both chains thrown forward, the longest reach of any move |
 
@@ -114,7 +115,7 @@ In Campaign, every character has their own campaign, set in `STORIES` in `index.
 | Lord Zark | Obsidnia's, Tyromairon's and Archamus' campaigns |
 | Josiah Richards, the Prime Secretary | Every other campaign (hidden until then) |
 
-A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), Chapter 2, `CHAPTER2` (Exodus from Obra-Spira), Chapter 3, `CHAPTER3` (Invasion of Steca), Chapter 4, `CHAPTER4` (Invasion of the Minotaurus and Hamadalians), and Chapter 5, `CHAPTER5` (Invasion of the Taredesibans). His campaign is complete, and the campaigns it opens become available, once all five are won. Every campaign has five chapters (`CHAPTERS`). Primercer, Tyromairon, Tyronihlus and Tyrotaronus have their first two so far: Chapter 1 is the Apotheosis, on Lord Zark's side as in Obsidnia's, and Chapter 2 is the Exodus from Obra-Spira from their own army's side (`obraChapter`): Primercer leads his own forces as the third party, and the other three fight for Tyromairon's forces against Obsidnia. Once a campaign's written chapters are won, its pick list shows the next one as **Coming soon**, and it isn't complete, and opens nothing, until all five are won. So Tyromairon's campaign stays locked until Primercer's, Tyronihlus's and Tyrotaronus's each have all five. Gor'er'garen'dur, Alenia, Librae, Horpmala and Hamadalia IX have no campaigns and never will: they aren't in `STORIES`, so Campaign doesn't list them, and they are played in Free mode only. Picking an open character in Campaign gives a choice: **Continue: Chapter N** (when you have already won chapters of theirs since the game was opened), **Load progress…** (pick a save; each slot shows how far that character has got, and loading takes you straight to their next chapter's briefing, or back into the battle if it was saved mid-battle), or **Start from Chapter 1**. Starting over never loses progress you have already won. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
+A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), Chapter 2, `CHAPTER2` (Exodus from Obra-Spira), Chapter 3, `CHAPTER3` (Invasion of Steca), Chapter 4, `CHAPTER4` (Invasion of the Minotaurus and Hamadalians), and Chapter 5, `CHAPTER5` (Invasion of the Taredesibans). His campaign is complete, and the campaigns it opens become available, once all five are won. Every campaign has five chapters (`CHAPTERS`). Primercer, Tyromairon, Tyronihlus and Tyrotaronus start the same way: Chapter 1 is the Apotheosis, on Lord Zark's side as in Obsidnia's, and Chapter 2 is the Exodus from Obra-Spira from their own army's side (`obraChapter`): Primercer leads his own forces as the third party, and the other three fight for Tyromairon's forces against Obsidnia. Tyronihlus's and Tyrotaronus's campaigns have all five chapters (see below); Primercer's and Tyromairon's have their first two so far. Once a campaign's written chapters are won, its pick list shows the next one as **Coming soon**, and it isn't complete, and opens nothing, until all five are won. So Tyromairon's campaign stays locked until Primercer's, Tyronihlus's and Tyrotaronus's each have all five. Gor'er'garen'dur, Alenia, Librae, Horpmala and Hamadalia IX have no campaigns and never will: they aren't in `STORIES`, so Campaign doesn't list them, and they are played in Free mode only. Picking an open character in Campaign gives a choice: **Continue: Chapter N** (when you have already won chapters of theirs since the game was opened), **Load progress…** (pick a save; each slot shows how far that character has got, and loading takes you straight to their next chapter's briefing, or back into the battle if it was saved mid-battle), or **Start from Chapter 1**. Starting over never loses progress you have already won. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
 
 ### Chapter 1 intro
 
@@ -208,6 +209,50 @@ Winning Chapter 5 in Campaign ends Obsidnia's campaign with his ending (`ending:
 Then the save screen comes up ("Obsidnia's campaign is complete!"), and from there you go back to the menu.
 
 It is all in `ending.js`: the shots are `SHOTS`, what happens in each is `act`, and the book's pages are `PAGES`. To watch it without winning Chapter 5, add `?ending=obsidnia` to the game's address and press Start on the title screen. Nothing is saved.
+
+## Tyronihlus's and Tyrotaronus's campaigns
+
+After the Apotheosis and the Exodus from Obra-Spira, both brothers fight on under Tyromairon, with Librae and each other, in the same three chapters (`DISCIPLE`, `OBRA_DEF` and `CONQRIX_WAR` in `index.html`). Tyromairon leads in all three; if he falls, you lose.
+
+### Chapter 3: The Disciple of Archamus
+
+Lord Zark has not been seen since the Apotheosis, and Tyromairon blames Archamus and Apolinothanatus. He storms the Solar Sanctum, with Primercer's forces marching beside his own.
+
+| Army | Leader | Officers |
+|---|---|---|
+| Tyromairon's Forces (you) | Tyromairon | Librae, Tyrotaronus, Tyronihlus |
+| Primercer's Forces (allied, at first) | Primercer | none |
+| Order of Archamus (enemy) | Archamus | sub-officers Heliodor, Solarian, Lumeron, Auricel and Phaethos |
+| Apolinothanatus's Forces (enemy) | Apolinothanatus | sub-officers Elpidion, Anastor and Photiel |
+
+Archamus's five acolytes wear his own form, each tinted a light of its own; Apolinothanatus's three are Oilkoumene. Apolinothanatus's army is ivory. The field has the Solar Sanctum but no scorched ground. Win by defeating Archamus.
+
+**Primercer changes sides** (`defect:'Primercer'`, `defectTo:'Archamus'`, in `battle.js`). After 200 seconds (`DEFECT_T`), or as soon as Apolinothanatus is beaten, Primercer gets a cutscene of his own, like an encounter: *"Tyromairon, you are so dull! Archamus, take me as your disciple!"* (one of three lines, `DEFECT_LINES`). Then he and his whole army go over to Archamus. He still leads them himself, under his own banner, and fights from where he stands. If he falls before then, he never changes sides. A save made after it keeps him on Archamus's side.
+
+### Chapter 4: Defense of Obra-Spira
+
+At night, under the same sky as the Battle of Timpur. Tyromairon holds Obra-Spira's castle with Librae, Tyrotaronus and Tyronihlus. Primercer, now Archamus's disciple, comes with his sub-officers Kaotheron, Ataxion, Dysnomar and Strobion, and will stop at nothing to destroy it.
+
+**The castle** (`castle:'Tyromairon'`, in `battle.js`). Tyromairon's HQ is a castle: high walls with battlements, great towers with slate roofs, a keep at the back with lit windows and its own flag, and fires at every gate. The ground round it is kept clear. Its strength is the CASTLE bar under the timer. Primercer's troops and officers head for it through its gates, and every attacker inside its walls wears it down: troopers a little, officers more, Primercer most of all. Primercer joins the assault himself after two and a half minutes (`CASTLE_CMD_T`). It never mends. Messages warn when it drops below 75%, 50% and 25%. If it falls, you lose.
+
+Win by defeating Primercer, or by holding the castle until time runs out (30 minutes): *Obra-Spira has held until dawn!!* (`timeWin` can now carry its own victory message.)
+
+### Chapter 5: War with the Conqrix Empire
+
+Tyromairon takes the war to Steca, against his brother Obsidnia, now Emperor of the Conqrix Empire.
+
+| Army | Leader | Officers |
+|---|---|---|
+| Tyromairon's Forces (you) | Tyromairon | Tyrotaronus, Librae, Tyronihlus |
+| Conqrix Empire (enemy) | Obsidnia | Alenia, Archamostra, Horpmala, Trigor'garen'dur, Gor'er'garen'dur |
+
+Win by defeating Obsidnia. Winning it completes the campaign.
+
+**Archamostra** is Obsidnia's son, an Oilkoumene on his father's model in a cobalt of his own (`of:'obsidnia'`, `tint`). He has his own encounter, defeat and retreat lines, his own moveset and GAME OVER colour, a Codex entry, and he can be played in Free mode.
+
+### In Free mode
+
+All three appear in Free mode once the chapter before them has been won, from either side. **The Disciple of Archamus** from the Order's side: defeat Tyromairon; Primercer changes sides to yours after 200 seconds. **Defense of Obra-Spira** from Primercer's side: win by destroying the castle (get your troops inside its walls) or defeating Tyromairon. **War with the Conqrix Empire** from the Conqrix side: defeat Tyromairon. If you play Primercer, he does not change sides.
 
 ## Saving and loading
 

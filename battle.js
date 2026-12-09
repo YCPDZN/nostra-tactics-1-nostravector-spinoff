@@ -15,6 +15,8 @@ const css=`
 .mor b{position:absolute;left:50%;top:-10px;translate:-50% 0;padding:0 10px;border-radius:8px;background:linear-gradient(#f4f4f4,#9a9aa4);border:1px solid #333;font:italic 700 11px/15px 'Archivo Narrow';letter-spacing:3px;color:#222}
 .mor .tr{position:absolute;left:9px;right:9px;top:8px;height:9px;border-radius:5px;background:linear-gradient(90deg,#ff3fb0,#ff1e2e);overflow:hidden;box-shadow:inset 0 1px 2px #000}
 .mor .tr i{display:block;height:100%;width:50%;background:linear-gradient(90deg,#0e2cff,#3a90ff);transition:width .4s}
+.cst{position:absolute;left:16px;top:46px;width:170px;display:none;font:italic 700 11px/1 'Archivo Narrow';letter-spacing:2px;color:#e8e2d0;text-shadow:1px 1px 0 #000}.cst.on{display:block}
+.cst .tr{margin-top:3px;height:8px;border:1px solid #000;background:#1a0a12;box-shadow:0 0 0 1px #8a8494}.cst .tr i{display:block;height:100%;width:100%;background:linear-gradient(#e8dcc0,#9a8a6a);transition:width .3s}.cst.low .tr i{background:linear-gradient(#ffb0a0,#d02818)}
 .tlead{position:absolute;right:18px;top:47px;text-align:right;font:italic 700 17px/1 'Archivo Narrow';letter-spacing:1px;text-transform:uppercase;white-space:nowrap;text-shadow:2px 2px 0 #000;transition:opacity .25s}
 .tlead i,.plead i{font-style:normal;margin-left:6px;color:#ffe23a;font-size:12px;letter-spacing:0;-webkit-text-stroke:0;text-shadow:1px 1px 0 #000}
 .tlead.dk,.plead.dk{-webkit-text-stroke:.6px rgba(255,236,255,.8);text-shadow:2px 2px 0 #000,0 0 4px rgba(255,255,255,.45)}
@@ -91,6 +93,7 @@ const stEl=document.createElement('style');stEl.textContent=css;document.head.ap
 const R=document.createElement('div');R.className='scr';R.id='s-battle';
 R.innerHTML=`<div class="btime chrome" id="bT">60:00</div>
 <div class="mor"><b>MORALE</b><div class="tr"><i id="bMor"></i></div></div>
+<div class="cst" id="bCst">CASTLE<div class="tr"><i></i></div></div>
 <div class="tlead" id="bTL"></div><div class="tname cteal" id="bTN"></div><div class="thp" id="bTH"><i></i></div>
 <canvas id="radar" width="128" height="128"></canvas><canvas id="wmap" width="416" height="312"></canvas><div class="comp" id="bComp">N</div><div class="mapk" id="bMapK"></div>
 <div class="msgs" id="bMsgs"></div>
@@ -280,6 +283,8 @@ function start(snap){
   const dot=(g,[x,z],r,col)=>{const [a,b]=OP([x,z]);g.fillStyle=col;g.beginPath();g.arc(a,b,r*ox,0,7);g.fill()};
   const camps=[{x:HA[0],z:HA[1],hw:80,hd:60},{x:HE[0],z:HE[1],hw:90,hd:70}];if(HT)camps.push({x:HT[0],z:HT[1],hw:70,hd:55});
   const SC_=camps.find(c=>c.x===SH[0]&&c.z===SH[1])||null,IC=camps.find(c=>c.x===IH[0]&&c.z===IH[1]);
+  /* the castle a chapter with castle defends: the HQ of that leader's side */
+  const CS=st.castle?camps[st.allyCmd===st.castle?0:1]:null;
   /* scorched blotches and craters */
   if(!NOSC)for(let i=0;i<70;i++){const a=rnd()*7,r=rnd()*230,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r];dot(og,p,6+rnd()*16,`rgba(20,8,6,${.18+rnd()*.25})`)}
   for(let i=0;i<26;i++){const p=[(rnd()-.5)*W*1.7,(rnd()-.5)*D*1.7],r=4+rnd()*7;dot(og,p,r+2.5,'rgba(70,52,30,.35)');dot(og,p,r,'rgba(28,20,12,.4)')}
@@ -315,14 +320,14 @@ function start(snap){
   /* keep the ground clear where units start, inside forts, on roads and in the river */
   const starts=[...M.allies,...M.enemies,...(M.thirds||[])].map(u=>[u.pos.x*SC,u.pos.z*SC]).concat(['ally','enemy','third'].flatMap(f=>(M.squads[f]||[]).map(p=>[p.x*SC,p.z*SC])));
   const inCamp=(x,z,m)=>camps.some(c=>Math.abs(x-c.x)<c.hw+m&&Math.abs(z-c.z)<c.hd+m);
-  const clear=(x,z,r=0)=>Math.abs(x)<W-8-r&&Math.abs(z)<D-8-r&&!inCamp(x,z,22+r)&&segD(x,z,river)>16+r&&roads.every(q=>segD(x,z,q)>12+r)&&starts.every(([a,b])=>Math.hypot(x-a,z-b)>14+r)&&pools.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+4+r);
+  const clear=(x,z,r=0)=>!(CS&&Math.abs(x-CS.x)<CS.hw+70+r&&Math.abs(z-CS.z)<CS.hd+70+r)&&Math.abs(x)<W-8-r&&Math.abs(z)<D-8-r&&!inCamp(x,z,22+r)&&segD(x,z,river)>16+r&&roads.every(q=>segD(x,z,q)>12+r)&&starts.every(([a,b])=>Math.hypot(x-a,z-b)>14+r)&&pools.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+4+r);
   const spot=(test,tries=60)=>{for(let i=0;i<tries;i++){const x=(rnd()-.5)*W*1.94,z=(rnd()-.5)*D*1.94;if(test(x,z))return [x,z]}return null};
   const tower=(x,z,r,h,band,mat)=>{const y=hB(x,z);own(new THREE.Mesh(new THREE.CylinderGeometry(r*.85,r,h,10),(mat||(band?dark:stone)).clone())).position.set(x,y+h/2-.5,z);
     if(band)own(new THREE.Mesh(new THREE.CylinderGeometry(r*.87,r*.87,.6,10),glow.clone())).position.set(x,y+h*.72,z);block(x,z,r+.6,{r,c:'rgba(220,210,190,.8)'})};
   const boulder=(x,z,r,mat)=>{const m=own(new THREE.Mesh(new THREE.IcosahedronGeometry(r,0),(mat||rock).clone()));m.position.set(x,hB(x,z)+r*.35,z);m.scale.y=.7;m.rotation.set(rnd()*3,rnd()*3,rnd()*3);block(x,z,r*.9+.4,{r,c:'rgba(60,46,30,.75)'})};
   const wallBox=(x0,z0,x1,z1,mat,h=7)=>{const cx=(x0+x1)/2,cz=(z0+z1)/2,w=Math.max(3,Math.abs(x1-x0)),d=Math.max(3,Math.abs(z1-z0));
     let lo=1e9,hi=-1e9;for(let i=0;i<=4;i++){const y=hB(lerp(x0,x1,i/4),lerp(z0,z1,i/4));lo=Math.min(lo,y);hi=Math.max(hi,y)}
-    const H=h+hi-lo+1.5;own(new THREE.Mesh(new THREE.BoxGeometry(w,H,d),mat.clone())).position.set(cx,lo-1.5+H/2,cz);boxes.push({x:cx,z:cz,hw:w/2,hd:d/2})};
+    const H=h+hi-lo+1.5;own(new THREE.Mesh(new THREE.BoxGeometry(w,H,d),mat.clone())).position.set(cx,lo-1.5+H/2,cz);boxes.push({x:cx,z:cz,hw:w/2,hd:d/2});return hi+h};
   /* flags in each army's colour */
   const flagGeo=new THREE.PlaneGeometry(4.2,2.6);flagGeo.translate(2.1,0,0);
   const flag=(x,z,hex,h=11)=>{const y=hB(x,z),p=own(new THREE.Mesh(new THREE.CylinderGeometry(.14,.18,h,5),dark.clone()));p.position.set(x,y+h/2,z);
@@ -332,8 +337,31 @@ function start(snap){
     for(const sx of[-1,1])for(const sz of[-1,1]){tower(x+sx*hw,z+sz*hd,3.4,13,false,mat);flag(x+sx*hw,z+sz*hd,hex,19)}
     for(const s of[-1,1]){flag(x+s*(g+2),z-hd-3,hex);flag(x+s*(g+2),z+hd+3,hex);flag(x-hw-3,z+s*(g+2),hex);flag(x+hw+3,z+s*(g+2),hex)}};
   const colFor=(n,a)=>st.cols?.[n]||C.forceCol(n,a),colOf=hq=>hq===HA?colFor(st.allyCmd,true):hq===HT?colFor(st.thirdCmd,false):colFor(st.enemyCmd,false);
-  if(SC_)fort(SC_,marble,colOf(SH));fort(IC,basalt,colOf(IH));
-  for(const c of camps)if(c!==SC_&&c!==IC)fort(c,stone,colOf([c.x,c.z].join()===HA.join()?HA:HT));
+  /* the castle a chapter with castle defends (the HQ of that leader's side): high walls with battlements, great towers,
+     a keep at the back with lit windows, and fires at its gates */
+  const castle=(c,hex)=>{const g=11,{x,z,hw,hd}=c,cm=LM(0xb4b0c0),roof=LM(0x2c2a3a),H=13;
+    /* battlements along the top of a wall (top: the height of its top) */
+    const merlons=(x0,z0,x1,z1,top)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.floor(L/4.2);for(let i=0;i<=n;i++){const t=i/n;own(new THREE.Mesh(new THREE.BoxGeometry(1.8,1.8,1.8),cm.clone())).position.set(lerp(x0,x1,t),top+.9,lerp(z0,z1,t))}};
+    const cwall=(x0,z0,x1,z1)=>merlons(x0,z0,x1,z1,wallBox(x0,z0,x1,z1,cm,H));
+    for(const s of[-1,1]){cwall(x-hw,z+s*hd,x-g,z+s*hd);cwall(x+g,z+s*hd,x+hw,z+s*hd);cwall(x+s*hw,z-hd,x+s*hw,z-g);cwall(x+s*hw,z+g,x+s*hw,z+hd)}
+    const turret=(tx,tz,r,h)=>{const y=hB(tx,tz);own(new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.1,h,10),cm.clone())).position.set(tx,y+h/2-1,tz);own(new THREE.Mesh(new THREE.ConeGeometry(r*1.3,r*2.2,10),roof.clone())).position.set(tx,y+h-1+r*1.1,tz);block(tx,tz,r+.6,{r,c:'rgba(220,210,190,.8)'})};
+    for(const sx of[-1,1])for(const sz of[-1,1]){turret(x+sx*hw,z+sz*hd,5,22);flag(x+sx*hw,z+sz*hd,hex,32)}
+    for(const s of[-1,1]){turret(x+s*(g+3),z-hd,3.2,17);turret(x+s*(g+3),z+hd,3.2,17);turret(x-hw,z+s*(g+3),3.2,17);turret(x+hw,z+s*(g+3),3.2,17)}
+    /* the keep, at the back of the castle (away from the enemy) */
+    const bk=c===camps[0]?-1:1,kx=x+toE.x*bk*34,kz=z+toE.y*bk*34,K=14,y0=hB(kx,kz);
+    const kt=wallBox(kx-K,kz-K,kx+K,kz+K,cm,26);
+    for(const sx of[-1,1])for(const sz of[-1,1])turret(kx+sx*K,kz+sz*K,3.6,kt-y0+8);
+    for(const [ax,az,bx,bz] of [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]])merlons(kx+ax*K*.86,kz+az*K*.86,kx+bx*K*.86,kz+bz*K*.86,kt);
+    const win=new THREE.MeshBasicMaterial({color:0xffc860});
+    for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]])for(const yy of [9,17])for(const o of [-6,0,6]){const w=own(new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.4),win.clone()));
+      w.position.set(kx+nx*(K+.06)+nz*o,y0+yy,kz+nz*(K+.06)+nx*o);w.rotation.y=Math.atan2(nx,nz)}
+    flag(kx,kz,hex,40);
+    /* the glow of its fires and windows on its walls */
+    const gl=new THREE.PointLight(0xffa050,st.night?1.6:.6,190,1);gl.position.set(x,hB(x,z)+24,z);world.add(gl);
+    /* fires at its gates, lit once the braziers below are defined */
+    c.fires=[];for(const [gx,gz] of [[x-hw,z],[x+hw,z],[x,z-hd],[x,z+hd]])for(const s of[-1,1])c.fires.push([gx===x?gx+s*(g+3):gx+Math.sign(gx-x)*6,gz===z?gz+s*(g+3):gz+Math.sign(gz-z)*6])};
+  if(SC_)fort(SC_,marble,colOf(SH));if(IC===CS)castle(IC,colOf(IH));else fort(IC,basalt,colOf(IH));
+  for(const c of camps)if(c!==SC_&&c!==IC){const hx=colOf([c.x,c.z].join()===HA.join()?HA:HT);c===CS?castle(c,hx):fort(c,stone,hx)}
   /* the Sanctum spire with its sun */
   if(SC_){const [x,z]=[SC_.x,SC_.z],y=hB(x,z);own(new THREE.Mesh(new THREE.CylinderGeometry(3.4,6,46,12),marble.clone())).position.set(x,y+22,z);
     for(const k of[.25,.55,.85])own(new THREE.Mesh(new THREE.CylinderGeometry(lerp(6,3.4,k)+.25,lerp(6,3.4,k)+.25,1.1,12),gold.clone())).position.set(x,y+46*k-1,z);
@@ -346,6 +374,7 @@ function start(snap){
   const fireMat=(()=>{const [c,g]=C.cvs(32,64),gr=g.createRadialGradient(16,44,0,16,40,30);gr.addColorStop(0,'#fff6c0');gr.addColorStop(.3,'rgba(255,190,60,.95)');gr.addColorStop(.7,'rgba(255,90,10,.5)');gr.addColorStop(1,'rgba(255,40,0,0)');g.fillStyle=gr;g.fillRect(0,0,32,64);return new THREE.SpriteMaterial({map:C.tex(c),blending:THREE.AdditiveBlending,depthWrite:false})})();
   const brazier=(x,z)=>{const y=hB(x,z);own(new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,2.6,6),dark.clone())).position.set(x,y+1.3,z);own(new THREE.Mesh(new THREE.CylinderGeometry(1.1,.5,.8,8),gold.clone())).position.set(x,y+2.9,z);
     const f=new THREE.Sprite(fireMat);f.position.set(x,y+4.1,z);world.add(f);const ph=rnd()*9;fx.push(t=>{const s=1+Math.sin(t*13+ph)*.12+Math.sin(t*7.3+ph)*.1;f.scale.set(2.2*s,3.4*s,1)});block(x,z,1.2)};
+  if(CS)for(const [x,z] of CS.fires)brazier(x,z);
   if(SC_)[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const c=SC_;for(const s of[-1,1]){const gx=c.x+a*(c.hw+5)+(b?s*14:0),gz=c.z+b*(c.hd+5)+(a?s*14:0);brazier(gx,gz)}});
   if(SC_)for(const s of[-1,1])for(const t of[-1,1])brazier(SC_.x+s*20,SC_.z+t*16);
   const obeliskGeo=(()=>{const g=new THREE.CylinderGeometry(.7,1.2,9,4);g.translate(0,4.5,0);g.rotateY(Math.PI/4);return g})(),capGeo=(()=>{const g=new THREE.ConeGeometry(.75,1.6,4);g.translate(0,9.8,0);g.rotateY(Math.PI/4);return g})();
@@ -486,6 +515,11 @@ function start(snap){
   /* the loose troop blocks on the briefing map hold their ground, for each side's commander */
   ['ally','enemy','third'].forEach(f=>(M.squads[f]||[]).forEach(p=>squad({faction:f,force:forceOf(f),pos:new THREE.Vector3(p.x*SC,0,p.z*SC)},6)));
   B.allyCmd=B.units.find(u=>u.faction==='ally'&&u.cmd);B.enemyCmd=B.units.find(u=>u.faction==='enemy'&&u.cmd);B.thirdCmd=B.units.find(u=>u.faction==='third'&&u.cmd);
+  /* the castle (a chapter with castle): who holds it and who attacks it */
+  if(CS){const atk=st.allyCmd===st.castle?'enemy':'ally';B.castle={c:CS,atk,def:atk==='enemy'?'ally':'enemy',hp:100,lv:0}}$('#bCst').classList.toggle('on',!!CS);
+  /* a chapter with defect: the officer who changes sides part way through, and the side he goes over to */
+  if(st.defect){const u=B.units.find(v=>v.name===st.defect&&v.kind!=='grunt'),A=B.units.find(v=>v.name===st.defectTo&&v.kind!=='grunt');
+    if(u&&A&&u!==B.P&&u.faction!==A.faction&&u.force.lead===u){B.defU=u;B.defA=A;B.defAp=B.units.find(v=>v.name==='Apolinothanatus'&&v.kind!=='grunt')}}
   B.n0=B.units.length;B.bridges0=bridges.slice();
   B.items=[];{const ir=C.mulberry(st.seed*7+11),ok=(x,z)=>Math.abs(x)<W-20&&Math.abs(z)<D-20&&segD(x,z,river)>18&&!boxes.some(b=>Math.abs(x-b.x)<b.hw+4&&Math.abs(z-b.z)<b.hd+4)&&near(x,z).every(b=>Math.hypot(x-b.x,z-b.z)>b.r+2);
     for(let n=0,i=0;n<12&&i<600;i++){const x=(ir()-.5)*W*1.8,z=(ir()-.5)*D*1.8;if(!ok(x,z))continue;addItem(x,z,n<2);n++}}
@@ -507,7 +541,7 @@ function start(snap){
    Troopers sent in as reinforcements are added again after the starting units. */
 function snapshot(){
   const idx=new Map(B.units.map((u,i)=>[u,i])),r=(x,k=100)=>Math.round(x*k)/k;
-  return {v:1,n0:B.n0,time:r(B.time),t:r(B.t),ko:B.ko,offKills:B.offKills,vec:r(B.vec),spawnT:r(B.spawnT),dm:B.dm,bridgeDone:!!B.bridgeDone,fire:!!B.fireDone,
+  return {v:1,n0:B.n0,time:r(B.time),t:r(B.t),ko:B.ko,offKills:B.offKills,vec:r(B.vec),spawnT:r(B.spawnT),dm:B.dm,bridgeDone:!!B.bridgeDone,fire:!!B.fireDone,defect:!!B.defected,castle:B.castle?r(B.castle.hp):null,
     gone:B.bridges0.filter(b=>!B.bridges.includes(b)).map(b=>[b[0],b[1]]),mor:B.forces.map(f=>f.mor),items:B.items.map(it=>[r(it.x),r(it.z),it.big?1:0]),
     units:B.units.map((u,i)=>{const o={x:r(u.pos.x),z:r(u.pos.z),y:r(u.yaw,1000),hp:r(u.hp,10)};
       if(u.dead||u.leaving)o.d=1;if(u.retreated)o.r=1;if(u.met)o.m=1;
@@ -522,6 +556,9 @@ function restore(s){
   $('#bKO').textContent=B.ko;
   /* Timpur after the fire: the camp burns and the duplicates' armies exist before morale and units are put back */
   if(s.fire&&B.st.tareFire&&B.enemyCmd){B.fireDone=true;igniteCamp(true);tareForces()}
+  /* the officer who changed sides is on his new side before the units are put back */
+  if(s.defect&&B.defU)applyDefect(true);
+  if(B.castle&&s.castle!=null){B.castle.hp=s.castle;B.castle.lv=castleLv(s.castle)}
   (s.mor||[]).forEach((m,i)=>{if(B.forces[i])B.forces[i].mor=m});
   if(Array.isArray(s.items)){clearItems();for(const [x,z,b] of s.items)addItem(x,z,b)}
   for(const [x,z] of s.gone||[]){const i=B.bridges.findIndex(b=>Math.abs(b[0]-x)<.01&&Math.abs(b[1]-z)<.01);if(i<0)continue;
@@ -673,7 +710,7 @@ function end(win,why){
 }
 /* the GAME OVER picture: the character you played, kneeling in defeat in their army's colour, over embers and a fallen standard */
 /* each character's own colour for their GAME OVER screen */
-const GO_COL={'Hamadalia IX':'#28c8c0','Horpmala':'#ff5a14','Alenia':'#a050f0','Librae':'#c45a8a',"Gor'er'garen'dur":'#c08a3a','Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4'};
+const GO_COL={'Hamadalia IX':'#28c8c0','Horpmala':'#ff5a14','Alenia':'#a050f0','Librae':'#c45a8a','Archamostra':'#3a6ae8',"Gor'er'garen'dur":'#c08a3a','Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4'};
 const mixHex=(h,w)=>{const n=parseInt(h.slice(1),16),f=c=>Math.round(c+(255-c)*w);return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`};
 function goFigure(id,col){
   const u=modelUnit(id);if(!u)return null;
@@ -777,6 +814,9 @@ function ai(u,dt){
     else u.yaw+=angD(Math.atan2(T.pos.x-u.pos.x,T.pos.z-u.pos.z),u.yaw)*Math.min(1,dt*6);
     const wait=onP&&P.down>0;
     if(d<=u.reach+(onP?.25:0)&&u.cd<=0&&u.atkT<=0&&!wait){u.mv=u.kind==='grunt'?null:nextMove(u,u.mvI=(u.mvI||0)+1);u.atkD=u.atkT=u.mv?u.mv.d*1.1:onP?.38:.42;u.hitDone=false;u.cd=onP?.7+Math.random()*.9:(u.kind==='grunt'?1.7:1.05)+Math.random()*(u.kind==='grunt'?1.4:.6)}
+  }else if(B.castle&&B.castle.hp>0&&u.faction===B.castle.atk&&B.t>4&&(!u.cmd||B.t>CASTLE_CMD_T)){
+    /* the siege: the attackers make for the castle, through its gates, and stay inside its walls */
+    const [gx,gz]=castleGoal(u);moveTo(u,gx,gz,u.speed*(u.kind==='grunt'?.9:.75),dt,1.5);
   }else if(u.kind==='grunt'){
     const l=alive(u.leader)?u.leader:null;
     if(l)moveTo(u,l.pos.x+u.off.x,l.pos.z+u.off.y,u.speed*.8,dt,1.2);
@@ -960,6 +1000,15 @@ const MOVES={
     {d:.6,h:.7,dm:2.2,arc:Math.PI,rng:4.3,kb:13,st:3,y:[[0,0],[.45,1],[.7,0]],rA:[[0,0],[.45,-3],[.7,-.3],[1,0]],lA:[[0,0],[.45,-3],[.7,-.3],[1,0]],ln:[[0,0],[.45,-.2],[.7,.5],[1,0]],rL:[[0,0],[.45,-.5],[.7,0]]}],
     c:{d:.42,h:.6,dm:1.6,arc:.9,rng:4.2,kb:12,st:20,ln:[[0,0],[.2,.55],[.7,.55],[1,0]],rA:[[0,0],[.2,-1.6],[.8,-1.6],[1,0]],lA:[[0,0],[.2,.6],[.8,.6],[1,0]],rL:[[0,0],[.25,-.6],[.8,-.6],[1,0]],lL:[[0,0],[.25,.5],[.8,.5],[1,0]]},
     v:{rA:-2.4,lA:.5,ln:.15}},
+  /* Archamostra, Obsidnia's son: his father's crushing blows, but quicker. A rising cut, a hammer-fist, a spinning
+     cleave, then a leap that brings both fists down on everyone around him; his charge is a shoulder-first ram */
+  archamostra:{n:[
+    {d:.32,h:.55,dm:1,arc:1.1,st:4,rA:[[0,.3],[.3,.5],[.55,-2.4],[1,0]],ln:[[0,0],[.3,.15],[.55,-.15],[1,0]],tw:[[0,-.3],[.55,.3],[1,0]]},
+    {d:.36,h:.55,dm:1.15,arc:1,st:3,lA:[[0,0],[.3,-2.8],[.55,-.2],[1,0]],ln:[[0,0],[.3,-.1],[.55,.35],[1,0]],tw:[[0,.2],[.55,-.25],[1,0]]},
+    {d:.44,h:[.4,.7],dm:.9,arc:Math.PI,rng:3.8,st:2,rA:[[0,-1.5],[1,-1.5]],lA:[[0,-1.5],[1,-1.5]],tw:[[0,0],[.9,T2]],ln:[[0,0],[.5,.2],[1,0]]},
+    {d:.62,h:.72,dm:2.3,arc:Math.PI,rng:4.3,kb:13,st:2,rA:[[0,0],[.45,-3.1],[.72,-.2],[1,0]],lA:[[0,0],[.45,-3.1],[.72,-.2],[1,0]],y:[[0,0],[.45,1.2],[.72,0],[1,0]],ln:[[0,0],[.45,-.2],[.72,.5],[1,0]],rL:[[0,0],[.45,-.6],[.72,0]],lL:[[0,0],[.45,-.6],[.72,0]]}],
+    c:{d:.52,h:.55,dm:1.6,arc:1.2,rng:3.8,kb:15,st:17,ln:[[0,0],[.2,.6],[.8,.6],[1,0]],tw:[[0,0],[.2,-.6],[.8,-.6],[1,0]],rA:[[0,0],[.2,.5],[.8,.5],[1,0]],lA:[[0,0],[.2,-.8],[.8,-.8],[1,0]]},
+    v:{rA:-3,lA:-2.2,ln:-.15}},
   /* Taredesiba I, the Emperor: the quickest fighter on the field. A trained martial artist's jab, cross, front kick and roundhouse */
   taredesiba:{n:[
     {d:.22,h:.5,dm:.7,arc:.9,st:4,rA:[[0,0],[.45,-1.6],[1,0]],lA:[[0,-.55],[1,-.55]],tw:[[0,0],[.45,-.25],[1,0]]},
@@ -1017,6 +1066,7 @@ const LINES={ /* three per officer, one picked at random; the same in every chap
   'Alenia':['The Conqrix Empire has an Empress. You will learn her name.','This staff has broken stronger foes than you. Kneel.','The crystal sees your fear. So do I.'],
   "Alenia@Gor'er'garen'dur":['Steca is ours. You will not take it while I stand.','The crystal remembers every invader. You will not be the last.','Turn back, invader. This world has an Empress.'],
   'Librae':['My husband\'s enemies are mine. You chose badly.','For Tyromairon, I will cut you down.','Tyromairon sees everything. So do I.'],
+  'Archamostra':['I am Obsidnia\'s son. Everything you have built will break, as he promised!','My father taught me destruction. Let me show you what I learned!','Steca is my home. Leave it, or leave it in pieces!'],
   'Librae@Archamus':['I fight for Archamus today. Not even my husband will stop me.','Tyromairon stands with his father. I stand here.','The Sanctum will not fall while I guard it.']};
 const DEFEAT_LINES={ /* last words, three per officer */
   'Archamus':['The light… dims… but it will rise again.','Brother… you have not won… not truly.','The Apotheosis… left unfinished…'],
@@ -1034,6 +1084,7 @@ const DEFEAT_LINES={ /* last words, three per officer */
   'Taredesiba I':['Archamus… I go to your light.','My people… will remember…','My Empire… carry on without me…'],
   'Alenia':['The crystal… goes dark…','I was… an Empress…','My light… fading…'],
   "Alenia@Gor'er'garen'dur":['The crystal… goes dark…','Steca… forgive me…','Gor\'er\'garen\'dur… hold them…'],
+  'Archamostra':['Father… I wasn\'t strong enough…','Tell my father… I did not run…','So this… is what ruin feels like…'],
   'Librae':['Tyromairon… I\'m sorry…','So this… is where I fall…','Husband… remember me…']};
 const RETREAT_LINES={ /* falling back, three per officer */
   'Archamus':['I must withdraw… the Apotheosis must not fail!','Fall back! Guard the Sanctum!','This is not over. The light will return.'],
@@ -1051,9 +1102,10 @@ const RETREAT_LINES={ /* falling back, three per officer */
   'Taredesiba I':['I must regroup! By Archamus\'s light, I will return!','Fall back! The Empire must survive!','This is not the end of the Taredesibans!'],
   'Alenia':['I must withdraw… the crystal needs time.','Fall back! The Empire still needs its Empress.','You have not seen the last of me.'],
   'Librae':['I must fall back… this is not over.','Not today. I withdraw.','You fight well. I will remember it.'],
+  'Archamostra':['I fall back, Father! This isn\'t over!','Not yet… I will be stronger next time!','Retreat! I will return for you!'],
   'Librae@Tyromairon':['Tyromairon, I fall back to you!','Husband, I must withdraw!','Not today. I withdraw to my husband\'s side.']};
 const pick=(T,u,d)=>{const l=T[u.name+'@'+u.army]||T[u.name]||[d];return l[Math.floor(Math.random()*l.length)]};
-const CUT={fadeIn:.45,hold:.35,show:4.2,fadeOut:.4,back:.3},SHOW={meet:4.2,defeat:4.3,retreat:4.6};
+const CUT={fadeIn:.45,hold:.35,show:4.2,fadeOut:.4,back:.3},SHOW={meet:4.2,defeat:4.3,retreat:4.6,defect:4.8};
 /* officer cutscenes: meeting them (meet), falling back when beaten in the campaign (retreat) and their defeat in free mode (defeat). One at a time; others wait their turn */
 function startCut(u,kind='meet',src=null){
   u.met=true;
@@ -1107,7 +1159,7 @@ function cutFrame(dt){
   const c=B.cut,u=c.u,P=B.P;c.t+=dt;
   /* gamepad: A, X or Start skips */
   try{const p=[...(navigator.getGamepads?.()||[])].find(Boolean);if(p){const b=p.buttons||[],now=!!(b[0]?.pressed||b[2]?.pressed||b[9]?.pressed);if(now&&!c.padPrev.s)skipCut();c.padPrev.s=now}}catch(e){}
-  const t1=CUT.fadeIn,t2=t1+CUT.hold,t3=t2+c.show,t4=t3+CUT.fadeOut,t5=t4+CUT.back,t=c.t,K=c.kind;
+  const t1=CUT.fadeIn,t2=t1+CUT.hold,t3=t2+c.show,t4=t3+CUT.fadeOut,t5=t4+CUT.back,t=c.t,K=c.kind,MT=K==='meet'||K==='defect'; /* MT: a standing shot (meeting them, or changing sides) */
   let blk;
   if(t<t1)blk=t/t1;
   else if(t<t2)blk=1;
@@ -1120,12 +1172,12 @@ function cutFrame(dt){
     c.ph=1;$('#s-battle').classList.add('cutting');
     {const f=u===P?c.src:P;if(f&&f!==u)u.yaw=Math.atan2(f.pos.x-u.pos.x,f.pos.z-u.pos.z)}u.atkT=0;u.kb.set(0,0);
     const col=u.force.col;const cl=$('#bCL');cl.innerHTML=esc(u.army);cl.style.color=col;cl.classList.toggle('dk',C.isDark(col));
-    const line=K==='defeat'?pick(DEFEAT_LINES,u,'Defeated…'):K==='retreat'?pick(RETREAT_LINES,u,'Fall back!'):pick(LINES,u,'You will go no further!');
+    const line=K==='defect'?pick(DEFECT_LINES,u,'I fight for someone else now!'):K==='defeat'?pick(DEFEAT_LINES,u,'Defeated…'):K==='retreat'?pick(RETREAT_LINES,u,'Fall back!'):pick(LINES,u,'You will go no further!');
     $('#bCN').textContent=u.name;$('#bCQ').textContent=C.S.subs==='Off'?'':'"'+line+'"';
     for(const v of B.units)if(!v.gone)v.root.visible=v.pos.distanceTo(u.pos)<120;
     u.root.visible=true;c.home=u.pos.clone();c.yaw0=u.yaw;
   }
-  if(c.ph===1&&t>=t2+.45){c.ph=2;$('#bCL').classList.add('on');$('#bCN').classList.add('on');if(K==='meet'){C.sfx.ok();spark(u.pos,true)}else C.blip(K==='defeat'?180:300,K==='defeat'?60:160,.5,'triangle',.07)}
+  if(c.ph===1&&t>=t2+.45){c.ph=2;$('#bCL').classList.add('on');$('#bCN').classList.add('on');if(MT){C.sfx.ok();spark(u.pos,true);if(K==='defect')C.blip(520,80,.7,'sawtooth',.07)}else C.blip(K==='defeat'?180:300,K==='defeat'?60:160,.5,'triangle',.07)}
   if(c.ph===2&&t>=t2+1.1){c.ph=3;$('#bCQ').classList.add('on')}
   if(c.ph<9&&t>=t4){c.ph=9;const H=u.rig.head;if(H)H.o.rotation.x=H.r.x;$('#s-battle').classList.remove('cutting');['#bCL','#bCN','#bCQ'].forEach(s=>$(s).classList.remove('on'));B.snap=true;
     if(K==='defeat'){u.deadT=Math.max(u.deadT,.6);u.root.rotation.x=-Math.PI/2}
@@ -1135,19 +1187,19 @@ function cutFrame(dt){
   if(c.ph>=1&&c.ph<9){
     /* the shot: low and in front of the officer, slowly closing in and swinging round as they strike a pose */
     /* swing the shot round to an angle where no wall or rock is in the way */
-    if(c.aOff===undefined){const O=K==='retreat'?c.home:u.pos,Y0=K==='meet'?u.yaw:c.yaw0,path=K==='meet'?[[-.55,4.6],[.35,3.3],[-.1,4]]:[[.4,5.2],[-.1,4.4],[.15,4.8]];
+    if(c.aOff===undefined){const O=K==='retreat'?c.home:u.pos,Y0=MT?u.yaw:c.yaw0,path=MT?[[-.55,4.6],[.35,3.3],[-.1,4]]:[[.4,5.2],[-.1,4.4],[.15,4.8]];
       const clear=(px,pz)=>!B.boxes.some(b=>Math.abs(px-b.x)<b.hw+1.2&&Math.abs(pz-b.z)<b.hd+1.2)&&!B.near(px,pz).some(q=>Math.hypot(px-q.x,pz-q.z)<q.r+1);
       c.aOff=[0,.7,-.7,1.4,-1.4,2.2,-2.2,Math.PI].find(o=>path.every(([an,d])=>{const y=Y0+o+an;return [1,.5].every(m=>clear(O.x+Math.sin(y)*d*m,O.z+Math.cos(y)*d*m))}))??0}
-    const k=clamp((t-t2)/c.show),Y=(K==='meet'?u.yaw:c.yaw0)+c.aOff,f=[Math.sin(Y),Math.cos(Y)],sd=[f[1],-f[0]],a=K==='meet'?lerp(-.55,.35,k):lerp(.4,-.1,k),dist=K==='meet'?lerp(4.6,3.3,k):lerp(5.2,4.4,k);
+    const k=clamp((t-t2)/c.show),Y=(MT?u.yaw:c.yaw0)+c.aOff,f=[Math.sin(Y),Math.cos(Y)],sd=[f[1],-f[0]],a=MT?lerp(-.55,.35,k):lerp(.4,-.1,k),dist=MT?lerp(4.6,3.3,k):lerp(5.2,4.4,k);
     const H0=K==='retreat'?c.home:u.pos,cx=H0.x+(f[0]*Math.cos(a)+sd[0]*Math.sin(a))*dist,cz=H0.z+(f[1]*Math.cos(a)+sd[1]*Math.sin(a))*dist;
-    cam.position.set(cx,u.pos.y+(K==='meet'?lerp(.7,1.15,k):lerp(1.3,1.7,k)),cz);
+    cam.position.set(cx,u.pos.y+(MT?lerp(.7,1.15,k):lerp(1.3,1.7,k)),cz);
     /* frame the officer right of centre, leaving the left for their name */
-    {const dx=H0.x-cx,dz=H0.z-cz,l=Math.hypot(dx,dz)||1,rx=-dz/l,rz=dx/l,o=.95;cam.lookAt(H0.x-rx*o,u.pos.y+(K==='defeat'?lerp(1.3,.8,clamp((t-t2-2.6)/1)):K==='meet'?lerp(1.55,1.4,k):1.3),H0.z-rz*o);
+    {const dx=H0.x-cx,dz=H0.z-cz,l=Math.hypot(dx,dz)||1,rx=-dz/l,rz=dx/l,o=.95;cam.lookAt(H0.x-rx*o,u.pos.y+(K==='defeat'?lerp(1.3,.8,clamp((t-t2-2.6)/1)):MT?lerp(1.55,1.4,k):1.3),H0.z-rz*o);
       /* nobody stands between the camera and the officer */
       for(const v of B.units){if(v===u||v.gone)continue;const px=v.pos.x-cx,pz=v.pos.z-cz,along=(px*dx+pz*dz)/l,side=Math.abs(px*dz-pz*dx)/l;
         v.root.visible=v.pos.distanceTo(u.pos)<120&&!(along>-1.5&&along<l+.6&&side<1.6)&&Math.hypot(px,pz)>2.2}}
     const R=u.rig,set=(n,x)=>{const q=R[n];if(q)q.o.rotation.x=q.r.x+x};
-    if(K!=='meet'){officerPose(u,c,t-t2,dt);for(const k of sparks){if(!k.s.visible)continue;k.t-=dt;const sc=(k.big?2.2:1.3)*Math.max(0,k.t)/(k.big?.32:.2);k.s.scale.setScalar(.2+sc);if(k.t<=0)k.s.visible=false}C.renderer.render(scene,cam);return}
+    if(!MT){officerPose(u,c,t-t2,dt);for(const k of sparks){if(!k.s.visible)continue;k.t-=dt;const sc=(k.big?2.2:1.3)*Math.max(0,k.t)/(k.big?.32:.2);k.s.scale.setScalar(.2+sc);if(k.t<=0)k.s.visible=false}C.renderer.render(scene,cam);return}
     const raise=clamp((t-t2)/.5),strike=clamp((t-t2-.5)/.25);
     set('rightArm',lerp(lerp(0,-2.8,raise),-1.45,strike));set('leftArm',lerp(0,-.5,raise));set('leftLeg',-.18*raise);set('rightLeg',.22*raise);
     if(R.head)R.head.o.rotation.x=R.head.r.x-.12*raise;
@@ -1363,12 +1415,41 @@ function fireFrame(dt){
   for(const f of B.fx)f(B.t);
   C.renderer.render(scene,cam);
 }
+/* ---------------- The Defense of Obra-Spira: the castle ----------------
+   A chapter with castle:'Leader' gives that leader's HQ high walls, towers and a keep. The other side's troops head
+   for it, through its gates, and every attacker inside its walls wears it down (officers more than troopers, their
+   leader most of all, who joins the assault after CASTLE_CMD_T seconds). It does not mend. If it falls, its
+   defenders lose; hold it until time runs out (timeWin) and they win */
+const CASTLE_CMD_T=150,CASTLE_MSG=['The castle is under siege!!','The castle walls are cracking!!','The castle is about to fall!!'];
+const castleLv=hp=>hp<25?3:hp<50?2:hp<75?1:0;
+function castleGoal(u){const c=B.castle.c,dx=u.pos.x-c.x,dz=u.pos.z-c.z;
+  if(Math.abs(dx)<c.hw-3&&Math.abs(dz)<c.hd-3)return [c.x+u.off.x*4,c.z+u.off.y*4];
+  /* outside: to the gate on this side, then through it */
+  const sx=Math.abs(dx)/c.hw>Math.abs(dz)/c.hd,sg=Math.sign(sx?dx:dz)||1,ox=sx?c.x+sg*(c.hw+9):c.x,oz=sx?c.z:c.z+sg*(c.hd+9);
+  if(Math.hypot(u.pos.x-ox,u.pos.z-oz)<7||(sx?Math.abs(dz)<6&&Math.abs(dx)<c.hw+10:Math.abs(dx)<6&&Math.abs(dz)<c.hd+10))return [sx?c.x+sg*(c.hw-14):c.x,sx?c.z:c.z+sg*(c.hd-14)];
+  return [ox,oz]}
+function castleFrame(dt){const K=B.castle,c=K.c;if(K.hp<=0||B.over)return;let d=0;
+  for(const u of B.units){if(!alive(u)||u.faction!==K.atk||u.leaving)continue;if(Math.abs(u.pos.x-c.x)>c.hw-2||Math.abs(u.pos.z-c.z)>c.hd-2)continue;
+    d+=u.kind==='grunt'?.04:u.cmd?.6:.25}
+  if(!d)return;K.hp=Math.max(0,K.hp-d*dt*(K.atk==='enemy'?B.dm:1));
+  const lv=castleLv(K.hp);if(lv>K.lv&&K.hp>0){K.lv=lv;say(CASTLE_MSG[lv-1])}
+  if(K.hp<=0){C.blip(110,40,1.2,'sawtooth',.1);K.def==='ally'?end(false,'The castle has fallen…'):end(true,'The castle has fallen!!')}}
+/* ---------------- The Disciple of Archamus: Primercer changes sides ----------------
+   In a chapter with defect, after DEFECT_T seconds, or as soon as Apolinothanatus is beaten, the officer named goes
+   over to the side of defectTo with his whole army, in a cutscene of his own. He keeps leading it, from where he
+   stands. If he falls before then, he never changes sides */
+const DEFECT_T=200,DEFECT_LINES={'Primercer':['Tyromairon, you are so dull! Archamus, take me as your disciple!','Sorry, brother. Chaos goes wherever it\'s most fun… and today that\'s Archamus!','Surprise! I serve Archamus now. Didn\'t see that coming, did you?']};
+function applyDefect(quiet){const u=B.defU,f=u.force,to=B.defA.faction;B.defected=true;f.side=to;
+  for(const v of B.units)if(v.force===f){v.faction=to;v.target=null;if(v.kind!=='grunt')v.home.set(v.pos.x,v.pos.z)}
+  for(const v of B.units)if(v.target&&v.target.faction===v.faction)v.target=null;
+  if(B.lastHit?.faction==='ally')B.lastHit=null;
+  if(!quiet){say(`${nm(u)} has gone over to ${nm(B.defA)}!!`);say(to==='ally'?`${nm(u)}'s forces now fight on your side!!`:`${nm(u)}'s forces have turned against you!!`)}}
 function frame(dt,t){
   if(!B)return;
   if(B.paused){C.renderer.render(scene,cam);return}
   if(B.cut){B.cut.kind==='bridge'?bridgeFrame(dt):B.cut.kind==='fire'?fireFrame(dt):cutFrame(dt);return}
   B.t+=dt;
-  if(!B.over){B.time-=dt;if(B.time<=0){B.time=0;B.st.timeWin?end(true,'The Apotheosis is complete!!'):end(false,'Time is up…')}}
+  if(!B.over){B.time-=dt;if(B.time<=0){B.time=0;B.st.timeWin?end(true,typeof B.st.timeWin==='string'?B.st.timeWin:'The Apotheosis is complete!!'):end(false,'Time is up…')}}
   const m=Math.floor(B.time/60),s=Math.floor(B.time%60);$('#bT').textContent=`${m}:${String(s).padStart(2,'0')}`;
   B.helpT+=dt;if(B.helpT>7)$('#bHelp').style.opacity=0;
   for(const u of B.units)u.moving=0;
@@ -1381,6 +1462,7 @@ function frame(dt,t){
     if(n<46){const ec=B.fireDone?(l=>l[Math.floor(Math.random()*l.length)])([B.enemyCmd,...B.units.filter(u=>u.dupe&&alive(u))]):B.enemyCmd;for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;spawnGrunt(ec.force,ec,ec.pos.x+Math.cos(a)*6,ec.pos.z+Math.sin(a)*6)}
       say(`<span class="e">Order of Archamus</span> reinforcements have arrived!!`.replace('Order of Archamus',esc(B.st.enemy.join(' '))))}}
   if(B.fire)burnFrame(dt);
+  if(B.castle)castleFrame(dt);
   /* physics: knockback, separation, bounds, blockers */
   const us=B.units;
   for(const u of us){if(u.dead)continue;
@@ -1408,6 +1490,9 @@ function frame(dt,t){
   /* the Battle of Timpur: once you enter Taredesiba I's camp, or once the battle has gone on long enough, he sets it on fire */
   if(B.st.tareFire&&!B.fireDone&&!B.cut&&!B.over&&alive(B.P)&&alive(B.enemyCmd)&&B.t>2.5&&B.P.faction==='ally'){const c=B.camps[1];
     if(B.t>=FIRE_T||Math.abs(B.P.pos.x-c.x)<c.hw&&Math.abs(B.P.pos.z-c.z)<c.hd)startFireCut()}
+  /* the Disciple of Archamus: Primercer goes over to Archamus */
+  if(B.defU&&!B.defected&&!B.cut&&!B.over&&alive(B.P)&&B.t>2.5){const u=B.defU;
+    if(!alive(u)||u.leaving)B.defU=null;else if(B.t>=DEFECT_T||(B.defAp&&!alive(B.defAp))){const c=startCut(u,'defect');if(c)c.after=()=>applyDefect()}}
   if(B.cut){C.renderer.render(scene,cam);return}
   /* the first time you come up against a playable enemy officer, cut to them */
   if(!B.over&&alive(B.P)&&B.t>2.5)for(const u of us)if(u.faction!=='ally'&&u.kind==='officer'&&u.model&&!u.sub&&!u.met&&alive(u)&&u.pos.distanceTo(B.P.pos)<24){startCut(u);break}
@@ -1423,6 +1508,7 @@ function hud(dt){
   const P=B.P,lf=$('#bLife');lf.firstChild.style.width=Math.max(0,P.hp/P.max*100)+'%';lf.classList.toggle('low',P.hp/P.max<.3);
   const v=$('#bVec');v.firstChild.style.width=(B.vecT>0?B.vecT/2.6*100:B.vec)+'%';v.classList.toggle('full',B.vec>=100);
   {let a=0,e=0;for(const f of B.forces)f.side==='ally'?a+=f.mor:e+=f.mor;$('#bMor').style.width=(a+e>0?a/(a+e)*100:50)+'%'}
+  if(B.castle){const e=$('#bCst');e.lastChild.firstChild.style.width=B.castle.hp+'%';e.classList.toggle('low',B.castle.hp<25)}
   const pk=stars(P.force);if(B.plK!==pk){B.plK=pk;$('#bPLd').innerHTML=`${esc(B.P.army)}<i>${starTxt(P.force)}</i>`}
   B.lastHitT-=dt;
   let tg=B.lastHit&&B.lastHitT>0&&B.lastHit.pos.distanceTo(P.pos)<30?B.lastHit:null;
