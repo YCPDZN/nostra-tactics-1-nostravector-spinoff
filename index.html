@@ -307,9 +307,7 @@ function audioOn(){
     AC=new (window.AudioContext||window.webkitAudioContext)();
     master=AC.createGain();master.connect(AC.destination);
     musicG=AC.createGain();sfxG=AC.createGain();musicG.connect(master);sfxG.connect(master);
-    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520;lp.Q.value=3;lp.connect(musicG);
-    [[55,'sawtooth',.05],[55.4,'sawtooth',.05],[82.4,'square',.025],[110,'triangle',.04]].forEach(([f,t,v])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(lp);o.start()});
-    const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.08;lg.gain.value=280;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
+    /* background drone removed */
     applyVol();
   }catch(e){AC=null}
 }
@@ -840,7 +838,7 @@ function buildMap(st){
     return h;
   };
   /* texture */
-  const TW=256,TH=192,[c0,g0]=cvs(TW,TH),img=g0.createImageData(TW,TH),lo=st.land==='steca'?[20,34,70]:[52,46,30],hi=st.land==='steca'?[60,100,180]:[128,110,62];
+  const TW=256,TH=192,[c0,g0]=cvs(TW,TH),img=g0.createImageData(TW,TH),LC={steca:[[20,34,70],[60,100,180]],desert:[[96,66,32],[224,176,104]],mintropolis:[[26,12,10],[104,48,32]]}[st.land]||[[52,46,30],[128,110,62]],lo=LC[0],hi=LC[1];
   for(let py=0;py<TH;py++)for(let px=0;px<TW;px++){
     const x=(px+.5)/TW*40-20,z=(py+.5)/TH*30-15,t=clamp((H(x,z)+1.2)/7),j=(py*TW+px)*4,n=(Math.random()-.5)*6;
     img.data[j]=lerp(lo[0],hi[0],t)+n;img.data[j+1]=lerp(lo[1],hi[1],t)+n;img.data[j+2]=lerp(lo[2],hi[2],t)+n;img.data[j+3]=255;
@@ -853,6 +851,8 @@ function buildMap(st){
   roads.forEach(r=>{stroke(r,20,'rgba(150,130,80,.35)');stroke(r,13,'rgba(36,28,14,.9)')});
   [rect(A,4,3),rect(E,4.5,3.5),...(TQ?[rect(TQ,3.5,2.8)]:[])].forEach(r=>{stroke(r,22,'rgba(150,130,80,.35)');stroke(r,15,'rgba(30,24,12,.95)')});
   if(st.land==='steca'){stroke(river,22,'rgba(90,10,20,.7)');stroke(river,14,'#e02828');stroke(river,5,'#ffa090')}
+  else if(st.land==='desert'){stroke(river,22,'rgba(20,80,90,.6)');stroke(river,14,'#1ea0b0');stroke(river,5,'#bff4ee')}
+  else if(st.land==='mintropolis'){stroke(river,22,'rgba(60,14,4,.8)');stroke(river,14,'#ff6a10');stroke(river,5,'#ffdc8c')}
   else{stroke(river,22,'rgba(20,40,120,.7)');stroke(river,14,'#2c5cff');stroke(river,5,'#9fd0ff')}
   const T=tex(c);T.anisotropy=4;
   const geo=new THREE.PlaneGeometry(40,30,72,54),pa=geo.attributes.position;
@@ -1043,6 +1043,54 @@ const STECA_SIEGE={short:'Chapter 5',title:'Chapter 5: Siege of Steca',seed:719,
   win:['Destroy the castle','Defeat Obsidnia'],lose:['{you} is defeated','Time runs out'],
   priv:`Get your troops inside the castle walls and keep them there: every one of them wears the castle down. ${GOR} and ${HORP} hit hardest; do not fight them in the open.`,
   ending:'primercer'};  /* winning it ends his campaign with his own ending (ending.js) */  /* each brother who wins it gets his own ending: his film, then his book (ending.js) */
+/* Taredesiba I's campaign. He leads the Taredesiban Empire alone, at the head of his troops, with no officers */
+/* Chapter 1: the Battle of Timpur (Obsidnia's Chapter 5) from his side, on the same field at night. When a Conqrix
+   officer breaks into his camp, or the battle drags on, he burns it round them, and his four duplicates fight beside
+   you (tareFire:'ally', battle.js) */
+const TARE_TIMPUR={...CHAPTER5,short:'Chapter 1',title:'Chapter 1: Battle of Timpur',ending:null,tareFire:'ally',
+  ally:CHAPTER5.enemy,allyCmd:TARE,allyOff:[],enemy:CHAPTER5.ally,enemyCmd:'Obsidnia',enemyOff:[...CHAPTER5.allyOff],
+  morale:[CHAPTER5.morale[1],CHAPTER5.morale[0]],troops:[CHAPTER5.troops[1],CHAPTER5.troops[0]],
+  bg:`Night has fallen on Timpur. Obsidnia has brought the Conqrix Empire against the Taredesiban Empire, with ${HORP}, Alenia, ${GOR}, Trigor'garen'dur and ${HAMA} at his side. ${TARE} has no officers to match them. He stands at the head of his own troops, and he will not give Timpur up.`,
+  win:['Defeat Obsidnia'],lose:['{you} is defeated','Time runs out'],
+  priv:`Obsidnia has five officers and you have none. But if they break into your camp, or the battle drags on, you have one trick left: set the camp ablaze around them, and four duplicates of you will take the field.`};
+/* Chapter 2: he takes the war to the Hamadalian Empire, on its desert throne world (land:'desert') */
+const HAMA_OFF=['Varrox','Cassivex','Septimar','Aurelix','Decimor'],MINO_OFF=['Gorvath','Skarnox','Velkrath','Murgash','Thraxis','Zhulgor'];
+const HAMA_PRIME={short:'Chapter 2',title:'Chapter 2: Offensive on Hamadalia Prime',seed:827,time:60,noSanctum:true,land:'desert',
+  ally:['Taredesiban','Empire'],allyCmd:TARE,allyOff:[],
+  enemy:['Hamadalian','Empire'],enemyCmd:HAMA,enemyOff:[...HAMA_OFF],
+  morale:[8,7],troops:[1,.85],
+  bg:`${HAMA} marched on Timpur under Obsidnia's banner. Now ${TARE} takes the war to him: to Hamadalia Prime, the desert throne world of the Hamadalian Empire, where ${HAMA} waits behind his legions with his five sub-officers.`,
+  win:[`Defeat ${HAMA}`],lose:['{you} is defeated','Time runs out'],
+  priv:`The Hamadalians fight in drilled ranks behind their shields. Do not trade blows with a wall of scuta: use your speed, strike from the side, and break ${HAMA}'s sub-officers one at a time. The only water is the oasis river, and only its bridges cross it.`};
+/* Chapter 3: he lays siege to Mintropolis, city of the Minotaurus Scourge, on its world of basalt and lava (land:'mintropolis').
+   Horpmala's HQ is a castle of black stone (castle, battle.js) */
+const MINTROPOLIS={short:'Chapter 3',title:'Chapter 3: Siege of Mintropolis',seed:911,time:45,noSanctum:true,land:'mintropolis',castle:HORP,
+  ally:['Taredesiban','Empire'],allyCmd:TARE,allyOff:[],
+  enemy:['Minotaurus','Scourge'],enemyCmd:HORP,enemyOff:[...MINO_OFF],
+  morale:[8,7],troops:[1,.8],
+  bg:`Mintropolis, city of the Minotaurus Scourge, stands on a world of black basalt cut by rivers of lava. Demon King ${HORP} rode to Timpur with Obsidnia. Now ${TARE} has come for his city, and ${HORP} holds it with six Minotaurus around him.`,
+  win:['Destroy the castle',`Defeat ${HORP}`],lose:['{you} is defeated','Time runs out'],
+  priv:`Get your troops inside the walls of Mintropolis and keep them there: every one of them wears it down. The Minotaurus hit hard and never tire, and the ground round ${HORP}'s city burns. Keep to the roads.`};
+/* Chapter 4: the War on the Conqrix Empire, his version. With the Hamadalians and the Minotaurus beaten, Horpmala and
+   Hamadalia IX no longer stand with Obsidnia */
+const TARE_CONQRIX={short:'Chapter 4',title:'Chapter 4: War on the Conqrix Empire',seed:1013,time:60,noSanctum:true,land:'steca',
+  ally:['Taredesiban','Empire'],allyCmd:TARE,allyOff:[],
+  enemy:['Conqrix','Empire'],enemyCmd:'Obsidnia',enemyOff:['Alenia','Archamostra',"Trigor'garen'dur",GOR],
+  morale:[8,8],troops:[1,.9],
+  bg:`With the Hamadalians and the Minotaurus Scourge beaten, Obsidnia has lost his strongest allies. ${TARE} takes the war to Steca, the heart of the Conqrix Empire. Obsidnia meets him with Alenia, his son Archamostra, Trigor'garen'dur and ${GOR}. Neither ${HAMA} nor ${HORP} will stand with him this time.`,
+  win:['Defeat Obsidnia'],lose:['{you} is defeated','Time runs out'],
+  priv:`${GOR}'s hammer can flatten a squad in one blow, and Alenia's light reaches further than it looks. Thin out Obsidnia's officers before you face him, and do not let them surround you.`};
+/* Chapter 5: the Siege of Obra-Spira, at night. Tyromairon holds his castle with every officer he has had: his brothers,
+   his wife and his two sub-officers. One of the hardest fights in the game: his officers are tougher, his reinforcements
+   come faster and his castle stands longer (tough, battle.js) */
+const TARE_OBRA={short:'Chapter 5',title:'Chapter 5: Siege of Obra-Spira',seed:1117,time:45,noSanctum:true,noScorch:true,night:true,castle:'Tyromairon',
+  tough:1.45,
+  ally:['Taredesiban','Empire'],allyCmd:TARE,allyOff:[],
+  enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:['Tyrotaronus','Tyronihlus','Primercer','Librae','Skotarion','Nyxaeon'],
+  morale:[8,8],troops:[1,1],
+  bg:`Night over Obra-Spira, throne world of the Oilkoumene. ${TARE} has come for the castle of Tyromairon, the Vector of Darkness. Everyone who has ever fought for Tyromairon is inside its walls: his brothers Tyrotaronus, Tyronihlus and Primercer, his wife Librae, and his sub-officers Skotarion and Nyxaeon.`,
+  win:['Destroy the castle','Defeat Tyromairon'],lose:['{you} is defeated','Time runs out'],
+  priv:`This is the hardest battle ${TARE} will ever fight. Tyromairon's officers are stronger than any you have met, his reinforcements never stop coming, and his walls are thick. Get your troops inside them and keep them there, and never face the Vectors all at once.`};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
@@ -1059,7 +1107,7 @@ const STORIES=[
   {id:'archamus',need:['taredesiba'],chapters:[]},
   {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
   {id:'primercer',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('p'),OBRA_SIEGE,APOLIN,STECA_SIEGE]},
-  {id:'taredesiba',need:['obsidnia'],chapters:[]},
+  {id:'taredesiba',need:['obsidnia'],chapters:[TARE_TIMPUR,HAMA_PRIME,MINTROPOLIS,TARE_CONQRIX,TARE_OBRA]},
   {id:'tyronihlus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
   {id:'tyrotaronus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
   {id:'primesecretary',need:'all',hidden:true,chapters:[]}
@@ -1117,12 +1165,12 @@ function minoFree(){
     bg:`Three empires clash on Steca: the Conqrix Empire under Obsidnia, the Hamadalian Empire under ${HAMA}, and the Minotaurus Scourge under ${HORP}. Each is the enemy of both the others.`,
     win:[`Defeat ${e.c}`,`Defeat ${th.c}`],lose:['{you} is defeated',`${a.c} is defeated`,'Time runs out'],
     priv:'Every army here fights the other two. Let your enemies wear each other down, but both of their leaders must fall.'}}
-/* the Battle of Timpur from either side. Taredesiba I burns his camp only when you fight against him */
+/* the Battle of Timpur from either side. Taredesiba I burns his camp either way: against you, or (on his side) round the Conqrix */
 const TARE_SIDES=[{id:'conqrix',label:'Conqrix Empire',sub:'Invade under Obsidnia'},{id:'taredesiban',label:'Taredesiban Empire',sub:`Defend under ${TARE}`}];
 function tareFree(){const A=CHAPTER5,base={...A,short:'Battle of Timpur',title:'Battle of Timpur',free:true,intro:null,ending:null,
     bg:`The Conqrix Empire, with the Hamadalians and the Minotaurus Scourge behind it, marches on the Taredesiban Empire. ${TARE} meets it at the head of his troops.`};
   if(sideSel===0)return base;
-  return {...base,ally:A.enemy,allyCmd:A.enemyCmd,allyOff:[...A.enemyOff],enemy:A.ally,enemyCmd:A.allyCmd,enemyOff:[...A.allyOff],morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],tareFire:false,
+  return {...base,ally:A.enemy,allyCmd:A.enemyCmd,allyOff:[...A.enemyOff],enemy:A.ally,enemyCmd:A.allyCmd,enemyOff:[...A.allyOff],morale:[A.morale[1],A.morale[0]],troops:[A.troops[1],A.troops[0]],tareFire:'ally',
     win:['Defeat Obsidnia'],lose:['{you} is defeated',`${TARE} is defeated`,'Time runs out'],priv:'Obsidnia has five officers with him. Strike at Obsidnia himself before they can surround you.'}}
 /* Free mode: every campaign battle you have reached. Chapter 1 of a campaign is always there; a later chapter appears
    once the one before it has been won (in this session, or in a save you have loaded) */
@@ -1160,9 +1208,33 @@ function stecaSiegeFree(){const A=STECA_SIEGE,base={...A,short:'Siege of Steca',
   if(sideSel===0)return base;
   return {...flip(base),timeWin:'Steca has held!!',bg:'Primercer has laid siege to Steca. Obsidnia holds it from his castle, and Primercer will stop at nothing to bring it down.',
     win:['Defeat Primercer','Hold the castle until time runs out'],lose:['{you} is defeated','Obsidnia is defeated','The castle falls'],priv:'Primercer\'s troops will head straight for the castle, and every one of them inside its walls brings it closer to falling. Drive them out.'}}
+/* Taredesiba I's battles in Free mode, from either side. A defended castle holds until time runs out (timeWin) */
+const HPRIME_SIDES=[{id:'taredesiban',label:'Taredesiban Empire',sub:`Invade under ${TARE}`},{id:'hamadalian',label:'Hamadalian Empire',sub:`Defend under ${HAMA}`}];
+function hPrimeFree(){const A=HAMA_PRIME,base={...A,short:'Offensive on Hamadalia Prime',title:'Offensive on Hamadalia Prime',free:true,intro:null};
+  if(sideSel===0)return base;
+  return {...flip(base),bg:`${TARE} has brought the Taredesiban Empire to Hamadalia Prime. ${HAMA} and his legions must hold their desert throne world.`,
+    win:[`Defeat ${TARE}`],lose:['{you} is defeated',`${HAMA} is defeated`,'Time runs out'],priv:`${TARE} has no officers, but he is the quickest fighter on the field. Keep your shields together and let him come to you.`}}
+const MINTRO_SIDES=[{id:'taredesiban',label:'Taredesiban Empire',sub:'Bring the walls down'},{id:'minotaurus',label:'Minotaurus Scourge',sub:`Hold Mintropolis under ${HORP}`}];
+function mintroFree(){const A=MINTROPOLIS,base={...A,short:'Siege of Mintropolis',title:'Siege of Mintropolis',free:true,intro:null};
+  if(sideSel===0)return base;
+  return {...flip(base),timeWin:'Mintropolis has held!!',bg:`${TARE} has laid siege to Mintropolis. ${HORP} and his Minotaurus must hold their city.`,
+    win:[`Defeat ${TARE}`,'Hold the castle until time runs out'],lose:['{you} is defeated',`${HORP} is defeated`,'The castle falls'],priv:'The Taredesiban troops will head straight for the castle, and every one of them inside its walls brings it closer to falling. Drive them out.'}}
+const TCONQ_SIDES=[{id:'taredesiban',label:'Taredesiban Empire',sub:'Invade Steca'},{id:'conqrix',label:'Conqrix Empire',sub:'Defend Steca under Obsidnia'}];
+function tConqFree(){const A=TARE_CONQRIX,base={...A,short:'War on the Conqrix Empire',title:'War on the Conqrix Empire',free:true,intro:null};
+  if(sideSel===0)return base;
+  return {...flip(base),bg:`${TARE} has brought the Taredesiban Empire to Steca. Obsidnia must hold it without ${HAMA} or ${HORP}.`,
+    win:[`Defeat ${TARE}`],lose:['{you} is defeated','Obsidnia is defeated','Time runs out'],priv:`${TARE} has no officers. Surround him before his speed carries him through your lines.`}}
+const TOBRA_SIDES=[{id:'taredesiban',label:'Taredesiban Empire',sub:'Bring the castle down'},{id:'tyromairon',label:"Tyromairon's Forces",sub:'Hold the castle'}];
+function tObraFree(){const A=TARE_OBRA,base={...A,short:'Siege of Obra-Spira',title:'Siege of Obra-Spira',free:true,intro:null};
+  if(sideSel===0)return base;
+  /* tough only ever makes the castle's defenders harder: from their side it is off */
+  return {...flip(base),tough:null,timeWin:'Obra-Spira has held until dawn!!',bg:`${TARE} has come for Tyromairon's castle on Obra-Spira. Tyromairon holds it with his brothers, his wife and his sub-officers.`,
+    win:[`Defeat ${TARE}`,'Hold the castle until dawn'],lose:['{you} is defeated','Tyromairon is defeated','The castle falls'],priv:'The Taredesiban troops will head straight for the castle, and every one of them inside its walls brings it closer to falling. Drive them out.'}}
 const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',label:'Exodus from Obra-Spira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree},{id:'steca',label:'Invasion of Steca',ch:CHAPTER3,sides:STECA_SIDES,make:stecaFree},{id:'minotaurus',label:'Minotaurus and Hamadalians',ch:CHAPTER4,sides:MINO_SIDES,make:minoFree},{id:'taredesiban',label:'Battle of Timpur',ch:CHAPTER5,sides:TARE_SIDES,make:tareFree},
   {id:'disciple',label:'The Disciple of Archamus',ch:DISCIPLE,sides:DISC_SIDES,make:discipleFree},{id:'obradef',label:'Defense of Obra-Spira',ch:OBRA_DEF,sides:OBRADEF_SIDES,make:obraDefFree},{id:'conqrixwar',label:'War with the Conqrix Empire',ch:CONQRIX_WAR,sides:WAR_SIDES,make:warFree},
-  {id:'apolin',label:'Battle against Apolinothanatus',ch:APOLIN,sides:APOLIN_SIDES,make:apolinFree},{id:'stecasiege',label:'Siege of Steca',ch:STECA_SIEGE,sides:SSIEGE_SIDES,make:stecaSiegeFree}];
+  {id:'apolin',label:'Battle against Apolinothanatus',ch:APOLIN,sides:APOLIN_SIDES,make:apolinFree},{id:'stecasiege',label:'Siege of Steca',ch:STECA_SIEGE,sides:SSIEGE_SIDES,make:stecaSiegeFree},
+  {id:'hamaprime',label:'Offensive on Hamadalia Prime',ch:HAMA_PRIME,sides:HPRIME_SIDES,make:hPrimeFree},{id:'mintropolis',label:'Siege of Mintropolis',ch:MINTROPOLIS,sides:MINTRO_SIDES,make:mintroFree},
+  {id:'tconqrix',label:'War on the Conqrix Empire',ch:TARE_CONQRIX,sides:TCONQ_SIDES,make:tConqFree},{id:'tobra',label:'Siege of Obra-Spira',ch:TARE_OBRA,sides:TOBRA_SIDES,make:tObraFree}];
 const freeList=()=>FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i===0||(i>0&&(PROG.done[x.id]||0)>=i)}));
 const freeCur=()=>{const L=freeList();return L[Math.min(stSel,L.length-1)]||FREE[0]};
 function freeStage(){const F=freeCur();if(sideSel>=F.sides.length)sideSel=0;return F.make()}

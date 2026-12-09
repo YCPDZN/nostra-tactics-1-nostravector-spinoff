@@ -110,8 +110,8 @@ $('#ui').append(R);
 
 /* ---------------- world ---------------- */
 const scene=new THREE.Scene();
-/* the sky: the usual one, or an alien world's (a chapter with land:'steca') */
-const TH0={map:'#2c5cff'};const SKY={};for(const [k,a,b,c2,fog] of [['',"#4a6cc0","#9cb4e0","#d8e0ec",0xc8d2e4],['steca',"#2a1850","#8a4a8c","#e0a0a8",0xb890b4]]){const [c,g]=C.cvs(16,256),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,a);gr.addColorStop(.5,b);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,16,256);SKY[k]={tex:C.tex(c),fog}}
+/* the sky: the usual one, or an alien world's (a chapter with land:'steca', 'desert' for Hamadalia Prime, or 'mintropolis') */
+const TH0={map:'#2c5cff'};const SKY={};for(const [k,a,b,c2,fog] of [['',"#4a6cc0","#9cb4e0","#d8e0ec",0xc8d2e4],['steca',"#2a1850","#8a4a8c","#e0a0a8",0xb890b4],['desert',"#c06a30","#e8b070","#f6e0b4",0xecd2a0],['mintropolis',"#160404","#5a160a","#c8461a",0x7a3018]]){const [c,g]=C.cvs(16,256),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,a);gr.addColorStop(.5,b);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,16,256);SKY[k]={tex:C.tex(c),fog}}
 scene.background=SKY[''].tex;
 scene.fog=new THREE.Fog(0xc8d2e4,40,240);
 const hemi=new THREE.HemisphereLight(0xe4ecff,0x6a5434,1.5);scene.add(hemi);
@@ -123,6 +123,11 @@ SKY.night={fog:0x160c28,tex:(()=>{const [c,g]=C.cvs(16,256),gr=g.createLinearGra
 function lighting(night){
   if(night){hemi.color.setHex(0x7080b8);hemi.groundColor.setHex(0x1c0a2c);hemi.intensity=1.05;sun.color.setHex(0xb0c0ff);sun.intensity=1.35;rimL.intensity=1.1;scene.fog.near=30;scene.fog.far=220}
   else{hemi.color.setHex(0xe4ecff);hemi.groundColor.setHex(0x6a5434);hemi.intensity=1.5;sun.color.setHex(0xfff0d8);sun.intensity=2.1;rimL.intensity=0;scene.fog.near=40;scene.fog.far=240}}
+/* a world's own light by day: Hamadalia Prime's hot white sun, Mintropolis's red glow from below */
+function landLight(land){
+  if(land==='desert'){hemi.color.setHex(0xfff0d8);hemi.groundColor.setHex(0x8a6030);sun.color.setHex(0xfff4d0);sun.intensity=2.4}
+  else if(land==='mintropolis'){hemi.color.setHex(0xffd0c0);hemi.groundColor.setHex(0x5a1a10);hemi.intensity=1.3;sun.color.setHex(0xffc8a8);sun.intensity=1.8;rimL.color.setHex(0xff5010);rimL.intensity=.8;scene.fog.near=34;scene.fog.far=210}
+  else rimL.color.setHex(0xa060ff)}
 const cam=new THREE.PerspectiveCamera(52,4/3,.1,600);
 const world=new THREE.Group();scene.add(world);
 const sandTex=(()=>{const [c,g]=C.cvs(128,128),im=g.createImageData(128,128);for(let i=0;i<128*128;i++){const n=Math.random()*26-13,j=i*4;im.data[j]=176+n;im.data[j+1]=146+n;im.data[j+2]=96+n*.8;im.data[j+3]=255}g.putImageData(im,0,0);
@@ -242,12 +247,18 @@ function start(snap){
   portrait();
   disposeWorld();
   /* Steca: blue land and red rivers, under a violet sky. Its rivers glow, and it has none of Zark's scorched ground */
-  const land=st.land||'',ST=land==='steca',NOSC=ST||!!st.noScorch; /* NOSC: no scorched ground, lava or spikes (Steca, or a chapter with noScorch) */
+  const land=st.land||'',ST=land==='steca',DS=land==='desert',MT=land==='mintropolis',NOSC=ST||DS||!!st.noScorch; /* NOSC: no scorched ground, lava or spikes (Steca, or a chapter with noScorch) */
   const TH=ST?{river:['rgba(70,20,50,.55)','rgba(210,36,40,.95)','rgba(255,150,120,.6)'],glow:'#801010',map:'#e02828',mapHi:'rgba(255,170,150,.8)',
       base:[.2,.4,1],meadow:[.14,.52,.86],fol:[0x24408c,0x3058b0,0x3a62c0],trunk:0x3a2a48,rock:0x4a5a80,strata:[[.36,.44,.7],[.44,.52,.8],[.3,.36,.6],[.5,.6,.88]],mtn:[0x9a86c8,0x7a68a8],road:['rgba(30,40,90,.4)','rgba(24,30,70,.75)']}
+    /* Hamadalia Prime: a desert world. Gold sand and dunes, red sandstone mesas, and an oasis river with palms and scrub only along its banks (dry) */
+    :DS?{river:['rgba(120,96,48,.5)','rgba(28,150,170,.92)','rgba(190,245,240,.6)'],glow:null,map:'#1ea0b0',mapHi:'rgba(190,245,240,.8)',dry:true,
+      base:[1.12,1,.84],meadow:[.6,.7,.3],dune:[1.3,1.1,.78],fol:[0x4e7428,0x5e8a2e,0x6e9838],trunk:0x6a5030,rock:0xb07a50,strata:[[.86,.5,.3],[.96,.66,.42],[.74,.4,.24],[1,.8,.54]],mtn:[0xc8905c,0xb07646],road:['rgba(150,110,60,.3)','rgba(118,82,42,.55)']}
+    /* Mintropolis: the Minotaurus Scourge's world. Black basalt and ash, a river of lava, dead trees, no grass, and a sky lit red from below (dead) */
+    :MT?{river:['rgba(40,10,4,.75)','rgba(255,110,20,.95)','rgba(255,220,120,.7)'],glow:'#ff5010',glowC:'#ff3a00',map:'#ff6a10',mapHi:'rgba(255,220,140,.8)',dead:true,castle:0x4a3a3a,
+      base:[.46,.34,.31],meadow:[.3,.22,.2],fol:[0x2a1410,0x3a1a14,0x2a1410],trunk:0x1a1210,rock:0x3a2c2a,strata:[[.32,.22,.22],[.4,.28,.26],[.24,.17,.17],[.5,.3,.24]],mtn:[0x4a1c14,0x34140e],road:['rgba(20,10,8,.45)','rgba(12,6,4,.8)']}
     :{river:['rgba(60,92,40,.5)','rgba(44,92,200,.92)','rgba(170,210,255,.55)'],glow:null,map:'#2c5cff',mapHi:'rgba(160,208,255,.8)',
       base:null,meadow:[.46,.66,.26],fol:[0x2c5a24,0x3c7a2c,0x467f30],trunk:0x4a3020,rock:0x7a6a52,strata:[[.62,.46,.32],[.74,.58,.4],[.55,.38,.27],[.8,.66,.48]],mtn:[0xb8c2d4,0xa0acc2],road:['rgba(120,92,52,.4)','rgba(86,62,34,.72)']};
-  const sky=st.night?SKY.night:SKY[land]||SKY[''];scene.background=sky.tex;scene.fog.color.setHex(sky.fog);lighting(!!st.night);
+  const sky=st.night?SKY.night:SKY[land]||SKY[''];scene.background=sky.tex;scene.fog.color.setHex(sky.fog);lighting(!!st.night);landLight(st.night?'':land);
   if(st.night)TH.mtn=[0x261c3e,0x1a1430]; /* dark mountains against the night sky */
   /* briefing map -> field coordinates */
   const sc=([x,z])=>[x*SC,z*SC];
@@ -268,14 +279,14 @@ function start(snap){
     return {s,f:clamp(f),w,m:C.sm(.5,.68,N3(x/80,z/80))*(1-clamp(f))*(1-s*.8)}};
   const groundCol=(x,z)=>{const q=zone(x,z),n=N4(x/14,z/14)*.25+.88;let c=TH.base?TH.base.map(v=>v*n):[n,n*.98,n*.95];
     const mix=(t,k)=>{c=c.map((v,i)=>lerp(v,k[i],t))};
-    mix(Math.max(q.w*.85,q.m*.9),TH.meadow);mix(q.s*.75,[1.16,1.08,.86]);mix(q.f,[.3,.17,.14]);return c};
+    if(TH.dry){mix(q.m*.55,TH.dune);mix(q.w*.8,TH.meadow)}else mix(Math.max(q.w*.85,q.m*.9),TH.meadow);mix(q.s*.75,[1.16,1.08,.86]);mix(q.f,[.3,.17,.14]);return c};
   const own=m=>{m.userData.own=true;world.add(m);return m};
   const E=M.enemies[0].pos,A=M.allies[0].pos,toE=new THREE.Vector2(E.x-A.x,E.z-A.z).normalize();
   /* ground: 5-unit grid, the painted layer uses the same grid so it sits flush */
   const GW=2*W+240,GD=2*D+240;
   const shape=(geo,lift,col)=>{const pa=geo.attributes.position,cl=col&&new Float32Array(pa.count*3);for(let i=0;i<pa.count;i++){const x=pa.getX(i),z=-pa.getY(i);pa.setZ(i,hB(x,z)+lift);if(cl)cl.set(groundCol(x,z),i*3)}if(cl)geo.setAttribute('color',new THREE.BufferAttribute(cl,3));geo.computeVertexNormals();return geo};
   sandTex.repeat.set(GW/11,GD/11);stecaTex.repeat.set(GW/11,GD/11);
-  const ground=new THREE.Mesh(shape(new THREE.PlaneGeometry(GW,GD,GW/5,GD/5),0,true),new THREE.MeshLambertMaterial({map:ST?stecaTex:sandTex,vertexColors:true}));ground.rotation.x=-Math.PI/2;own(ground);
+  const ground=new THREE.Mesh(shape(new THREE.PlaneGeometry(GW,GD,GW/5,GD/5),0,true),new THREE.MeshLambertMaterial({map:ST||MT?stecaTex:sandTex,vertexColors:true}));ground.rotation.x=-Math.PI/2;own(ground);
   /* painted layer: roads, river, plaza, lava cracks (the glow goes in a second canvas used as the emissive map) */
   const [oc,og]=C.cvs(1024,768),[ec,eg]=C.cvs(1024,768),ox=1024/(2*W),OP=([x,z])=>[(x+W)*ox,(z+D)*ox];
   eg.fillStyle='#000';eg.fillRect(0,0,1024,768);
@@ -306,7 +317,7 @@ function start(snap){
     for(let x=0;x<=w;x+=7*ox){og.beginPath();og.moveTo(a+x,b);og.lineTo(a+x,b+h);og.stroke()}for(let y=0;y<=h;y+=7*ox){og.beginPath();og.moveTo(a,b+y);og.lineTo(a+w,b+y);og.stroke()}
     const [sx,sy]=OP([c.x,c.z]);[og,eg].forEach((g,k)=>{g.fillStyle=k?'#5a4008':'#e0b030';g.strokeStyle=k?'#806010':'#c89018';g.lineWidth=2*ox;g.beginPath();g.arc(sx,sy,14*ox,0,7);g.fill();for(let i=0;i<16;i++){const t=i/16*Math.PI*2;g.beginPath();g.moveTo(sx+Math.cos(t)*16*ox,sy+Math.sin(t)*16*ox);g.lineTo(sx+Math.cos(t)*(i%2?24:30)*ox,sy+Math.sin(t)*(i%2?24:30)*ox);g.stroke()}})}
   /* river with reedy banks, bridge decks painted over it */
-  line(og,OP,river,30*ox,TH.river[0]);line(og,OP,river,13*ox,TH.river[1]);line(og,OP,river,4*ox,TH.river[2]);if(TH.glow){eg.shadowColor='#ff2010';eg.shadowBlur=8;line(eg,OP,river,12*ox,TH.glow);eg.shadowBlur=0}
+  line(og,OP,river,30*ox,TH.river[0]);line(og,OP,river,13*ox,TH.river[1]);line(og,OP,river,4*ox,TH.river[2]);if(TH.glow){eg.shadowColor=TH.glowC||'#ff2010';eg.shadowBlur=8;line(eg,OP,river,12*ox,TH.glow);eg.shadowBlur=0}
   for(const [x,z,a] of bridges){og.save();const [px,py]=OP([x,z]);og.translate(px,py);og.rotate(-a);og.fillStyle='#6a4a2a';og.fillRect(-6*ox,-17*ox,12*ox,34*ox);og.strokeStyle='rgba(30,18,8,.7)';og.lineWidth=1;for(let y=-17;y<=17;y+=2.2){og.beginPath();og.moveTo(-6*ox,y*ox);og.lineTo(6*ox,y*ox);og.stroke()}og.restore()}
   const ot=C.tex(oc),et=C.tex(ec);ot.anisotropy=4;
   const overMat=new THREE.MeshLambertMaterial({map:ot,emissive:0xffffff,emissiveMap:et,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});
@@ -339,7 +350,7 @@ function start(snap){
   const colFor=(n,a)=>st.cols?.[n]||C.forceCol(n,a),colOf=hq=>hq===HA?colFor(st.allyCmd,true):hq===HT?colFor(st.thirdCmd,false):colFor(st.enemyCmd,false);
   /* the castle a chapter with castle defends (the HQ of that leader's side): high walls with battlements, great towers,
      a keep at the back with lit windows, and fires at its gates */
-  const castle=(c,hex)=>{const g=11,{x,z,hw,hd}=c,cm=LM(0xb4b0c0),roof=LM(0x2c2a3a),H=13;
+  const castle=(c,hex)=>{const g=11,{x,z,hw,hd}=c,cm=LM(TH.castle||0xb4b0c0),roof=LM(0x2c2a3a),H=13;
     /* battlements along the top of a wall (top: the height of its top) */
     const merlons=(x0,z0,x1,z1,top)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.floor(L/4.2);for(let i=0;i<=n;i++){const t=i/n;own(new THREE.Mesh(new THREE.BoxGeometry(1.8,1.8,1.8),cm.clone())).position.set(lerp(x0,x1,t),top+.9,lerp(z0,z1,t))}};
     const cwall=(x0,z0,x1,z1)=>merlons(x0,z0,x1,z1,wallBox(x0,z0,x1,z1,cm,H));
@@ -425,15 +436,16 @@ function start(snap){
   const treeMat=LM(0xffffff,{vertexColors:true,flatShading:true});
   const trees={c:[],b:[],d:[]};
   for(let i=0;i<5000&&trees.c.length+trees.b.length+trees.d.length<420;i++){const x=(rnd()-.5)*W*1.96,z=(rnd()-.5)*D*1.96;if(!clear(x,z,-6))continue;const q=zone(x,z);
+    if(TH.dead){if(rnd()<.12){trees.d.push({x,y:hB(x,z)-.2,z,s:.8+rnd()*.6,ry:rnd()*6});block(x,z,.8,{r:1.4,c:'rgba(20,14,10,.8)'})}continue}
     if(q.f>.55&&!NOSC){if(rnd()<.35){trees.d.push({x,y:hB(x,z)-.2,z,s:.8+rnd()*.6,ry:rnd()*6});block(x,z,.8,{r:1.4,c:'rgba(20,14,10,.8)'})}continue}
-    const g=Math.max(q.w,q.m)*(1-q.s);if(rnd()>g*.9)continue;const t=rnd()<.45?'c':'b';trees[t].push({x,y:hB(x,z)-.2,z,s:.75+rnd()*.7,ry:rnd()*6});block(x,z,.9,{r:2.4,c:'rgba(40,90,30,.9)'})}
+    const g=(TH.dry?q.w*.8:Math.max(q.w,q.m))*(1-q.s);if(rnd()>g*.9)continue;const t=rnd()<.45?'c':'b';trees[t].push({x,y:hB(x,z)-.2,z,s:.75+rnd()*.7,ry:rnd()*6});block(x,z,.9,{r:2.4,c:'rgba(40,90,30,.9)'})}
   const tint=()=>{const k=.8+rnd()*.4;return [k,k*(.92+rnd()*.16),k*(.85+rnd()*.2)]};
   inst(cypress,treeMat,trees.c,tint);inst(broad,treeMat.clone(),trees.b,tint);inst(deadT,treeMat.clone(),trees.d);
   /* grass tufts and flowers */
   const tuft=(()=>{const parts=[];for(let i=0;i<3;i++){const g=new THREE.BufferGeometry(),a=i*Math.PI/3,c=Math.cos(a)*.55,s=Math.sin(a)*.55;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-c,0,-s,c,0,s,0,1.1,0]),3));g.computeVertexNormals();parts.push(part(g,0xffffff))}
     const m=merge(parts),n=m.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,0,1,0);return m})();
-  const tufts=[];for(let i=0;i<9000&&tufts.length<2600;i++){const x=(rnd()-.5)*W*1.98,z=(rnd()-.5)*D*1.98,q=zone(x,z),g=Math.max(q.w,q.m)*(1-q.f)*(1-q.s*.7);if(rnd()>g||segD(x,z,river)<8||inCamp(x,z,0))continue;tufts.push({x,y:hB(x,z)-.05,z,s:.7+rnd()*.9,ry:rnd()*6})}
-  inst(tuft,LM(0xffffff,{side:THREE.DoubleSide}),tufts,()=>{const r=rnd();return r<.06?[1,.85,.2]:r<.1?[.95,.95,.9]:r<.13?[.85,.3,.5]:(ST?[.16+rnd()*.1,.4+rnd()*.2,.8+rnd()*.2]:[.3+rnd()*.15,.55+rnd()*.2,.16+rnd()*.08])});
+  const tufts=[];for(let i=0;i<9000&&tufts.length<2600;i++){const x=(rnd()-.5)*W*1.98,z=(rnd()-.5)*D*1.98,q=zone(x,z),g=TH.dead?0:(TH.dry?q.w*.5+q.m*.05:Math.max(q.w,q.m))*(1-q.f)*(1-q.s*.7);if(rnd()>g||segD(x,z,river)<8||inCamp(x,z,0))continue;tufts.push({x,y:hB(x,z)-.05,z,s:.7+rnd()*.9,ry:rnd()*6})}
+  inst(tuft,LM(0xffffff,{side:THREE.DoubleSide}),tufts,()=>{const r=rnd();return r<.06?[1,.85,.2]:r<.1?[.95,.95,.9]:r<.13?[.85,.3,.5]:(ST?[.16+rnd()*.1,.4+rnd()*.2,.8+rnd()*.2]:DS?[.5+rnd()*.15,.55+rnd()*.15,.24+rnd()*.08]:[.3+rnd()*.15,.55+rnd()*.2,.16+rnd()*.08])});
   /* obsidian spikes on Zark's ground, violet crystals on the high ground */
   const spikes=[];if(!NOSC)for(let n=0,i=0;n<34&&i<800;i++){const a=rnd()*7,r=60+rnd()*200,x=IH[0]+Math.cos(a)*r,z=IH[1]+Math.sin(a)*r;if(!clear(x,z,2))continue;n++;
     for(let k=0;k<4+rnd()*4;k++){const sx=x+(rnd()-.5)*7,sz=z+(rnd()-.5)*7,h=2+rnd()*6;spikes.push({x:sx,y:hB(sx,sz)-.3,z:sz,s:1,sx:.5+rnd()*.5,sy:h,rx:(rnd()-.5)*.5,rz:(rnd()-.5)*.5})}block(x,z,4.5,{r:4,c:'rgba(10,6,8,.9)'})}
@@ -501,9 +513,11 @@ function start(snap){
     else{u=add({faction:'ally',force,kind:'officer',name:mu.name,x,z,hp:top?700:lead?520:360,dmg:top?9:lead?8:7,speed:5.4,reach:2.4,rad:.6,model:rosterId(mu.name),cmd:top});squad(u,lead?7:5)}
     if(lead)force.lead=u;
   });
+  /* a chapter with tough (Taredesiba I's Siege of Obra-Spira) makes the enemy's officers and leader that much harder to beat */
+  const TF=st.tough||1,TD=1+(TF-1)*.6;
   M.enemies.forEach(mu=>{
     const x=mu.pos.x*SC,z=mu.pos.z*SC,force=forceOf('enemy',mu.force),lead=mu.rank==='Leader',top=lead&&!mu.force;
-    const u=add({faction:'enemy',force,kind:'officer',name:mu.name,x,z,hp:top?380+mu.morale*70:lead?330+mu.morale*50:260+mu.morale*30,dmg:top?10:lead?8:7,speed:5.4,reach:2.4,rad:.6,model:rosterId(mu.name),cmd:top});
+    const u=add({faction:'enemy',force,kind:'officer',name:mu.name,x,z,hp:Math.round((top?380+mu.morale*70:lead?330+mu.morale*50:260+mu.morale*30)*TF),dmg:(top?10:lead?8:7)*TD,speed:5.4,reach:2.4,rad:.6,model:rosterId(mu.name),cmd:top});
     squad(u,top?9:8);if(lead)force.lead=u;
   });
   /* the third party: its own leader and officers, at its own HQ */
@@ -555,7 +569,7 @@ function restore(s){
   B.time=s.time;B.t=s.t;B.ko=s.ko|0;B.offKills=s.offKills|0;B.vec=s.vec;B.spawnT=s.spawnT;if(s.dm)B.dm=s.dm;B.bridgeDone=!!s.bridgeDone;
   $('#bKO').textContent=B.ko;
   /* Timpur after the fire: the camp burns and the duplicates' armies exist before morale and units are put back */
-  if(s.fire&&B.st.tareFire&&B.enemyCmd){B.fireDone=true;igniteCamp(true);tareForces()}
+  if(s.fire&&B.st.tareFire&&tareU()){B.fireDone=true;igniteCamp(true);tareForces()}
   /* the officer who changed sides is on his new side before the units are put back */
   if(s.defect&&B.defU)applyDefect(true);
   if(B.castle&&s.castle!=null){B.castle.hp=s.castle;B.castle.lv=castleLv(s.castle)}
@@ -570,7 +584,7 @@ function restore(s){
     u.pos.set(o.x,B.hB(o.x,o.z),o.z);u.yaw=o.y;u.hp=o.hp;u.met=!!o.m;
     if(o.d||u.hp<=0){u.dead=true;u.gone=true;u.deadT=9;u.hp=0;u.root.visible=false;if(o.r)u.retreated=true}
     u.root.position.copy(u.pos);u.root.rotation.y=u.yaw});
-  if(B.fireDone&&alive(B.enemyCmd))B.enemyCmd.home.set(B.enemyCmd.pos.x,B.enemyCmd.pos.z);
+  if(B.fireDone&&tareSide()==='enemy'&&alive(B.enemyCmd))B.enemyCmd.home.set(B.enemyCmd.pos.x,B.enemyCmd.pos.z);
 }
 /* leave a battle without its ending: used when a save is loaded from the pause menu */
 function abort(){if(!B)return;B.over=true;B.paused=false;B.cut=null;$('#bGO').className='gover';$('#bPause').className='pause';$('#bCut')?.classList.remove('on');$('#s-battle').classList.remove('cutting');
@@ -1307,17 +1321,21 @@ function bridgeFrame(dt){
    it vanish, and beating the real Taredesiba I wins as usual. The camp burns for the rest of the battle. Its fire
    hurts anyone not on his side who stands in it, but never takes their last scrap of life */
 const FIRE_T=300,FIRE_LINES=['You want my camp? Then take it in ashes!','Now… which of us will you fight?'];
+/* tareFire:'ally' is the same battle from his side (his campaign's Chapter 1): you are Taredesiba I. He burns his camp
+   when a Conqrix officer breaks into it (or after FIRE_T), the fire hurts only his enemies, and the four duplicates
+   fight beside you, each with troops of his own, while you stay where you are */
+const tareSide=()=>B.st.tareFire==='ally'?'ally':'enemy',tareU=()=>tareSide()==='ally'?B.allyCmd||B.P:B.enemyCmd;
 const fireTex=(()=>{const [c,g]=C.cvs(32,64),rg=g.createRadialGradient(16,46,1,16,40,24);rg.addColorStop(0,'rgba(255,250,210,1)');rg.addColorStop(.3,'rgba(255,190,60,.95)');rg.addColorStop(.65,'rgba(235,70,10,.55)');rg.addColorStop(1,'rgba(120,10,0,0)');g.fillStyle=rg;g.fillRect(0,0,32,64);return C.tex(c)})();
 const smokeTex=(()=>{const [c,g]=C.cvs(32,32),rg=g.createRadialGradient(16,16,0,16,16,16);rg.addColorStop(0,'rgba(40,34,34,.75)');rg.addColorStop(1,'rgba(40,34,34,0)');g.fillStyle=rg;g.fillRect(0,0,32,32);return C.tex(c)})();
 const flameMat=new THREE.SpriteMaterial({map:fireTex,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false}),smokeMat=new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false});
 /* the camp catches fire: flames along its walls and through it, smoke rising, an orange light. now: no growing in */
 function igniteCamp(now){
-  if(B.fire)return;const c=B.camps[1],t0=performance.now()/1000-(now?99:0),fl=[],sm=[],r=Math.random;
+  if(B.fire)return;const c=B.camps[tareSide()==='ally'?0:1],t0=performance.now()/1000-(now?99:0),fl=[],sm=[],r=Math.random;
   for(let i=0;i<54;i++){let x,z;if(i<30){const e=i%4,k=r()*2-1;x=c.x+(e<2?k*c.hw:(e===2?-1:1)*c.hw);z=c.z+(e<2?(e?1:-1)*c.hd:k*c.hd)}else{/* inside, but clear of the middle where he stands */do{x=c.x+(r()*2-1)*(c.hw-8);z=c.z+(r()*2-1)*(c.hd-8)}while(Math.hypot(x-c.x,z-c.z)<26)}
     const s=new THREE.Sprite(flameMat);s.renderOrder=2;world.add(s);fl.push({s,x,z,y:B.hB(x,z),w:5+r()*5,h:8+r()*9,ph:r()*7,at:i<30?(i/30)*1.3:.4+r()*1.6})}
   for(let i=0;i<16;i++){const x=c.x+(r()*2-1)*c.hw*.8,z=c.z+(r()*2-1)*c.hd*.8,s=new THREE.Sprite(smokeMat);world.add(s);sm.push({s,x,z,y:B.hB(x,z),ph:r()*6,at:.8+r()*1.5})}
   const light=new THREE.PointLight(0xff7a28,0,260,1.1);light.position.set(c.x,B.hB(c.x,c.z)+20,c.z);world.add(light);
-  B.fire={c,t0,fl,sm,light,warned:false};
+  B.fire={c,t0,fl,sm,light,warned:false,side:tareSide()};
   const anim=()=>{const f=B.fire;if(!f)return;const T=performance.now()/1000-f.t0;
     for(const o of f.fl){const g=clamp((T-o.at)/.7),fl=1+Math.sin(T*9+o.ph)*.12+Math.sin(T*23+o.ph*2)*.06;o.s.visible=g>0;o.s.scale.set(o.w*g*fl,o.h*g*(2-fl),1);o.s.position.set(o.x,o.y+o.h*g*.42,o.z)}
     for(const o of f.sm){const g=clamp((T-o.at)/1.5),k=((T*.16+o.ph)%1);o.s.visible=g>0;o.s.position.set(o.x+k*6,o.y+10+k*46,o.z);o.s.scale.setScalar((8+k*26)*g);o.s.material.opacity=1}
@@ -1326,21 +1344,22 @@ function igniteCamp(now){
 }
 /* the burning camp: anyone not on Taredesiba I's side loses life while they stand in it, down to 1 */
 function burnFrame(dt){const c=B.fire.c;
-  for(const u of B.units){if(!alive(u)||u.faction==='enemy'||u.leaving)continue;if(Math.abs(u.pos.x-c.x)>c.hw-3||Math.abs(u.pos.z-c.z)>c.hd-3)continue;
+  for(const u of B.units){if(!alive(u)||u.faction===B.fire.side||u.leaving)continue;if(Math.abs(u.pos.x-c.x)>c.hw-3||Math.abs(u.pos.z-c.z)>c.hd-3)continue;
     u.hp=Math.max(Math.min(u.hp,1),u.hp-(u===B.P?u.max*.035:u.kind==='grunt'?3:u.max*.02)*dt);
     if(u===B.P&&!B.fire.warned){B.fire.warned=true;say('The camp is ablaze! Get out of the fire!!')}}}
 /* the four duplicates' armies: Taredesiba I's name, banner, colour and morale */
-function tareForces(){if(B.dupeF)return B.dupeF;const f0=B.enemyCmd.force;
-  B.dupeF=[0,1,2,3].map(()=>{const f={side:'enemy',name:f0.name,fac:f0.fac,col:f0.col,mor:f0.mor};B.forces.push(f);return f});return B.dupeF}
-function spawnDupe(f,x,z){const T=B.enemyCmd,vis=modelUnit(T.model);vis.root.rotation.order='YXZ';world.add(vis.root);
-  const u={faction:'enemy',force:f,kind:'officer',name:T.name,army:f.name,col:f.col,model:T.model,dupe:true,met:true,pos:new THREE.Vector3(x,B.hB(x,z),z),yaw:T.yaw,kb:new THREE.Vector2(),cd:1,atkT:0,atkD:.42,ph:Math.random()*6,think:0,dead:false,deadT:0,moving:0,
-    home:new THREE.Vector2(x,z),off:new THREE.Vector2(0,0),hp:T.max,max:T.max,dmg:T.dmg,speed:T.speed,reach:T.reach,rad:T.rad,root:vis.root,rig:vis.rig};
+function tareForces(){if(B.dupeF)return B.dupeF;const f0=tareU().force;
+  B.dupeF=[0,1,2,3].map(()=>{const f={side:f0.side,name:f0.name,fac:f0.fac,col:f0.col,mor:f0.mor};B.forces.push(f);return f});return B.dupeF}
+function spawnDupe(f,x,z){const T=tareU(),al=f.side==='ally',vis=modelUnit(T.model);vis.root.rotation.order='YXZ';world.add(vis.root);
+  const u={faction:f.side,force:f,kind:'officer',name:T.name,army:f.name,col:f.col,model:T.model,dupe:true,met:true,pos:new THREE.Vector3(x,B.hB(x,z),z),yaw:T.yaw,kb:new THREE.Vector2(),cd:1,atkT:0,atkD:.42,ph:Math.random()*6,think:0,dead:false,deadT:0,moving:0,
+    home:new THREE.Vector2(x,z),off:new THREE.Vector2(0,0),hp:al?440:T.max,max:al?440:T.max,dmg:al?8.5:T.dmg,speed:al?5.8:T.speed,reach:al?2.4:T.reach,rad:T.rad,root:vis.root,rig:vis.rig};
+  /* yours fight as allied officers do (your own life and reach are a player's, not an officer's) */
   vis.root.position.copy(u.pos);vis.root.rotation.y=u.yaw;f.lead=u;B.units.push(u);return u}
 /* a beaten duplicate: a flash of light and it is gone. Its army fights on without it */
 function vanishDupe(u,src){u.dead=true;u.gone=true;u.hp=0;u.root.visible=false;
   for(let i=0;i<4;i++){const k=sparks[sparkI++%sparks.length];k.s.position.set(u.pos.x+(Math.random()-.5)*2,u.pos.y+.6+Math.random()*2.4,u.pos.z+(Math.random()-.5)*2);k.t=.32;k.big=true;k.s.visible=true}
-  u.force.mor=Math.max(0,stars(u.force)-2);if(src===B.P)B.offKills++;
-  C.blip(1200,200,.5,'triangle',.07);say(`That ${nm(u)} was only a duplicate!!`)}
+  u.force.mor=Math.max(0,stars(u.force)-2);if(src===B.P&&u.faction!=='ally')B.offKills++;
+  C.blip(1200,200,.5,'triangle',.07);say(u.faction==='ally'?`One of your duplicates has vanished!!`:`That ${nm(u)} was only a duplicate!!`)}
 /* five places round the camp, fanned out towards the middle of the field, clear of the river, walls and rocks */
 function scatterSpots(c){const out=[],a0=Math.atan2(-c.z,-c.x);
   const ok=(x,z)=>{const h=riverHit(x,z);return !(h&&h[2]<RIVER_HW+6)&&!B.boxes.some(b=>Math.abs(x-b.x)<b.hw+3&&Math.abs(z-b.z)<b.hd+3)&&B.near(x,z).every(q=>Math.hypot(x-q.x,z-q.z)>q.r+2)};
@@ -1362,14 +1381,16 @@ function heroShot(A,c,yOff,dist,h,lookY,front){
   const dx=A.pos.x-cx,dz=A.pos.z-cz,l=Math.hypot(dx,dz)||1;
   for(const v of B.units){if(v===A||v.gone||c.dupes.includes(v))continue;const px=v.pos.x-cx,pz=v.pos.z-cz,along=(px*dx+pz*dz)/l,side=Math.abs(px*dz-pz*dx)/l;v.root.visible=v.pos.distanceTo(A.pos)<120&&!(along>-1.5&&along<l+.6&&side<1.6)&&Math.hypot(px,pz)>2.2&&!(front&&along<l-3)}}
 function fireFrame(dt){
-  const c=B.cut,A=B.enemyCmd;c.t+=dt;
+  const c=B.cut,A=tareU(),al=tareSide()==='ally';c.t+=dt;
   try{const p=[...(navigator.getGamepads?.()||[])].find(Boolean);if(p){const b=p.buttons||[],now=!!(b[0]?.pressed||b[2]?.pressed||b[9]?.pressed);if(now&&!c.padPrev.s)skipCut();c.padPrev.s=now}}catch(e){}
   const t=c.t,t1=.45,t2=.75,t3=3.7,t4=6.1,t5=c.out,t6=c.len;
   let blk;if(t<t1)blk=t/t1;else if(t<t2)blk=1;else if(t<t5)blk=1-clamp((t-t2)/.35);else if(t<t5+.45)blk=(t-t5)/.45;else blk=1-clamp((t-t5-.45)/.3);
   $('#bCB').style.opacity=blk;
   const cap=(on,txt)=>{const q=$('#bCQ');if(txt!==undefined)q.textContent=C.S.subs==='Off'?'':'"'+txt+'"';q.classList.toggle('on',on)};
   if(c.ph===0&&t>=t1+.15){c.ph=1;$('#s-battle').classList.add('cutting');A.atkT=0;A.kb.set(0,0);
-    {const P=B.P;A.yaw=Math.atan2(P.pos.x-A.pos.x,P.pos.z-A.pos.z)}cap(false,FIRE_LINES[0])}
+    {/* he turns to whoever he is burning it against: you, or (on his side) the nearest Conqrix officer */
+      let P=B.P;if(al){P=B.enemyCmd;let bd=1e9;for(const v of B.units)if(v.faction!=='ally'&&v.kind!=='grunt'&&alive(v)){const d=v.pos.distanceTo(A.pos);if(d<bd){bd=d;P=v}}}
+      if(P&&P!==A)A.yaw=Math.atan2(P.pos.x-A.pos.x,P.pos.z-A.pos.z)}cap(false,FIRE_LINES[0])}
   if(c.ph===1&&t>=t2+.7){c.ph=2;cap(true)}
   if(c.ph===2&&t>=t3){c.ph=3;cap(false);igniteCamp(false);C.blip(90,30,1,'sawtooth',.09);C.blip(300,60,.8,'square',.05)}
   if(c.ph===3&&t>=t4){c.ph=4;c.aOff=undefined;if(c.fog){scene.fog.near=c.fog[0];scene.fog.far=c.fog[1];c.fog=null}
@@ -1383,11 +1404,13 @@ function fireFrame(dt){
     igniteCamp(false);
     if(!c.dupes.length){const fs=tareForces();for(let i=0;i<4;i++){const a=i*Math.PI/2,u=spawnDupe(fs[i],A.pos.x+Math.sin(a)*5.5,A.pos.z+Math.cos(a)*5.5);c.dupes.push(u)}}
     const all=[A,...c.dupes],spots=scatterSpots(B.fire.c),order=all.map(()=>Math.random());
-    const ps=all.map(u=>u.pos.clone());all.forEach((u,i)=>{const j=all.map((_,k)=>k).sort((a,b)=>order[a]-order[b])[i];u.pos.copy(ps[j]);u.root.visible=true;u.home.set(spots[i][0],spots[i][1])});
+    /* on his side you stay where you are; only the duplicates go out to their places */
+    if(al)c.dupes.forEach((u,i)=>{u.root.visible=true;u.home.set(spots[i+1][0],spots[i+1][1])});
+    else{const ps=all.map(u=>u.pos.clone());all.forEach((u,i)=>{const j=all.map((_,k)=>k).sort((a,b)=>order[a]-order[b])[i];u.pos.copy(ps[j]);u.root.visible=true;u.home.set(spots[i][0],spots[i][1])})}
     for(const u of c.dupes)for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;spawnGrunt(u.force,u,u.pos.x+Math.cos(a)*4,u.pos.z+Math.sin(a)*4)}
     const H=A.rig.head;if(H)H.o.rotation.x=H.r.x;B.snap=true}
   if(t>=t6){B.cut=null;$('#bCut').classList.remove('on');$('#bCB').style.opacity=0;
-    say(`${nm(A)} has set his camp on fire!!`);say(`Five ${nm(A)} now lead the Taredesibans. Find the real one!!`);nextCut();C.renderer.render(scene,cam);return}
+    say(`${nm(A)} has set his camp on fire!!`);say(al?`Four duplicates of ${nm(A)} have taken the field!!`:`Five ${nm(A)} now lead the Taredesibans. Find the real one!!`);nextCut();C.renderer.render(scene,cam);return}
   const R=A.rig,set=(n,x)=>{const q=R[n];if(q)q.o.rotation.x=q.r.x+x};
   const place=u=>{u.root.position.set(u.pos.x,u.pos.y,u.pos.z);u.root.rotation.set(0,u.yaw,0)};
   if(c.ph>=1&&c.ph<3){
@@ -1431,7 +1454,7 @@ function castleGoal(u){const c=B.castle.c,dx=u.pos.x-c.x,dz=u.pos.z-c.z;
 function castleFrame(dt){const K=B.castle,c=K.c;if(K.hp<=0||B.over)return;let d=0;
   for(const u of B.units){if(!alive(u)||u.faction!==K.atk||u.leaving)continue;if(Math.abs(u.pos.x-c.x)>c.hw-2||Math.abs(u.pos.z-c.z)>c.hd-2)continue;
     d+=u.kind==='grunt'?.04:u.cmd?.6:.25}
-  if(!d)return;K.hp=Math.max(0,K.hp-d*dt*(K.atk==='enemy'?B.dm:1));
+  if(!d)return;K.hp=Math.max(0,K.hp-d*dt*(K.atk==='enemy'?B.dm:1)/(K.def==='enemy'?B.st.tough||1:1));
   const lv=castleLv(K.hp);if(lv>K.lv&&K.hp>0){K.lv=lv;say(CASTLE_MSG[lv-1])}
   if(K.hp<=0){C.blip(110,40,1.2,'sawtooth',.1);K.def==='ally'?end(false,'The castle has fallen…'):end(true,'The castle has fallen!!')}}
 /* ---------------- The Disciple of Archamus: Primercer changes sides ----------------
@@ -1458,8 +1481,8 @@ function frame(dt,t){
   for(const u of B.units)if(u!==B.P&&alive(u)&&!B.over&&!u.leaving)ai(u,dt);
   /* reinforcements while the enemy commander stands */
   B.spawnT-=dt;
-  if(B.spawnT<=0&&!B.over&&alive(B.enemyCmd)){B.spawnT=28;const n=B.units.filter(u=>u.faction==='enemy'&&u.kind==='grunt'&&alive(u)).length;
-    if(n<46){const ec=B.fireDone?(l=>l[Math.floor(Math.random()*l.length)])([B.enemyCmd,...B.units.filter(u=>u.dupe&&alive(u))]):B.enemyCmd;for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;spawnGrunt(ec.force,ec,ec.pos.x+Math.cos(a)*6,ec.pos.z+Math.sin(a)*6)}
+  if(B.spawnT<=0&&!B.over&&alive(B.enemyCmd)){const TF=B.st.tough||1;B.spawnT=28/TF;const n=B.units.filter(u=>u.faction==='enemy'&&u.kind==='grunt'&&alive(u)).length;
+    if(n<46*TF){const ec=B.fireDone&&tareSide()==='enemy'?(l=>l[Math.floor(Math.random()*l.length)])([B.enemyCmd,...B.units.filter(u=>u.dupe&&alive(u))]):B.enemyCmd;for(let i=0;i<6;i++){const a=Math.random()*Math.PI*2;spawnGrunt(ec.force,ec,ec.pos.x+Math.cos(a)*6,ec.pos.z+Math.sin(a)*6)}
       say(`<span class="e">Order of Archamus</span> reinforcements have arrived!!`.replace('Order of Archamus',esc(B.st.enemy.join(' '))))}}
   if(B.fire)burnFrame(dt);
   if(B.castle)castleFrame(dt);
@@ -1488,8 +1511,9 @@ function frame(dt,t){
   if(B.st.bridgeCut&&!B.bridgeDone&&!B.over&&alive(B.P)&&alive(B.enemyCmd)&&B.t>2.5&&B.P.faction==='ally'){
     for(let i=0;i<B.bridges.length;i++){const [bx,bz]=B.bridges[i];if(Math.hypot(B.P.pos.x-bx,B.P.pos.z-bz)<44){startBridgeCut(i);break}}}
   /* the Battle of Timpur: once you enter Taredesiba I's camp, or once the battle has gone on long enough, he sets it on fire */
-  if(B.st.tareFire&&!B.fireDone&&!B.cut&&!B.over&&alive(B.P)&&alive(B.enemyCmd)&&B.t>2.5&&B.P.faction==='ally'){const c=B.camps[1];
-    if(B.t>=FIRE_T||Math.abs(B.P.pos.x-c.x)<c.hw&&Math.abs(B.P.pos.z-c.z)<c.hd)startFireCut()}
+  /* on his side (tareFire:'ally'): once a Conqrix officer breaks into your camp, or as long into the battle, you set it on fire */
+  if(B.st.tareFire&&!B.fireDone&&!B.cut&&!B.over&&alive(B.P)&&alive(B.enemyCmd)&&alive(tareU())&&B.t>2.5&&B.P.faction==='ally'){const al=tareSide()==='ally',c=B.camps[al?0:1],inC=u=>Math.abs(u.pos.x-c.x)<c.hw&&Math.abs(u.pos.z-c.z)<c.hd;
+    if(B.t>=FIRE_T||(al?B.units.some(u=>u.faction!=='ally'&&u.kind==='officer'&&alive(u)&&inC(u)):inC(B.P)))startFireCut()}
   /* the Disciple of Archamus: Primercer goes over to Archamus */
   if(B.defU&&!B.defected&&!B.cut&&!B.over&&alive(B.P)&&B.t>2.5){const u=B.defU;
     if(!alive(u)||u.leaving)B.defU=null;else if(B.t>=DEFECT_T||(B.defAp&&!alive(B.defAp))){const c=startCut(u,'defect');if(c)c.after=()=>applyDefect()}}
