@@ -243,8 +243,8 @@ body.touchui .cbr{height:30px;font-size:16px}body.touchui .cbr.act{height:34px}
 
 <!-- options -->
 <style>
-.opanel{left:90px;top:72px;width:460px;padding:10px 14px}
-.orow{display:grid;grid-template-columns:1fr 170px;align-items:center;width:100%;height:29px;padding:0 12px;margin-bottom:2px;font:700 21px/1 'Archivo Narrow';text-align:left;color:#fff;text-shadow:2px 2px 0 #000;border:2px solid transparent}
+.opanel{left:90px;top:66px;width:460px;padding:10px 14px}
+.orow{display:grid;grid-template-columns:1fr 170px;align-items:center;width:100%;height:27px;padding:0 12px;margin-bottom:2px;font:700 21px/1 'Archivo Narrow';text-align:left;color:#fff;text-shadow:2px 2px 0 #000;border:2px solid transparent}
 .orow.sel{background:linear-gradient(#3b4282 0%,#151a4a 45%,#05061a 100%);border-color:#9aa6ff;box-shadow:inset 0 1px 0 #d6dcff}
 .orow .v{text-align:right}
 .bar{display:inline-flex;gap:2px;vertical-align:middle}.bar i{width:11px;height:14px;background:#1a1640;border:1px solid #000}.bar i.on{background:linear-gradient(#fffce8,#e0b040)}
@@ -268,6 +268,7 @@ body.touchui .cbr{height:30px;font-size:16px}body.touchui .cbr.act{height:34px}
   <div class="hdr chrome" id="svHdr">SAVE</div>
   <div class="panel svpanel"><div id="svList"></div><div class="svmsg" id="svMsg"></div></div>
   <input type="file" id="svFile" accept=".json,application/json" hidden>
+  <input type="file" id="svAll" accept=".json,application/json" hidden>
   <div class="hint"><button data-key="ok">Enter · Select</button><button data-key="back">Esc · Back</button></div>
 </div>
 
@@ -443,7 +444,9 @@ function prep(gltf){
   root.traverse(o=>{
     if(!o.isMesh)return;o.frustumCulled=false;
     const m=o.material,glow=m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>.05,metal=(m.metalness||0)>.5;
-    o.material=new THREE.MeshPhongMaterial({color:m.map?m.color.clone():m.color.clone().multiplyScalar(1.4),map:m.map||null,emissive:glow?m.emissive.clone():new THREE.Color(0),emissiveMap:m.emissiveMap||null,emissiveIntensity:glow?1.3:0,specular:metal?0x9a90c0:0x2a2236,shininess:metal?50:16,side:THREE.DoubleSide,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest});
+    /* a model painted in its vertices (the Grek, COLOR_0) keeps its colours: vertexColors, not just the plain white base */
+    const vc=!!m.vertexColors;
+    o.material=new THREE.MeshPhongMaterial({color:m.map?m.color.clone():m.color.clone().multiplyScalar(vc?1.15:1.4),vertexColors:vc,map:m.map||null,emissive:glow?m.emissive.clone():new THREE.Color(0),emissiveMap:m.emissiveMap||null,emissiveIntensity:glow?1.3:0,specular:metal?0x9a90c0:0x2a2236,shininess:metal?50:16,side:THREE.DoubleSide,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest});
   });
   const r={};
   for(const key in FIND){for(const n of FIND[key]){const o=root.getObjectByName(n);if(o){r[key]={o,p:o.position.clone(),r:o.rotation.clone()};break}}}
@@ -519,6 +522,13 @@ function addChains(root){
   }
 }
 const b64buf=b64=>{const bin=atob(b64),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);return buf.buffer};
+/* the Grek's skin: the model paints it a pale grey-khaki (face, ears and hands); here they are green, the green of their
+   gardens. Recoloured once in the shared geometry, so every Grek has it: Grekitan, his wardens and the Grek of Archamus's ending */
+const GREK_SKIN=[[[.48,.46,.38],[.17,.34,.13]],[[.37,.36,.30],[.11,.24,.09]]];
+function greenGrek(root){root.traverse(o=>{const c=o.isMesh&&o.geometry.attributes.color;if(!c)return;
+  for(let i=0;i<c.count;i++){const r=c.getX(i),g=c.getY(i),b=c.getZ(i);
+    for(const [f,t] of GREK_SKIN)if(Math.abs(r-f[0])<.015&&Math.abs(g-f[1])<.015&&Math.abs(b-f[2])<.015){c.setXYZ(i,t[0],t[1],t[2]);break}}
+  c.needsUpdate=true})}
 function getModel(o,cb){
   if(MODELS[o.id])return cb(MODELS[o.id]);
   /* another character's model in a colour of one's own (of, tint), tinted as sub-officers are in battle */
@@ -530,7 +540,7 @@ function getModel(o,cb){
     MODELS[o.id]={root,rig:r}}cb(MODELS[o.id])});
   if(typeof BUILD!=='undefined'&&BUILD[o.id]){try{MODELS[o.id]=prep({scene:BUILD[o.id]()})}catch(e){console.error(e);return cb(null)}return cb(MODELS[o.id])}
   const go=()=>{const b=o.id==='obsidnia'?window.OBSIDNIA_GLB:window.OBSIDNIA_MODELS[o.id];if(!b)return cb(null);
-    try{new GLTFLoader().parse(b64buf(b),'',g=>{MODELS[o.id]=prep(g);try{addBlades(o.id,MODELS[o.id].root);if(o.id==='primesecretary')addChains(MODELS[o.id].root)}catch(e){console.error(e)}cb(MODELS[o.id])},e=>{console.error(e);cb(null)})}catch(e){console.error(e);cb(null)}};
+    try{new GLTFLoader().parse(b64buf(b),'',g=>{MODELS[o.id]=prep(g);if(o.id==='grek')greenGrek(MODELS[o.id].root);try{addBlades(o.id,MODELS[o.id].root);if(o.id==='primesecretary')addChains(MODELS[o.id].root)}catch(e){console.error(e)}cb(MODELS[o.id])},e=>{console.error(e);cb(null)})}catch(e){console.error(e);cb(null)}};
   if(o.id==='obsidnia'||window.OBSIDNIA_MODELS[o.id])go();
   else{const sc=document.createElement('script');sc.src=o.file;sc.onload=go;sc.onerror=()=>cb(null);document.head.append(sc)}
 }
@@ -1866,7 +1876,7 @@ const offList=()=>mode==='campaign'?STORIES.filter(x=>!x.hidden||storyOpen(x.id)
   :ROSTER.filter(r=>{const s=freeStage();return (!r.secret||r.unlock)&&!r.npc&&r.n!==s.enemyCmd&&r.n!==s.thirdCmd&&r.n!==s.fourthCmd})
     .map(r=>r.unlock&&!r.unlock()?{...r,lock:true,ln:'???'}:r);
 const me=()=>offList()[chSel]||ROSTER[0];
-const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'save',l:'Save game'},{k:'load',l:'Load game'},{k:'exit',l:'Exit'}];
+const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'save',l:'Save game'},{k:'load',l:'Load game'},{k:'move',l:'Move your data'},{k:'exit',l:'Exit'}];
 /* Codex: lore entries. id = model shown beside the entry; v = title (Vector), al = alignment, as in the NOSTRAVECTOR Remastered Nostrapedia */
 const CODEX=[
   /* alt: what the entry becomes once every other campaign is done and his own opens */
@@ -1994,7 +2004,7 @@ function renderBrief(){
   }
 }
 function renderOptions(){
-  $('#oList').innerHTML=OPTS.map((o,i)=>`<button class="orow${i===oSel?' sel':''}" data-hover="op" data-i="${i}"><span>${o.l}</span><span class="v">${o.k==='exit'||o.k==='save'||o.k==='load'?'':o.bar?`<span class="bar">${Array.from({length:10},(_,k)=>`<i class="${k<S[o.k]?'on':''}"></i>`).join('')}</span>`:`<span class="gold">${S[o.k]}</span>`}</span></button>`).join('');
+  $('#oList').innerHTML=OPTS.map((o,i)=>`<button class="orow${i===oSel?' sel':''}" data-hover="op" data-i="${i}"><span>${o.l}</span><span class="v">${o.k==='exit'||o.k==='save'||o.k==='load'||o.k==='move'?'':o.bar?`<span class="bar">${Array.from({length:10},(_,k)=>`<i class="${k<S[o.k]?'on':''}"></i>`).join('')}</span>`:`<span class="gold">${S[o.k]}</span>`}</span></button>`).join('');
 }
 
 function toMenu(){hero.visible=true;show('menu');heroTX=0;showModel('obsidnia');setSel(sel,true)}
@@ -2262,16 +2272,19 @@ const slotInfo=sv=>{if(!sv)return 'Empty';const n=doneCount(sv.done||{}),dt=new 
   if(svFor){const x=story(svFor),d=(sv.done||{})[svFor]||0,nm=ROSTER.find(r=>r.id===svFor).n;
     return `${esc(nm)}: ${d>=Math.max(CHAPTERS,x.chapters.length)&&x.chapters.length?'campaign complete':d?`Chapter ${d+1} next`:'not started'} · ${n} campaign${n===1?'':'s'} complete · ${when}`}
   return `${n} campaign${n===1?'':'s'} complete · ${when}`};
-function svRows(){const r=[];for(let i=0;i<SLOTS;i++)r.push({k:'slot',i});r.push({k:'file'});if(svAfter)r.push({k:'skip'});else r.push({k:'back'});return r}
+function svRows(){if(svMode==='move')return [{k:'export'},{k:'import'},{k:'back'}];const r=[];for(let i=0;i<SLOTS;i++)r.push({k:'slot',i});r.push({k:'file'});if(svAfter)r.push({k:'skip'});else r.push({k:'back'});return r}
 function toSaves(m,after=false,inBattle=false){if(after||inBattle)svFor=null;svMode=m;svAfter=after;svBattle=inBattle;svSel=0;svAsk=-1;show('saves');heroTX=1.2;
-  const nx=after&&nextChapter();$('#svMsg').textContent=after?(nx?`Victory! Save your progress before ${nx.title}?`:storyDone(me().id)?`${me().n}'s campaign is complete! Save your progress before returning to the menu?`:`Victory! Chapter ${(PROG.done[me().id]||0)+1} is coming soon. Save your progress before returning to the menu?`):'';renderSaves()}
+  const nx=after&&nextChapter();$('#svMsg').textContent=m==='move'?'Moving the game to a new address, such as itch.io? Export here, then import the file in the new copy. It holds your campaign progress, the three save slots, your custom battles and your options.':after?(nx?`Victory! Save your progress before ${nx.title}?`:storyDone(me().id)?`${me().n}'s campaign is complete! Save your progress before returning to the menu?`:`Victory! Chapter ${(PROG.done[me().id]||0)+1} is coming soon. Save your progress before returning to the menu?`):'';renderSaves()}
 /* after a campaign win (and the save offer): the next chapter not yet won, or the menu once the campaign is complete */
 function nextChapter(){const x=story(me().id),d=PROG.done[me().id]||0;return x&&d<x.chapters.length?x.chapters[d]:null}
 function goOn(){const nx=nextChapter();if(!nx){toMenu();return}chIdx=PROG.done[me().id]||0;if(nx.intro)toIntro(toBrief);else toBrief()}
 function renderSaves(){
-  $('#svHdr').textContent=svMode==='save'?'SAVE':'LOAD';
+  $('#svHdr').textContent=svMode==='save'?'SAVE':svMode==='move'?'MOVE DATA':'LOAD';
   $('#svList').innerHTML=svRows().map((r,i)=>{const sel=i===svSel?' sel':'';
     if(r.k==='slot'){const sv=readSlot(r.i);return `<button class="svrow${sel}" data-hover="sv" data-i="${i}"><span>Slot ${r.i+1}</span><small>${svAsk===i?`<span style="color:#ffd040">${svMode==='save'?'Overwrite this save?':'Load this save? Unsaved progress will be lost.'} Enter to confirm</span>`:slotInfo(sv)}</small></button>`}
+    if(r.k==='export'||r.k==='import'){const l=r.k==='export'?'Export all data to a file…':'Import all data from a file…',
+        sub=r.k==='export'?'Everything this copy of the game keeps, in one file':svAsk===i?'<span style="color:#ffd040">This replaces everything here. Enter to choose the file</span>':'Replace everything here with an exported file';
+      return `<button class="svrow one${sel}" data-hover="sv" data-i="${i}"><span>${l}<small style="display:block">${sub}</small></span></button>`}
     const l=r.k==='file'?(svMode==='save'?'Save to a file…':'Load from a file…'):r.k==='skip'?'Continue without saving':'Back';
     return `<button class="svrow one${sel}" data-hover="sv" data-i="${i}"><span>${l}</span></button>`}).join('');
 }
@@ -2297,19 +2310,39 @@ function resumeBattle(b){
 function battleSaves(m){sfx.ok();toSaves(m,false,true)}
 function backToBattle(){svBattle=false;show('battle')}
 function backToPick(){const id=svFor;svFor=null;mode='campaign';const i=offList().findIndex(o=>o.id===id);if(i>=0)chSel=i;show('chars');renderChars();if(i>=0&&!offList()[i].lock&&!offList()[i].soon)openPick()}
-async function saveFile(){
-  const txt=JSON.stringify(saveData(),null,1),name='Obsidnia save.json';
+/* write a file: the browser's save picker where it has one, otherwise (or inside another site's frame, such as itch.io's,
+   where the picker is refused) an ordinary download */
+async function writeFile(obj,name,desc,done){
+  const txt=JSON.stringify(obj,null,1);
+  if(window.showSaveFilePicker)try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:desc,accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(txt);await w.close();sfx.ok();done(`Saved to ${h.name}.`);return}
+    catch(e){if(e&&e.name==='AbortError'){$('#svMsg').textContent='Cancelled.';return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);sfx.ok();done('Saved. Your browser asks where to put it, or puts it in Downloads.')}
+  catch(e){sfx.buzz();$('#svMsg').textContent='Could not save the file.'}}
+function saveFile(){return writeFile(saveData(),'Obsidnia save.json','Obsidnia save',svDone)}
+/* Move your data (Options): everything the game keeps in this browser, in one file, and back. Campaign progress (and with it
+   every unlock), the three slots, the custom battles and the options */
+const allData=()=>({game:'obsidnia-nostravector-prequel',kind:'all',v:1,t:Date.now(),done:{...PROG.done},slots:Array.from({length:SLOTS},(_,i)=>readSlot(i)),custom:CUSTOM.slice(),settings:{...S}});
+function exportAll(){return writeFile(allData(),'Obsidnia all data.json','Obsidnia data',m=>{$('#svMsg').textContent=m+' Import it in the new copy of the game from Options, Move your data.';renderSaves()})}
+function importAll(d,from){
+  if(!d||typeof d!=='object'||!d.done){sfx.buzz();$('#svMsg').textContent='That is not an Obsidnia file.';return}
+  if(d.kind!=='all'){applySave(d,from);return} /* a single save: its campaign progress, as Load from a file */
   try{
-    if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:name,types:[{description:'Obsidnia save',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(txt);await w.close();sfx.ok();svDone(`Saved to ${h.name}.`);return}
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);sfx.ok();svDone('Saved. Your browser asks where to put it, or puts it in Downloads.');
-  }catch(e){if(e&&e.name==='AbortError'){$('#svMsg').textContent='Cancelled.';return}sfx.buzz();$('#svMsg').textContent='Could not save the file.'}
-}
+    if(d.settings&&typeof d.settings==='object')for(const k in S)if(k in d.settings&&typeof d.settings[k]===typeof S[k])S[k]=d.settings[k];
+    save();applyVol();syncMute();
+    for(let i=0;i<SLOTS;i++){const sv=Array.isArray(d.slots)?d.slots[i]:null;if(sv&&typeof sv==='object'&&sv.done)localStorage.setItem(slotKey(i),JSON.stringify(sv));else localStorage.removeItem(slotKey(i))}
+    if(Array.isArray(d.custom)){CUSTOM=d.custom.filter(x=>x&&x.ally&&x.enemy).slice(0,CB_MAX);cbKeep()}
+  }catch(e){sfx.buzz();$('#svMsg').textContent='This browser would not store the data.';return}
+  PROG.done=cleanDone(d.done);keepSession();sfx.ok();
+  const n=doneCount(PROG.done);$('#svMsg').textContent=`Imported ${from}: ${n} campaign${n===1?'':'s'} complete, ${CUSTOM.length} custom battle${CUSTOM.length===1?'':'s'}. Your slots came with it; save to a slot to keep the progress you are playing now.`;renderSaves()}
+$('#svAll').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{let d=null;try{d=JSON.parse(t)}catch(_){}importAll(d,f.name)})});
 $('#svFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{let sv=null;try{sv=JSON.parse(t)}catch(_){}applySave(sv,f.name)})});
 function svOk(){
   const r=svRows()[svSel];
   if(r.k==='back'){sfx.back();if(svBattle)backToBattle();else if(svFor)backToPick();else{show('options');renderOptions()}return}
   if(r.k==='skip'){sfx.ok();goOn();return}
   if(r.k==='file'){if(svMode==='save')saveFile();else $('#svFile').click();return}
+  if(r.k==='export'){svAsk=-1;exportAll();return}
+  if(r.k==='import'){if(svAsk!==svSel){svAsk=svSel;sfx.move();renderSaves();return}svAsk=-1;renderSaves();$('#svAll').click();return}
   const sv=readSlot(r.i);
   if(svMode==='load'&&!sv){sfx.buzz();$('#svMsg').textContent='That slot is empty.';return}
   if(sv&&svAsk!==svSel){svAsk=svSel;sfx.move();renderSaves();return}
@@ -2370,8 +2403,8 @@ function key(k){
     case 'options':{
       const o=OPTS[oSel];
       if(ud){oSel=(oSel+ud+OPTS.length)%OPTS.length;sfx.move();renderOptions()}
-      else if(k==='ok'&&(o.k==='save'||o.k==='load')){sfx.ok();svFor=null;toSaves(o.k)}
-      else if(lr&&(o.k==='save'||o.k==='load')){}
+      else if(k==='ok'&&(o.k==='save'||o.k==='load'||o.k==='move')){sfx.ok();svFor=null;toSaves(o.k)}
+      else if(lr&&(o.k==='save'||o.k==='load'||o.k==='move')){}
       else if(lr||(k==='ok'&&o.k!=='exit')){
         const d=lr||1;
         if(o.bar)S[o.k]=clamp(S[o.k]+d,0,10);else if(o.v)S[o.k]=o.v[(o.v.indexOf(S[o.k])+d+o.v.length)%o.v.length];
@@ -2413,7 +2446,7 @@ ui.addEventListener('click',e=>{
   else if(h==='ch'){if(pick)return;chSel=i;renderChars();key('ok')}
   else if(h==='pk'){if(!pick)return;pick.sel=i;key('ok')}
   else if(h==='bm'){if(bView)key('back');else{bSel=i;key('ok')}}
-  else if(h==='op'){oSel=i;const k=OPTS[i].k;key(k==='exit'?'back':k==='save'||k==='load'?'ok':'right')}
+  else if(h==='op'){oSel=i;const k=OPTS[i].k;key(k==='exit'?'back':k==='save'||k==='load'||k==='move'?'ok':'right')}
   else if(h==='sv'){svSel=i;key('ok')}
   else if(h==='cb'){cbSel=i;key('ok')}
 });

@@ -385,7 +385,7 @@ The camera sees further on this field so that the station stays in view.
 | Taredon, Vaskiel, Orimund, Selvara, Halcyra, Brennoch (`TARE_KNIGHTS`) | Taredesiba I's model, each in a blue of its own | Taredesiba I |
 | Thessik, Ulmagrek, Orrovin, Kessavar, Vaalmok, Iruthek (`GREK_WARDENS`) | the Grek model, each in a garden colour of its own | Grekitan |
 
-**Grekitan**, warden of Archiostal, is the first Grek you can play. He uses the Grek model from Archamus's ending (`models/grek.js`; roster id `grek`) and leads the Grek Empire in green. He fights patiently and heavily: open-palmed strikes from each side, a two-handed shove, then a burst of the garden's light all round him. His charge is a shoulder-first rush. He has his own encounter, defeat and retreat lines, a GAME OVER colour and a Codex entry. Like every other character, he can be played in any Free mode battle where he isn't one of the enemy leaders.
+**Grekitan**, warden of Archiostal, is the first Grek you can play. He uses the Grek model from Archamus's ending (`models/grek.js`; roster id `grek`) and leads the Grek Empire in green. The Grek model is painted in its vertices (`COLOR_0`) rather than with materials, so `prep` keeps vertex colours on, and `greenGrek` turns the skin of its face, ears and hands from the model's grey-khaki to green. Every Grek has it: Grekitan, his wardens (tinted on top, each in a colour of his own) and the Grek of Archamus's ending. He fights patiently and heavily: open-palmed strikes from each side, a two-handed shove, then a burst of the garden's light all round him. His charge is a shoulder-first rush. He has his own encounter, defeat and retreat lines, a GAME OVER colour and a Codex entry. Like every other character, he can be played in any Free mode battle where he isn't one of the enemy leaders.
 
 **In Free mode** Lord Zark's four new battles can be played once his campaign has reached them. Archamus' Flight and That Foolish Upstart are played from the Legion's side. Zark Lands on Carax can also be played from the Conqrix Tribes' side, with Apolinothanatus's forces on your side, and the Gardens of Archiostal from the Order's side, where Grekitan leads his own army. With more than 18 battles, the stage select's list grows a row and the map moves back to make room.
 
@@ -517,6 +517,15 @@ You can save:
 - **During a battle**, from the pause menu (Esc), which has Resume, Save, Load and Retreat. A battle save holds the fight as it stands as well as your campaign progress: the time left, K.O. count, morale, the Vector gauge, whether the bridge is down, which officer cutscenes have played, and every unit's place, health and whether they have fallen or retreated, including reinforcements. Loading it, from the pause menu or from Options, rebuilds that battle and carries on from there, in Campaign or Free mode. Its slot shows the battle, who you were playing and the time left.
 
 Each save goes where you choose: one of three slots kept in this browser (shown with how many campaigns are complete and when you saved), or a file. Saving to a file lets you pick the folder and name where the browser supports it (Chrome and Edge), and otherwise downloads `Obsidnia save.json`. Loading from a file opens that file again. Saving over a used slot, or loading one, asks you to press Enter again to confirm. Options (volume, difficulty and so on) are still kept on their own.
+
+### Moving your data (itch.io)
+
+A browser keeps the game's data for one web address only, so a copy of the game at a new address (on itch.io, say) starts empty. **Options → Move your data** carries everything across:
+
+- **Export all data to a file…** writes one file, `Obsidnia all data.json`, holding everything the game keeps in this browser: the campaign progress you are playing now (and with it every unlock, such as Josiah Richards and Lord Sevirrus), all three save slots, your custom battles and your options (`allData`).
+- **Import all data from a file…**, in the new copy, replaces all of that with the file's (`importAll`). It asks first, since it overwrites everything. A single save file from *Save to a file…* works here too, and loads its campaign progress only.
+
+Inside another site's frame, as on itch.io, the browser refuses the save picker, so the file is downloaded instead, to the Downloads folder or wherever the browser asks (`writeFile`, also used by *Save to a file…*).
 
 ## Codex
 
