@@ -111,7 +111,7 @@ $('#ui').append(R);
 /* ---------------- world ---------------- */
 const scene=new THREE.Scene();
 /* the sky: the usual one, or an alien world's (a chapter with land:'steca', 'desert' for Hamadalia Prime, or 'mintropolis') */
-const TH0={map:'#2c5cff'};const SKY={};for(const [k,a,b,c2,fog] of [['',"#4a6cc0","#9cb4e0","#d8e0ec",0xc8d2e4],['steca',"#2a1850","#8a4a8c","#e0a0a8",0xb890b4],['desert',"#c06a30","#e8b070","#f6e0b4",0xecd2a0],['mintropolis',"#160404","#5a160a","#c8461a",0x7a3018]]){const [c,g]=C.cvs(16,256),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,a);gr.addColorStop(.5,b);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,16,256);SKY[k]={tex:C.tex(c),fog}}
+const TH0={map:'#2c5cff'};const SKY={};for(const [k,a,b,c2,fog] of [['',"#4a6cc0","#9cb4e0","#d8e0ec",0xc8d2e4],['steca',"#2a1850","#8a4a8c","#e0a0a8",0xb890b4],['desert',"#c06a30","#e8b070","#f6e0b4",0xecd2a0],['mintropolis',"#160404","#5a160a","#c8461a",0x7a3018],['carax',"#04020a","#1c0c2a","#8a4024",0x2c1a2c],['archiostal',"#010208","#0e1630","#6a7a8e",0x7a8a9a]]){const [c,g]=C.cvs(16,256),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,a);gr.addColorStop(.5,b);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,16,256);SKY[k]={tex:C.tex(c),fog}}
 scene.background=SKY[''].tex;
 scene.fog=new THREE.Fog(0xc8d2e4,40,240);
 const hemi=new THREE.HemisphereLight(0xe4ecff,0x6a5434,1.5);scene.add(hemi);
@@ -127,6 +127,10 @@ function lighting(night){
 function landLight(land){
   if(land==='desert'){hemi.color.setHex(0xfff0d8);hemi.groundColor.setHex(0x8a6030);sun.color.setHex(0xfff4d0);sun.intensity=2.4}
   else if(land==='mintropolis'){hemi.color.setHex(0xffd0c0);hemi.groundColor.setHex(0x5a1a10);hemi.intensity=1.3;sun.color.setHex(0xffc8a8);sun.intensity=1.8;rimL.color.setHex(0xff5010);rimL.intensity=.8;scene.fog.near=34;scene.fog.far=210}
+  /* Carax, close to Sagittarius A*: lit by the black hole's disc of fire, a hot orange light with a violet sky above */
+  else if(land==='carax'){hemi.color.setHex(0xc8b0ff);hemi.groundColor.setHex(0x2a1424);hemi.intensity=1.2;sun.color.setHex(0xffc890);sun.intensity=1.9;rimL.color.setHex(0xff7a30);rimL.intensity=.9;scene.fog.near=36;scene.fog.far=220}
+  /* Archiostal: soft, even station light under the glass, a pale blue-grey haze */
+  else if(land==='archiostal'){hemi.color.setHex(0xd8e4ff);hemi.groundColor.setHex(0x3a4a2a);hemi.intensity=1.3;sun.color.setHex(0xfff0d8);sun.intensity=1.6;rimL.intensity=0;scene.fog.near=50;scene.fog.far=260}
   else rimL.color.setHex(0xa060ff)}
 const cam=new THREE.PerspectiveCamera(52,4/3,.1,600);
 const world=new THREE.Group();scene.add(world);
@@ -229,8 +233,11 @@ function prepare(done){
   list.forEach(r=>C.getModel(r,()=>{if(--left===0)done()}));
 }
 function portrait(){
+  /* the face on your plate: the officer-select model, or the model the stage puts you in (hooded Archamus) */
+  const hero=C.hero,alt=C.curStage().models?.[C.me().n],am=alt&&C.MODELS[alt],kept=am?[...hero.children]:null;
+  if(am){hero.clear();hero.add(am.root)}
   try{
-    const hero=C.hero,px=hero.position.x,ry=hero.rotation.y;hero.position.x=0;hero.rotation.y=0;hero.updateMatrixWorld(true);
+    const px=hero.position.x,ry=hero.rotation.y;hero.position.x=0;hero.rotation.y=0;hero.updateMatrixWorld(true);
     const b=new THREE.Box3().setFromObject(hero);if(b.isEmpty())throw 0;
     const top=b.max.y,h=b.max.y-b.min.y,pc=new THREE.PerspectiveCamera(30,1,.1,60);
     pc.position.set(0,top-h*.14,h*.55);pc.lookAt(0,top-h*.16,0);
@@ -242,6 +249,7 @@ function portrait(){
     g.putImageData(im,0,0);$('#bPort').style.backgroundImage=`url(${c.toDataURL()})`;
     hero.position.x=px;hero.rotation.y=ry;
   }catch(e){$('#bPort').style.backgroundImage=''}
+  if(am){hero.clear();hero.add(...kept)}
 }
 
 /* Steca's ground: a neutral grain the blue tint shows through (the sand's tan has almost no blue in it to tint) */
@@ -253,7 +261,7 @@ function start(snap){
   portrait();
   disposeWorld();
   /* Steca: blue land and red rivers, under a violet sky. Its rivers glow, and it has none of Zark's scorched ground */
-  const land=st.land||'',ST=land==='steca',DS=land==='desert',MT=land==='mintropolis',NOSC=ST||DS||!!st.noScorch; /* NOSC: no scorched ground, lava or spikes (Steca, or a chapter with noScorch) */
+  const land=st.land||'',ST=land==='steca',DS=land==='desert',MT=land==='mintropolis',CX=land==='carax',AR=land==='archiostal',NOSC=ST||DS||CX||!!st.noScorch; /* NOSC: no scorched ground, lava or spikes (Steca, or a chapter with noScorch) */
   const TH=ST?{river:['rgba(70,20,50,.55)','rgba(210,36,40,.95)','rgba(255,150,120,.6)'],glow:'#801010',map:'#e02828',mapHi:'rgba(255,170,150,.8)',
       base:[.2,.4,1],meadow:[.14,.52,.86],fol:[0x24408c,0x3058b0,0x3a62c0],trunk:0x3a2a48,rock:0x4a5a80,strata:[[.36,.44,.7],[.44,.52,.8],[.3,.36,.6],[.5,.6,.88]],mtn:[0x9a86c8,0x7a68a8],road:['rgba(30,40,90,.4)','rgba(24,30,70,.75)']}
     /* Hamadalia Prime: a desert world. Gold sand and dunes, red sandstone mesas, and an oasis river with palms and scrub only along its banks (dry) */
@@ -262,8 +270,15 @@ function start(snap){
     /* Mintropolis: the Minotaurus Scourge's world. Black basalt and ash, a river of lava, dead trees, no grass, and a sky lit red from below (dead) */
     :MT?{river:['rgba(40,10,4,.75)','rgba(255,110,20,.95)','rgba(255,220,120,.7)'],glow:'#ff5010',glowC:'#ff3a00',map:'#ff6a10',mapHi:'rgba(255,220,140,.8)',dead:true,castle:0x4a3a3a,
       base:[.46,.34,.31],meadow:[.3,.22,.2],fol:[0x2a1410,0x3a1a14,0x2a1410],trunk:0x1a1210,rock:0x3a2c2a,strata:[[.32,.22,.22],[.4,.28,.26],[.24,.17,.17],[.5,.3,.24]],mtn:[0x4a1c14,0x34140e],road:['rgba(20,10,8,.45)','rgba(12,6,4,.8)']}
+    /* Carax: dark violet rock, glowing teal moss, rivers of blue-white plasma, crystal spires, under Sagittarius A* */
+    :CX?{river:['rgba(16,20,50,.6)','rgba(90,220,255,.95)','rgba(235,250,255,.8)'],glow:'#1890ff',glowC:'#40c8ff',map:'#40d0ff',mapHi:'rgba(220,250,255,.85)',
+      base:[.28,.25,.37],meadow:[.14,.36,.42],fol:[0x1a3a4a,0x22566a,0x2a6878],trunk:0x1a1420,rock:0x3e3650,strata:[[.32,.28,.42],[.42,.36,.54],[.26,.22,.34],[.5,.42,.62]],mtn:[0x3a2448,0x281a36],road:['rgba(20,14,30,.4)','rgba(14,10,24,.75)']}
+    /* Archiostal, the Grek's garden station: deep green meadow, winding lakes, groves, pale gravel paths, white stone */
+    :AR?{river:['rgba(40,72,46,.55)','rgba(40,92,126,.95)','rgba(200,236,255,.6)'],glow:null,map:'#2a6a9a',mapHi:'rgba(200,236,255,.8)',
+      base:[.52,.7,.42],meadow:[.36,.6,.28],fol:[0x3a6a2a,0x4a7a32,0x2e5a28],trunk:0x4a3020,rock:0x8a8e98,strata:[[.8,.78,.72],[.88,.86,.8],[.7,.68,.62],[.92,.9,.84]],mtn:[0x8a8e98,0x6a6e78],road:['rgba(236,228,200,.4)','rgba(206,196,164,.78)'],castle:0xeee8d8}
     :{river:['rgba(60,92,40,.5)','rgba(44,92,200,.92)','rgba(170,210,255,.55)'],glow:null,map:'#2c5cff',mapHi:'rgba(160,208,255,.8)',
       base:null,meadow:[.46,.66,.26],fol:[0x2c5a24,0x3c7a2c,0x467f30],trunk:0x4a3020,rock:0x7a6a52,strata:[[.62,.46,.32],[.74,.58,.4],[.55,.38,.27],[.8,.66,.48]],mtn:[0xb8c2d4,0xa0acc2],road:['rgba(120,92,52,.4)','rgba(86,62,34,.72)']};
+  cam.near=AR?.3:.1;cam.far=AR?2600:600;cam.updateProjectionMatrix();
   const sky=st.night?SKY.night:SKY[land]||SKY[''];scene.background=sky.tex;scene.fog.color.setHex(sky.fog);lighting(!!st.night);landLight(st.night?'':land);
   if(st.night)TH.mtn=[0x261c3e,0x1a1430]; /* dark mountains against the night sky */
   /* briefing map -> field coordinates */
@@ -274,12 +289,18 @@ function start(snap){
   const LY=M.lay||{kind:'classic'},RG=(LY.ridges||[]).map(r=>r.map(sc)),HL=LY.hills??1,
     PLT=LY.plateau?{x:LY.plateau.c[0]*SC,z:LY.plateau.c[1]*SC,r:LY.plateau.r*SC,h:LY.plateau.h*1.6}:null;
   const roadD=(x,z)=>{let d=1e9;for(const r of roads)d=Math.min(d,segD(x,z,r));return d};
+  /* lakes (LY.lakes): ellipses of still water; lakeE is 1 at the shore, less inside */
+  const LK=(LY.lakes||[]).map(l=>({x:l.c[0]*SC,z:l.c[1]*SC,rx:l.rx*SC,rz:l.rz*SC,c:Math.cos(l.a||0),s:Math.sin(l.a||0)}));
+  const lakeE=(x,z,l)=>{const dx=x-l.x,dz=z-l.z,u=(dx*l.c+dz*l.s)/l.rx,v=(-dx*l.s+dz*l.c)/l.rz;return Math.hypot(u,v)};
+  const inLake=(x,z,m=0)=>LK.some(l=>{const dx=x-l.x,dz=z-l.z,u=(dx*l.c+dz*l.s)/(l.rx+m),v=(-dx*l.s+dz*l.c)/(l.rz+m);return u*u+v*v<1});
   /* raised ground along the ridges (lower where a road passes through) and on the plateau */
   const liftF=(x,z)=>{let h=0;if(RG.length){const rd=roadD(x,z);for(const r of RG)h=Math.max(h,C.sm(58,14,segD(x,z,r))*10*C.sm(16,46,rd))}
     if(PLT)h=Math.max(h,C.sm(PLT.r+26,PLT.r-8,Math.hypot(x-PLT.x,z-PLT.z))*PLT.h);return h};
   /* Archamus's Solar Sanctum and Lord Zark's scorched ground sit around their own HQ, whichever side you play */
   /* a chapter away from the Sanctum (noSanctum) has none: its scorched ground sits round the enemy HQ */
-  const SH=noS?[1e6,1e6]:st.allyCmd==='Archamus'?HA:HE,IH=noS?HE:SH===HA?HE:HA;
+  /* when Archamus leads a third or fourth party (An Unauthorised Apotheosis), the Sanctum is round his HQ and Zark's ground round Zark's */
+  const hqOf=n=>n===st.allyCmd?HA:n===st.enemyCmd?HE:n===st.thirdCmd?HT:n===st.fourthCmd?HF:null,AQ=hqOf('Archamus'),partyA=!!AQ&&(AQ===HT||AQ===HF);
+  const SH=noS?[1e6,1e6]:partyA?AQ:st.allyCmd==='Archamus'?HA:HE,IH=noS?HE:partyA?(hqOf('Lord Zark')||HE):SH===HA?HE:HA;
   /* bridges where roads cross the river */
   const bridges=[];
   const xseg=(a,b,c,d)=>{const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-6)return null;const t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+r[0]*t,a[1]+r[1]*t,Math.atan2(r[0],r[1])]:null};
@@ -294,7 +315,7 @@ function start(snap){
       const [ax,az]=river[j],[bx,bz]=river[j+1],u=clamp((t-cum[j])/((cum[j+1]-cum[j])||1)),x=lerp(ax,bx,u),z=lerp(az,bz,u);
       if(Math.abs(x)>W-40||Math.abs(z)>D-40||hq.some(h=>Math.hypot(x-h[0],z-h[1])<125)||bridges.some(b=>Math.hypot(b[0]-x,b[1]-z)<90))continue;
       bridges.push([x,z,Math.atan2(-(bz-az),bx-ax)])}}
-  const hB=(x,z)=>{let dip=C.sm(26,6,segD(x,z,river))*1.6;if(dip>0)for(const b of bridges)dip*=1-C.sm(20,11,Math.hypot(x-b[0],z-b[1]));return (N(x/120+3,z/120+3)-.5)*7*HL+(N2(x/26,z/26)-.5)*1.2-dip+liftF(x,z)};
+  const hB=(x,z)=>{let dip=C.sm(26,6,segD(x,z,river))*1.6;if(dip>0)for(const b of bridges)dip*=1-C.sm(20,11,Math.hypot(x-b[0],z-b[1]));let lk=0;for(const l of LK)lk=Math.max(lk,C.sm(1.15,.8,lakeE(x,z,l)));return (N(x/120+3,z/120+3)-.5)*7*HL+(N2(x/26,z/26)-.5)*1.2-dip-lk*1.6+liftF(x,z)};
   /* zones: 0..1 weights for sanctum, scorched, riverside and meadow */
   const zone=(x,z)=>{const s=C.sm(250,100,Math.hypot(x-SH[0],z-SH[1])),f=NOSC?0:C.sm(260,100,Math.hypot(x-IH[0],z-IH[1]))*(.75+.5*N4(x/40,z/40)),w=C.sm(70,12,segD(x,z,river));
     return {s,f:clamp(f),w,m:C.sm(.5,.68,N3(x/80,z/80))*(1-clamp(f))*(1-s*.8)}};
@@ -307,7 +328,7 @@ function start(snap){
   const GW=2*W+240,GD=2*D+240;
   const shape=(geo,lift,col)=>{const pa=geo.attributes.position,cl=col&&new Float32Array(pa.count*3);for(let i=0;i<pa.count;i++){const x=pa.getX(i),z=-pa.getY(i);pa.setZ(i,hB(x,z)+lift);if(cl)cl.set(groundCol(x,z),i*3)}if(cl)geo.setAttribute('color',new THREE.BufferAttribute(cl,3));geo.computeVertexNormals();return geo};
   sandTex.repeat.set(GW/11,GD/11);stecaTex.repeat.set(GW/11,GD/11);
-  const ground=new THREE.Mesh(shape(new THREE.PlaneGeometry(GW,GD,GW/5,GD/5),0,true),new THREE.MeshLambertMaterial({map:ST||MT?stecaTex:sandTex,vertexColors:true}));ground.rotation.x=-Math.PI/2;own(ground);
+  const ground=new THREE.Mesh(shape(new THREE.PlaneGeometry(GW,GD,GW/5,GD/5),0,true),new THREE.MeshLambertMaterial({map:ST||MT||CX||AR?stecaTex:sandTex,vertexColors:true}));ground.rotation.x=-Math.PI/2;own(ground);
   /* painted layer: roads, river, plaza, lava cracks (the glow goes in a second canvas used as the emissive map) */
   const [oc,og]=C.cvs(1024,768),[ec,eg]=C.cvs(1024,768),ox=1024/(2*W),OP=([x,z])=>[(x+W)*ox,(z+D)*ox];
   eg.fillStyle='#000';eg.fillRect(0,0,1024,768);
@@ -325,6 +346,7 @@ function start(snap){
   const crack=(x,z,a,len,w,depth)=>{const pts=[[x,z]];for(let s=0;s<len;s+=6){a+=(rnd()-.5)*.9;x+=Math.sin(a)*6;z+=Math.cos(a)*6;pts.push([x,z]);if(depth<2&&rnd()<.12)crack(x,z,a+(rnd()<.5?1:-1)*(.6+rnd()*.6),len*.45,w*.6,depth+1)}
     line(og,OP,pts,w*2.4*ox,'rgba(18,6,2,.85)');eg.shadowColor='#ff3a00';eg.shadowBlur=6;line(eg,OP,pts,w*ox,'#ff6418');eg.shadowBlur=0;line(og,OP,pts,w*ox,'#ff7a28')};
   if(!NOSC)for(let i=0;i<26;i++){const a=rnd()*7,r=40+rnd()*150;crack(IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r,rnd()*7,40+rnd()*90,1.6+rnd()*1.2,0)}
+  const blockers=[],marks=[];
   const pools=[];if(!NOSC)for(let n=0,i=0;n<7&&i<200;i++){const a=rnd()*7,r=110+rnd()*120,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r],rr=6+rnd()*7;if(Math.abs(p[0])>W-20||Math.abs(p[1])>D-20||segD(p[0],p[1],river)<30||roads.some(q=>segD(p[0],p[1],q)<rr+10))continue;
     dot(og,p,rr+3,'rgba(30,10,4,.9)');dot(og,p,rr,'#ff6a1a');dot(eg,p,rr,'#ff7a20');dot(eg,p,rr*.55,'#ffd060');pools.push({x:p[0],z:p[1],r:rr});n++}
   /* infernal sigil inside Zark's fort */
@@ -339,6 +361,12 @@ function start(snap){
   if(SC_){const c=SC_,[a,b]=OP([c.x-c.hw+6,c.z-c.hd+6]),w=(c.hw-6)*2*ox,h=(c.hd-6)*2*ox;og.fillStyle='rgba(236,228,206,.93)';og.fillRect(a,b,w,h);og.strokeStyle='rgba(150,135,100,.5)';og.lineWidth=1;
     for(let x=0;x<=w;x+=7*ox){og.beginPath();og.moveTo(a+x,b);og.lineTo(a+x,b+h);og.stroke()}for(let y=0;y<=h;y+=7*ox){og.beginPath();og.moveTo(a,b+y);og.lineTo(a+w,b+y);og.stroke()}
     const [sx,sy]=OP([c.x,c.z]);[og,eg].forEach((g,k)=>{g.fillStyle=k?'#5a4008':'#e0b030';g.strokeStyle=k?'#806010':'#c89018';g.lineWidth=2*ox;g.beginPath();g.arc(sx,sy,14*ox,0,7);g.fill();for(let i=0;i<16;i++){const t=i/16*Math.PI*2;g.beginPath();g.moveTo(sx+Math.cos(t)*16*ox,sy+Math.sin(t)*16*ox);g.lineTo(sx+Math.cos(t)*(i%2?24:30)*ox,sy+Math.sin(t)*(i%2?24:30)*ox);g.stroke()}})}
+  /* lakes: a reedy shore, deep water, a pale shine; units can't walk into them */
+  for(const l of LK){const [a,b]=OP([l.x,l.z]),ang=Math.atan2(l.s,l.c);og.save();og.translate(a,b);og.rotate(ang);
+    const ell=(rx,rz,col)=>{og.fillStyle=col;og.beginPath();og.ellipse(0,0,rx*ox,rz*ox,0,0,7);og.fill()};
+    ell(l.rx+9,l.rz+9,TH.river[0]);ell(l.rx,l.rz,TH.river[1]);ell(l.rx*.55,l.rz*.4,'rgba(120,180,220,.35)');og.restore();
+    for(let gx=-l.rx;gx<=l.rx;gx+=9)for(let gz=-l.rz;gz<=l.rz;gz+=9){const x=l.x+gx*l.c-gz*l.s,z=l.z+gx*l.s+gz*l.c;if(lakeE(x,z,l)<.92)blockers.push({x,z,r:7})}
+    marks.push({x:l.x,z:l.z,r:Math.min(l.rx,l.rz),c:TH.map})}
   /* river with reedy banks, bridge decks painted over it */
   line(og,OP,river,30*ox,TH.river[0]);line(og,OP,river,13*ox,TH.river[1]);line(og,OP,river,4*ox,TH.river[2]);if(TH.glow){eg.shadowColor=TH.glowC||'#ff2010';eg.shadowBlur=8;line(eg,OP,river,12*ox,TH.glow);eg.shadowBlur=0}
   for(const [x,z,a] of bridges){og.save();const [px,py]=OP([x,z]);og.translate(px,py);og.rotate(-a);og.fillStyle='#6a4a2a';og.fillRect(-6*ox,-17*ox,12*ox,34*ox);og.strokeStyle='rgba(30,18,8,.7)';og.lineWidth=1;for(let y=-17;y<=17;y+=2.2){og.beginPath();og.moveTo(-6*ox,y*ox);og.lineTo(6*ox,y*ox);og.stroke()}og.restore()}
@@ -349,13 +377,13 @@ function start(snap){
   /* ---- props ---- */
   const LM=(c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
   const stone=LM(0x8a8478),marble=LM(0xeee6d2),gold=LM(0xe0b438,{emissive:0x3a2600}),basalt=LM(0x3a3230),dark=LM(0x4a4640),glow=new THREE.MeshBasicMaterial({color:0xa060ff}),rock=LM(TH.rock,{flatShading:true});
-  const blockers=[],boxes=[],marks=pools.map(p=>({x:p.x,z:p.z,r:p.r,c:'rgba(255,110,30,.95)'})),fx=[];
+  const boxes=[],fx=[];marks.push(...pools.map(p=>({x:p.x,z:p.z,r:p.r,c:'rgba(255,110,30,.95)'})));
   const block=(x,z,r,mk)=>{blockers.push({x,z,r});if(mk)marks.push({x,z,r:mk.r??r,c:mk.c})};
   /* keep the ground clear where units start, inside forts, on roads and in the river */
   const starts=[...M.allies,...M.enemies,...(M.thirds||[]),...(M.fourths||[])].map(u=>[u.pos.x*SC,u.pos.z*SC]).concat(['ally','enemy','third','fourth'].flatMap(f=>(M.squads[f]||[]).map(p=>[p.x*SC,p.z*SC])));
   if(M.X)starts.push([M.X[0]*SC,M.X[1]*SC],[M.X[0]*SC,M.X[1]*SC+20],[M.X[0]*SC+20,M.X[1]*SC],[M.X[0]*SC-20,M.X[1]*SC],[M.X[0]*SC,M.X[1]*SC-20]);
   const inCamp=(x,z,m)=>camps.some(c=>Math.abs(x-c.x)<c.hw+m&&Math.abs(z-c.z)<c.hd+m);
-  const clear=(x,z,r=0)=>!(CS&&Math.abs(x-CS.x)<CS.hw+70+r&&Math.abs(z-CS.z)<CS.hd+70+r)&&Math.abs(x)<W-8-r&&Math.abs(z)<D-8-r&&!inCamp(x,z,22+r)&&segD(x,z,river)>16+r&&roads.every(q=>segD(x,z,q)>12+r)&&starts.every(([a,b])=>Math.hypot(x-a,z-b)>14+r)&&pools.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+4+r);
+  const clear=(x,z,r=0)=>!inLake(x,z,r+8)&&!(CS&&Math.abs(x-CS.x)<CS.hw+70+r&&Math.abs(z-CS.z)<CS.hd+70+r)&&Math.abs(x)<W-8-r&&Math.abs(z)<D-8-r&&!inCamp(x,z,22+r)&&segD(x,z,river)>16+r&&roads.every(q=>segD(x,z,q)>12+r)&&starts.every(([a,b])=>Math.hypot(x-a,z-b)>14+r)&&pools.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+4+r);
   const spot=(test,tries=60)=>{for(let i=0;i<tries;i++){const x=(rnd()-.5)*W*1.94,z=(rnd()-.5)*D*1.94;if(test(x,z))return [x,z]}return null};
   const tower=(x,z,r,h,band,mat)=>{const y=hB(x,z);own(new THREE.Mesh(new THREE.CylinderGeometry(r*.85,r,h,10),(mat||(band?dark:stone)).clone())).position.set(x,y+h/2-.5,z);
     if(band)own(new THREE.Mesh(new THREE.CylinderGeometry(r*.87,r*.87,.6,10),glow.clone())).position.set(x,y+h*.72,z);block(x,z,r+.6,{r,c:'rgba(220,210,190,.8)'})};
@@ -447,12 +475,13 @@ function start(snap){
   /* colonnade round the Sanctum plaza */
   if(SC_){const c=SC_;for(let x=-c.hw+14;x<=c.hw-14;x+=14)for(const s of[-1,1]){if(Math.abs(x)<18)continue;const cx=c.x+x,cz=c.z+s*(c.hd-12);cols.push({x:cx,y:hB(cx,cz)-.4,z:cz,s:.9,sy:10});block(cx,cz,1.4)}}
   /* a city: houses in blocks along its streets, some of them burnt-out shells */
-  if(LY.city){const c=LY.city,cx=c.c[0]*SC,cz=c.c[1]*SC,hw=c.hw*SC,hd=c.hd*SC,wallM=LM(ST?0x7a84b4:DS?0xd0a878:MT?0x3e302e:0xb8a88e),roofM=LM(ST?0x2a3470:DS?0xa0603a:MT?0x1c1210:0x8e3e2c);
+  if(LY.city){const c=LY.city,cx=c.c[0]*SC,cz=c.c[1]*SC,hw=c.hw*SC,hd=c.hd*SC,wallM=LM(AR?0xeee8d8:ST?0x7a84b4:DS?0xd0a878:MT?0x3e302e:0xb8a88e),roofM=LM(ST?0x2a3470:DS?0xa0603a:MT?0x1c1210:0x8e3e2c);
     const roofG=new THREE.ConeGeometry(Math.SQRT2,1,4);roofG.rotateY(Math.PI/4);
     for(let x=cx-hw;x<=cx+hw;x+=26)for(let z=cz-hd;z<=cz+hd;z+=26){if(rnd()<.12)continue;const w=6+rnd()*5,d=6+rnd()*5,x0=x+(rnd()-.5)*5,z0=z+(rnd()-.5)*5,m=Math.max(w,d);
       if(Math.abs(x0)>W-20||Math.abs(z0)>D-20||roadD(x0,z0)<m+7||inCamp(x0,z0,m+6)||segD(x0,z0,river)<m+12||starts.some(([a,b])=>Math.hypot(x0-a,z0-b)<m+5)||(CS&&Math.abs(x0-CS.x)<CS.hw+40&&Math.abs(z0-CS.z)<CS.hd+40))continue;
       const ruin=rnd()<.22,top=wallBox(x0-w,z0-d,x0+w,z0+d,wallM,ruin?2+rnd()*3:6+rnd()*7);
-      if(!ruin){const rh=4+rnd()*3,rf=own(new THREE.Mesh(roofG.clone(),roofM.clone()));rf.scale.set(w*1.08,rh,d*1.08);rf.position.set(x0,top+rh/2,z0)}}
+      if(!ruin&&AR){if(rnd()<.45){const dm=own(new THREE.Mesh(new THREE.SphereGeometry(Math.min(w,d)*.8,14,8,0,6.3,0,1.6),gold.clone()));dm.position.set(x0,top,z0)}}
+      else if(!ruin){const rh=4+rnd()*3,rf=own(new THREE.Mesh(roofG.clone(),roofM.clone()));rf.scale.set(w*1.08,rh,d*1.08);rf.position.set(x0,top+rh/2,z0)}}
     roofG.dispose()}
   const inst=(geo,mat,items,colors)=>{if(!items.length)return;const m=new THREE.InstancedMesh(geo,mat,items.length),o=new THREE.Object3D(),c=new THREE.Color();
     items.forEach((it,i)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(it.rx||0,it.ry||0,it.rz||0);o.scale.set(it.s*(it.sx||1),it.s*(it.sy||1),it.s*(it.sx||1));o.updateMatrix();m.setMatrixAt(i,o.matrix);if(colors)m.setColorAt(i,c.setRGB(...colors(it,i)))});
@@ -494,7 +523,7 @@ function start(snap){
   const tuft=(()=>{const parts=[];for(let i=0;i<3;i++){const g=new THREE.BufferGeometry(),a=i*Math.PI/3,c=Math.cos(a)*.55,s=Math.sin(a)*.55;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-c,0,-s,c,0,s,0,1.1,0]),3));g.computeVertexNormals();parts.push(part(g,0xffffff))}
     const m=merge(parts),n=m.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,0,1,0);return m})();
   const tufts=[];for(let i=0;i<9000&&tufts.length<2600;i++){const x=(rnd()-.5)*W*1.98,z=(rnd()-.5)*D*1.98,q=zone(x,z),g=TH.dead?0:(TH.dry?q.w*.5+q.m*.05:Math.max(q.w,q.m))*(1-q.f)*(1-q.s*.7);if(rnd()>g||segD(x,z,river)<8||inCamp(x,z,0))continue;tufts.push({x,y:hB(x,z)-.05,z,s:.7+rnd()*.9,ry:rnd()*6})}
-  inst(tuft,LM(0xffffff,{side:THREE.DoubleSide}),tufts,()=>{const r=rnd();return r<.06?[1,.85,.2]:r<.1?[.95,.95,.9]:r<.13?[.85,.3,.5]:(ST?[.16+rnd()*.1,.4+rnd()*.2,.8+rnd()*.2]:DS?[.5+rnd()*.15,.55+rnd()*.15,.24+rnd()*.08]:[.3+rnd()*.15,.55+rnd()*.2,.16+rnd()*.08])});
+  inst(tuft,LM(0xffffff,{side:THREE.DoubleSide}),tufts,()=>{const r=rnd();return r<.06?[1,.85,.2]:r<.1?[.95,.95,.9]:r<.13?[.85,.3,.5]:(CX?[.12+rnd()*.08,.5+rnd()*.2,.6+rnd()*.15]:ST?[.16+rnd()*.1,.4+rnd()*.2,.8+rnd()*.2]:DS?[.5+rnd()*.15,.55+rnd()*.15,.24+rnd()*.08]:[.3+rnd()*.15,.55+rnd()*.2,.16+rnd()*.08])});
   /* obsidian spikes on Zark's ground, violet crystals on the high ground */
   const spikes=[];if(!NOSC)for(let n=0,i=0;n<34&&i<800;i++){const a=rnd()*7,r=60+rnd()*200,x=IH[0]+Math.cos(a)*r,z=IH[1]+Math.sin(a)*r;if(!clear(x,z,2))continue;n++;
     for(let k=0;k<4+rnd()*4;k++){const sx=x+(rnd()-.5)*7,sz=z+(rnd()-.5)*7,h=2+rnd()*6;spikes.push({x:sx,y:hB(sx,sz)-.3,z:sz,s:1,sx:.5+rnd()*.5,sy:h,rx:(rnd()-.5)*.5,rz:(rnd()-.5)*.5})}block(x,z,4.5,{r:4,c:'rgba(10,6,8,.9)'})}
@@ -511,14 +540,57 @@ function start(snap){
   fx.push(t=>{for(const e of embers){const k=(t*.25+e.ph)%1;e.s.position.set(e.p.x+Math.cos(e.a+k*2)*e.r,hB(e.p.x,e.p.z)+k*14,e.p.z+Math.sin(e.a+k*2)*e.r);e.s.scale.setScalar(.6*(1-k)+.1)}});
   /* scattered boulders, coloured by ground; outer ring of towers */
   for(let n=0;n<(LY.boulders??40);n++){const p=spot((x,z)=>clear(x,z,5));if(!p)break;const [x,z]=p,q=zone(x,z),mat=q.f>.5?basalt:q.s>.5?marble:rock,r=2.5+rnd()*5;boulder(x,z,r,mat);if(rnd()<.5)boulder(x+(rnd()-.5)*r*3,z+(rnd()-.5)*r*3,r*(.4+rnd()*.4),mat)}
-  for(let i=0;i<48;i++){const side=i%4,x=side<2?(side?1:-1)*(W+16):(rnd()-.5)*2*W,z=side>=2?(side===2?1:-1)*(D+16):(rnd()-.5)*2*D;tower(x,z,2+rnd()*3,8+rnd()*14,false)}
+  if(!AR)for(let i=0;i<48;i++){const side=i%4,x=side<2?(side?1:-1)*(W+16):(rnd()-.5)*2*W,z=side>=2?(side===2?1:-1)*(D+16):(rnd()-.5)*2*D;tower(x,z,2+rnd()*3,8+rnd()*14,false)}
   const wall=(x,z,w,rot)=>{const m=own(new THREE.Mesh(new THREE.BoxGeometry(w,7,3),stone.clone()));m.position.set(x,hB(x,z)+3,z);m.rotation.y=rot};
-  for(let i=-9;i<=9;i++){wall(i*42,-(D+30),40,0);wall(i*42,D+30,40,0)}for(let i=-7;i<=7;i++){wall(-(W+30),i*44,42,Math.PI/2);wall(W+30,i*44,42,Math.PI/2)}
-  /* mountains on the horizon: a ring that travels with the camera */
-  {const parts=[];for(let L=0;L<2;L++)for(let i=0;i<34;i++){const a=i/34*Math.PI*2+rnd()*.12+L*.09,r=L?560:470,h=(L?110:60)+rnd()*(L?90:60);
+  if(!AR)for(let i=-9;i<=9;i++){wall(i*42,-(D+30),40,0);wall(i*42,D+30,40,0)}if(!AR)for(let i=-7;i<=7;i++){wall(-(W+30),i*44,42,Math.PI/2);wall(W+30,i*44,42,Math.PI/2)}
+  /* mountains on the horizon: a ring that travels with the camera (Archiostal has the station instead) */
+  if(AR)station();else{const parts=[];for(let L=0;L<2;L++)for(let i=0;i<34;i++){const a=i/34*Math.PI*2+rnd()*.12+L*.09,r=L?560:470,h=(L?110:60)+rnd()*(L?90:60);
       const g=new THREE.ConeGeometry(h*(.9+rnd()*.5),h,5+Math.floor(rnd()*3));g.rotateY(rnd()*6);g.translate(Math.cos(a)*r,h/2-18,Math.sin(a)*r);parts.push(part(g,TH.mtn[L?0:1]))}
     const ring=own(new THREE.Mesh(merge(parts),new THREE.MeshBasicMaterial({vertexColors:true,fog:false})));ring.userData.keep=true;fx.push(()=>ring.position.set(cam.position.x,0,cam.position.z))}
+  /* Archiostal from inside the Sanctum Ring: hull walls with decks of lit windows, teal strips and gold buttresses down the
+     long sides of the field; the ring's floor curving up beyond either end and over towards the top; golden ribs arching
+     across the glass; stars and the blue glow of Malana in the open sky between */
+  function station(){
+    const ZW=D+70,XF=W+110,RR=700,keep=m=>{m.userData.keep=true;return own(m)};
+    const winT=(()=>{const [c,g]=C.cvs(256,512),R=C.mulberry(77);g.fillStyle='#2a2c34';g.fillRect(0,0,256,512);
+      for(let y=6;y<512;y+=12)for(let x=4;x<256;x+=8){if(R()<.35)continue;g.fillStyle=['#ffd890','#9ff0e8','#ffe8c0'][R()*3|0];g.globalAlpha=.5+R()*.5;g.fillRect(x,y,5,6)}
+      g.globalAlpha=1;g.fillStyle='#5ff0e0';for(let y=0;y<512;y+=128)g.fillRect(0,y,256,2);const t=C.tex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
+    const H0=1500,L0=2*(XF+RR*1.05);winT.repeat.set(L0/160,H0/320);
+    for(const s of[-1,1]){const w=keep(new THREE.Mesh(new THREE.PlaneGeometry(L0,H0),new THREE.MeshBasicMaterial({map:winT,fog:false,side:THREE.DoubleSide,color:0xb8bcc8})));w.position.set(0,H0/2-30,s*ZW);w.rotation.x=s*.06;
+      for(let x=-L0/2+80;x<L0/2;x+=160){const b=keep(new THREE.Mesh(new THREE.BoxGeometry(6,H0*.6,6),new THREE.MeshBasicMaterial({color:0xc8a040,fog:false})));b.position.set(x,H0*.3-30,s*(ZW-4))}}
+    const grassT=(()=>{const [c,g]=C.cvs(512,512),R=C.mulberry(31);g.fillStyle='#4e7a40';g.fillRect(0,0,512,512);
+      for(let i=0;i<900;i++){g.fillStyle=R()<.5?'rgba(40,80,34,.6)':'rgba(110,150,80,.45)';g.beginPath();g.arc(R()*512,R()*512,2+R()*9,0,7);g.fill()}
+      for(let i=0;i<10;i++){g.fillStyle='rgba(42,90,122,.95)';g.beginPath();g.ellipse(R()*512,R()*512,20+R()*40,8+R()*14,R()*3,0,7);g.fill()}
+      for(let i=0;i<60;i++){g.fillStyle='rgba(238,232,216,.9)';g.fillRect(R()*512,R()*512,3+R()*6,3+R()*6)}
+      const t=C.tex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
+    const pos=[],uv=[],idx=[],NP=40,NZ=8;
+    for(const s of[-1,1]){const base=pos.length/3;for(let i=0;i<=NP;i++){const f=i/NP*1.9,x=s*(XF+RR*Math.sin(f)),y=RR*(1-Math.cos(f))-6;
+      for(let j=0;j<=NZ;j++){const z=-ZW+2*ZW*j/NZ;pos.push(x,y,z);uv.push(i/NP*6,j/NZ*3)}}
+      for(let i=0;i<NP;i++)for(let j=0;j<NZ;j++){const a=base+i*(NZ+1)+j,b=a+NZ+1;idx.push(a,b,a+1,b,b+1,a+1)}}
+    const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));fg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));fg.setIndex(idx);
+    keep(new THREE.Mesh(fg,new THREE.MeshBasicMaterial({map:grassT,fog:false,side:THREE.DoubleSide,color:0xc0d0c4})));
+    const gm=new THREE.MeshBasicMaterial({color:0xe0b438,fog:false});
+    for(let x=-XF-RR;x<=XF+RR;x+=150){const r=keep(new THREE.Mesh(new THREE.TorusGeometry(ZW,2.2,6,48,Math.PI),gm.clone()));r.rotation.y=Math.PI/2;r.position.set(x,140,0)}
+    const sk=new THREE.Group(),R2=C.mulberry(1400),N=1200,sp=new Float32Array(N*3);for(let i=0;i<N;i++){const a=R2()*Math.PI*2,u=.25+R2()*.75,q=Math.sqrt(1-u*u);sp.set([Math.cos(a)*q*1800,u*1800,Math.sin(a)*q*1800],i*3)}
+    const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));const pts=new THREE.Points(sg,new THREE.PointsMaterial({size:2,sizeAttenuation:false,color:0xdde6ff,fog:false,depthWrite:false}));pts.userData.own=true;pts.renderOrder=-2;sk.add(pts);
+    const [c,g]=C.cvs(256,256),gr=g.createRadialGradient(128,128,10,128,128,128);gr.addColorStop(0,'rgba(170,210,255,1)');gr.addColorStop(.45,'rgba(90,150,220,.75)');gr.addColorStop(.7,'rgba(60,110,190,.25)');gr.addColorStop(1,'rgba(40,80,160,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);
+    const mal=new THREE.Sprite(new THREE.SpriteMaterial({map:C.tex(c),blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));mal.position.set(-200,1300,-300);mal.scale.set(700,700,1);sk.add(mal);
+    world.add(sk);fx.push(()=>sk.position.set(cam.position.x,0,cam.position.z));B_night.push(mal)}
   /* the night sky's stars and galaxy, which also travel with the camera */
+  /* Carax's sky: the crowded stars of the galaxy's heart, and Sagittarius A* itself, a black disc in a ring of fire */
+  if(CX&&!st.night){const sk=new THREE.Group(),R2=C.mulberry(1300),N=2200,pos=new Float32Array(N*3),col=new Float32Array(N*3);
+    for(let i=0;i<N;i++){const a=R2()*Math.PI*2,u=.04+Math.pow(R2(),.7)*.96,q=Math.sqrt(1-u*u);pos.set([Math.cos(a)*q*540,u*540,Math.sin(a)*q*540],i*3);const cc=new THREE.Color().setHSL(R2()<.5?.08:.62,.6,.6+R2()*.4);col.set([cc.r,cc.g,cc.b],i*3)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+    const pts=new THREE.Points(g,new THREE.PointsMaterial({size:2,sizeAttenuation:false,vertexColors:true,fog:false,depthWrite:false,transparent:true,opacity:.85}));pts.userData.own=true;pts.renderOrder=-2;sk.add(pts);
+    const [c,gg]=C.cvs(512,512);gg.translate(256,256);
+    /* the glow round it, then the disc seen almost edge-on, the photon ring, and the black shadow over the near side of the disc */
+    let gr=gg.createRadialGradient(0,0,40,0,0,250);gr.addColorStop(0,'rgba(255,190,110,.55)');gr.addColorStop(.35,'rgba(255,110,40,.25)');gr.addColorStop(1,'rgba(120,30,60,0)');gg.fillStyle=gr;gg.fillRect(-256,-256,512,512);
+    gg.save();gg.scale(1,.24);for(let r=230;r>58;r-=4){const t=(230-r)/172;gg.strokeStyle=`rgba(255,${Math.round(120+t*120)},${Math.round(50+t*170)},${.05+t*.11})`;gg.lineWidth=5;gg.beginPath();gg.arc(0,0,r,0,7);gg.stroke()}gg.restore();
+    gg.strokeStyle='rgba(255,240,210,.95)';gg.lineWidth=5;gg.beginPath();gg.arc(0,0,62,0,7);gg.stroke();gg.strokeStyle='rgba(255,170,90,.6)';gg.lineWidth=12;gg.beginPath();gg.arc(0,0,70,0,7);gg.stroke();
+    gg.fillStyle='#000';gg.beginPath();gg.arc(0,0,57,0,7);gg.fill();
+    gg.save();gg.scale(1,.24);gg.beginPath();gg.rect(-240,0,480,240);gg.clip();for(let r=230;r>58;r-=4){const t=(230-r)/172;gg.strokeStyle=`rgba(255,${Math.round(140+t*110)},${Math.round(70+t*160)},${.08+t*.16})`;gg.lineWidth=5;gg.beginPath();gg.arc(0,0,r,0,Math.PI);gg.stroke()}gg.restore();
+    const bh=new THREE.Sprite(new THREE.SpriteMaterial({map:C.tex(c),depthWrite:false,fog:false,transparent:true}));bh.position.set(170,72,-440);bh.scale.set(320,320,1);bh.material.rotation=-.18;bh.renderOrder=-1;sk.add(bh);
+    world.add(sk);fx.push(()=>sk.position.set(cam.position.x,0,cam.position.z));B_night.push(bh)}
   if(st.night){const sk=new THREE.Group(),R2=C.mulberry(1200),N=1400,pos=new Float32Array(N*3),col=new Float32Array(N*3);
     for(let i=0;i<N;i++){const a=R2()*Math.PI*2,u=.06+Math.pow(R2(),.8)*.94,q=Math.sqrt(1-u*u);pos.set([Math.cos(a)*q*540,u*540,Math.sin(a)*q*540],i*3);const cc=new THREE.Color().setHSL(.58+R2()*.08,.7,.6+R2()*.4);col.set([cc.r,cc.g,cc.b],i*3)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
@@ -527,6 +599,12 @@ function start(snap){
     for(let i=0;i<2600;i++){const arm=i%2,t=R2()*3.4,a=t*1.9+arm*Math.PI+(R2()-.5)*.5,r=10+t*34+(R2()-.5)*10;gg.fillStyle=`rgba(${150+R2()*100|0},${150+R2()*90|0},255,${.08+R2()*.25})`;gg.fillRect(Math.cos(a)*r,Math.sin(a)*r,1.6,1.6)}
     const gal=new THREE.Sprite(new THREE.SpriteMaterial({map:C.tex(c),blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.9}));gal.position.set(-140,250,-470);gal.scale.set(280,170,1);gal.material.rotation=.4;gal.renderOrder=-1;sk.add(gal);
     world.add(sk);fx.push(()=>sk.position.set(cam.position.x,0,cam.position.z));B_night.push(gal)}
+  /* lamps among the trees along Archiostal's paths, as in Archamus's ending */
+  if(AR){const lp=[],glowT=(()=>{const [c,g]=C.cvs(32,32),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,240,200,1)');gr.addColorStop(.35,'rgba(255,214,140,.7)');gr.addColorStop(1,'rgba(255,190,90,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);return C.tex(c)})(),lm=new THREE.SpriteMaterial({map:glowT,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+    roads.forEach(rd=>{for(let i=0;i<rd.length-1;i++){const [ax,az]=rd[i],[bx,bz]=rd[i+1],L=Math.hypot(bx-ax,bz-az),nx=-(bz-az)/L,nz=(bx-ax)/L;
+      for(let d=20;d<L;d+=36){const sd=((d/36|0)%2)?1:-1,x=ax+(bx-ax)*d/L+nx*sd*10,z=az+(bz-az)*d/L+nz*sd*10;if(inCamp(x,z,4)||segD(x,z,river)<14||inLake(x,z,4))continue;
+        lp.push({x,y:hB(x,z),z,s:1});const sp=new THREE.Sprite(lm);sp.position.set(x,hB(x,z)+5.4,z);sp.scale.set(4,4,1);world.add(sp);block(x,z,.8)}}});
+    const pg=new THREE.CylinderGeometry(.14,.2,5,6);pg.translate(0,2.5,0);inst(pg,LM(0x3a3a40),lp);B_night.push({material:lm})}
   flagGeo.dispose();
   {const parts=[],drop=[];world.updateMatrixWorld(true);
     for(const o of world.children){if(!o.isMesh||o.isInstancedMesh||!o.userData.own||o.userData.keep||o===ground||o===over||!o.material.isMeshLambertMaterial||o.material.transparent||o.material.map)continue;
@@ -796,7 +874,7 @@ function end(win,why){
 }
 /* the GAME OVER picture: the character you played, kneeling in defeat in their army's colour, over embers and a fallen standard */
 /* each character's own colour for their GAME OVER screen */
-const GO_COL={'Hamadalia IX':'#28c8c0','Horpmala':'#ff5a14','Alenia':'#a050f0','Librae':'#c45a8a','Archamostra':'#3a6ae8',"Gor'er'garen'dur":'#c08a3a','Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4','Grekitan':'#5ad08a'};
+const GO_COL={'Hamadalia IX':'#28c8c0','Horpmala':'#ff5a14','Alenia':'#a050f0','Librae':'#c45a8a','Archamostra':'#3a6ae8',"Gor'er'garen'dur":'#c08a3a','Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4','Grekitan':'#3c9a62','Lord Sevirrus':'#a8183a'};
 const mixHex=(h,w)=>{const n=parseInt(h.slice(1),16),f=c=>Math.round(c+(255-c)*w);return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`};
 function goFigure(id,col){
   const u=modelUnit(id);if(!u)return null;
@@ -816,10 +894,12 @@ function goFigure(id,col){
   const cam=new THREE.PerspectiveCamera(26,W/H,.1,200),d=h*.5/Math.tan(13*Math.PI/180)*1.02;
   cam.position.set((b.min.x+b.max.x)/2,cy+h*.12,d+b.max.z);cam.lookAt((b.min.x+b.max.x)/2,cy,0);
   const c3=new THREE.Color(col);
-  sc.add(new THREE.HemisphereLight(0x9890a8,0x140808,1.1));
-  const key=new THREE.DirectionalLight(0xfff0e0,2.4);key.position.set(-3,6,8);sc.add(key);
-  const rimA=new THREE.DirectionalLight(c3,2.6);rimA.position.set(5,3,-6);sc.add(rimA);
-  const rimB=new THREE.DirectionalLight(c3,1.8);rimB.position.set(-6,2,-4);sc.add(rimB);
+  /* the Grek model's pale skin takes light easily: softer lights so it isn't washed out */
+  const LS=id==='grek'?.5:1;
+  sc.add(new THREE.HemisphereLight(0x9890a8,0x140808,1.1*LS));
+  const key=new THREE.DirectionalLight(0xfff0e0,2.4*LS);key.position.set(-3,6,8);sc.add(key);
+  const rimA=new THREE.DirectionalLight(c3,2.6*LS);rimA.position.set(5,3,-6);sc.add(rimA);
+  const rimB=new THREE.DirectionalLight(c3,1.8*LS);rimB.position.set(-6,2,-4);sc.add(rimB);
   const rt=new THREE.WebGLRenderTarget(W,H);rt.texture.colorSpace=THREE.SRGBColorSpace;
   const r=C.renderer,cc=r.getClearColor(new THREE.Color()),ca=r.getClearAlpha();
   r.setClearColor(0,0);r.setRenderTarget(rt);r.clear();r.render(sc,cam);
@@ -845,8 +925,34 @@ function gameOver(why){
   /* Josiah Richards has no standard: his golden chains lie broken on the floor instead */
   const chain=(x,y,a,n)=>{g.save();g.translate(x,y);g.rotate(a);g.lineWidth=4;g.globalAlpha=.85;
     for(let i=0;i<n;i++){g.strokeStyle=i%2?'#a8801f':lit;g.beginPath();g.ellipse(i*15,Math.sin(i*.7)*4,i%2?10:11,i%2?3:6,0,0,7);g.stroke()}g.restore()};
-  if(P.model==='primesecretary'){chain(430,462,-.12,9);chain(70,470,.2,8);chain(560,440,-1.1,6)}
-  else{flag(566,478,-.42,.8);flag(70,482,.5,.62)}
+  /* the characters who carry no Oilkoumene standard leave their own things on the floor */
+  const poly=(pts,fill,stroke)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}};
+  const PROPS={
+    /* Josiah Richards: his golden chains, broken */
+    primesecretary(){chain(430,462,-.12,9);chain(70,470,.2,8);chain(560,440,-1.1,6)},
+    /* Hamadalia IX: his legion's eagle standard fallen, and his scutum split */
+    hamadalia(){g.save();g.translate(560,470);g.rotate(-.5);g.fillStyle='#3a2a14';g.fillRect(-3,-190,6,190);g.fillStyle='#d8a838';g.globalAlpha=.85;
+        poly([[-22,-196],[0,-210],[22,-196],[8,-190],[0,-200],[-8,-190]],'#e0b440');g.beginPath();g.arc(0,-186,7,0,7);g.fill();
+        g.fillStyle=col;g.globalAlpha=.6;g.fillRect(-26,-176,52,40);g.fillStyle='#e0b440';g.fillRect(-26,-176,52,4);g.restore();
+      g.save();g.translate(84,462);g.rotate(.35);g.globalAlpha=.75;poly([[-34,-60],[30,-62],[34,40],[-30,44]],col,'#e0b440');poly([[-10,-62],[2,-10],[-6,44]],null,'#1a1008');g.restore()},
+    /* Horpmala: a horn snapped from his head, and his chains */
+    horpmala(){g.save();g.translate(540,456);g.rotate(-.3);g.globalAlpha=.9;g.fillStyle='#d8c8a0';g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(60,-10,78,-58);g.quadraticCurveTo(48,-22,8,-18);g.closePath();g.fill();
+        g.strokeStyle='#8a7a5a';g.lineWidth=2;for(let i=1;i<5;i++){g.beginPath();g.moveTo(i*14,-4-i*2);g.lineTo(i*14+6,-16-i*4);g.stroke()}g.restore();
+      g.save();g.translate(60,468);g.rotate(.15);g.lineWidth=5;g.globalAlpha=.8;for(let i=0;i<8;i++){g.strokeStyle=i%2?'#3a2c2a':'#5a4a46';g.beginPath();g.ellipse(i*15,Math.sin(i)*3,i%2?9:10,i%2?3:6,0,0,7);g.stroke()}g.restore();
+      g.save();g.globalAlpha=.55;g.strokeStyle='#ff6a18';g.lineWidth=2;g.beginPath();g.moveTo(200,476);g.lineTo(250,462);g.lineTo(300,470);g.lineTo(350,458);g.moveTo(380,474);g.lineTo(430,462);g.lineTo(470,470);g.stroke();g.restore()},
+    /* Alenia: shards of her crystal crown, and her staff broken in two */
+    alenia(){g.save();g.globalAlpha=.85;[[470,452,.4],[520,466,-.6],[160,462,.9],[110,450,-.2],[560,446,1.2]].forEach(([x,y,r],i)=>{g.save();g.translate(x,y);g.rotate(r);const sz=10+i*3;
+        g.shadowColor='#c080ff';g.shadowBlur=12;poly([[0,-sz*1.6],[sz*.5,0],[0,sz*.5],[-sz*.5,0]],i%2?'#a050f0':'#d8a8ff');g.restore()});
+      g.shadowBlur=0;g.save();g.translate(560,470);g.rotate(-.42);g.fillStyle='#2a1a3a';g.fillRect(-3,-110,6,110);g.restore();g.save();g.translate(70,474);g.rotate(.5);g.fillStyle='#2a1a3a';g.fillRect(-3,-90,6,90);
+        g.shadowColor='#c080ff';g.shadowBlur=16;poly([[0,-112],[9,-92],[0,-84],[-9,-92]],'#c080ff');g.restore();g.restore()},
+    /* Gor'er'garen'dur: his great hammer, dropped at last */
+    gorer(){g.save();g.translate(486,436);g.rotate(-.12);g.globalAlpha=.9;g.fillStyle='#3a2a1a';g.fillRect(-110,-5,150,10);
+        g.fillStyle='#6a5a48';g.fillRect(30,-30,52,60);g.fillStyle='#b08a40';g.fillRect(30,-30,52,6);g.fillRect(30,24,52,6);g.strokeStyle='#8a40c0';g.lineWidth=2;g.beginPath();g.moveTo(-100,0);g.lineTo(30,0);g.stroke();g.restore();
+      flag(70,482,.5,.62)},
+    /* Grekitan: a lamp from the gardens, fallen, and leaves scattered round it */
+    grek(){g.save();g.translate(556,472);g.rotate(-.55);g.fillStyle='#3a3a40';g.fillRect(-3,-150,6,150);g.shadowColor='#ffd890';g.shadowBlur=18;g.fillStyle='#ffe0a0';g.globalAlpha=.9;g.beginPath();g.arc(0,-156,9,0,7);g.fill();g.restore();
+      g.save();for(let i=0;i<26;i++){const x=40+((i*97)%560),y=448+((i*37)%30);g.save();g.translate(x,y);g.rotate(i*1.3);g.globalAlpha=.7;g.fillStyle=['#4a7a32','#3a6a2a','#6a9a40','#8aa050'][i%4];g.beginPath();g.ellipse(0,0,7,3,0,0,7);g.fill();g.restore()}g.restore()}};
+  if(PROPS[P.model])PROPS[P.model]();else{flag(566,478,-.42,.8);flag(70,482,.5,.62)}
   /* the character, kneeling in a pool of light */
   let fig=null;try{fig=goFigure(P.model,col)}catch(e){}
   if(fig){const fh=290,fw=fig.width*fh/fig.height,fy=446-fh;
@@ -1012,6 +1118,15 @@ function player(dt){
    Quicker moves hit lighter and slower ones harder, so no one is simply stronger. */
 const T2=Math.PI*2;
 const MOVES={
+  /* Lord Sevirrus, King of Aridaxx: a fencer, trained in a court of 1780. Quick thrusts from the shoulder, a backhand cut, a
+     riposte, then a lunge that runs the length of his sabre; his charge is a long, low fleche */
+  prince:{n:[
+    {d:.3,h:.55,dm:1,arc:.7,rng:3.9,st:3.5,rA:[[0,0],[.3,.5],[.55,-1.5],[1,0]],ln:[[0,0],[.55,.25],[1,0]],rL:[[0,0],[.55,-.4],[1,0]]},
+    {d:.3,h:.55,dm:1,arc:1.4,rng:3.4,st:2,rA:[[0,-1.4],[.35,-2.2],[.6,-.4],[1,0]],tw:[[0,-.5],[.6,.6],[1,0]]},
+    {d:.34,h:.55,dm:1.15,arc:.8,rng:4,st:4,rA:[[0,0],[.3,.6],[.55,-1.6],[1,0]],ln:[[0,0],[.55,.3],[1,0]],tw:[[0,.3],[.55,-.2],[1,0]]},
+    {d:.6,h:.62,dm:2.3,arc:.9,rng:5.6,kb:13,st:16,rA:[[0,0],[.4,.8],[.62,-1.6],[1,0]],lA:[[0,0],[.62,1],[1,0]],ln:[[0,0],[.4,-.2],[.62,.55],[1,0]],rL:[[0,0],[.62,-.9],[1,0]],lL:[[0,0],[.62,.6],[1,0]]}],
+    c:{d:.62,h:.55,dm:1.8,arc:.8,rng:5,kb:13,st:18,rA:[[0,0],[.2,-1.5],[.85,-1.5],[1,0]],ln:[[0,0],[.2,.5],[.85,.5],[1,0]],rL:[[0,0],[.2,-.7],[.85,-.7],[1,0]]},
+    v:{rA:-2.8,lA:-1,ln:-.05}},
   /* Grekitan, warden of Archiostal: patient and heavy. Open-palmed strikes from each side, a two-handed shove, then he
      raises both hands and the garden's light bursts out all round him; his charge is a shoulder-first rush */
   grek:{n:[
@@ -1211,6 +1326,7 @@ const LINES={ /* three per officer, one picked at random; the same in every chap
   "Alenia@Gor'er'garen'dur":['Steca is ours. You will not take it while I stand.','The crystal remembers every invader. You will not be the last.','Turn back, invader. This world has an Empress.'],
   'Librae':['My husband\'s enemies are mine. You chose badly.','For Tyromairon, I will cut you down.','Tyromairon sees everything. So do I.'],
   'Archamostra':['I am Obsidnia\'s son. Everything you have built will break, as he promised!','My father taught me destruction. Let me show you what I learned!','Steca is my home. Leave it, or leave it in pieces!'],
+  'Lord Sevirrus':['I did not wait sixty years for my throne. I will not wait for you.','Kneel to the King of Aridaxx.','Lord Zark showed me how to take what I want. I want you gone.'],
   'Grekitan':['The gardens are his, and the Grek keep them. Turn back.','We have never seen his face. We do not need to.','No one walks in Archiostal without leave. You have none.'],
   'Librae@Archamus':['I fight for Archamus today. Not even my husband will stop me.','Tyromairon stands with his father. I stand here.','The Sanctum will not fall while I guard it.']};
 const DEFEAT_LINES={ /* last words, three per officer */
@@ -1231,6 +1347,7 @@ const DEFEAT_LINES={ /* last words, three per officer */
   "Alenia@Gor'er'garen'dur":['The crystal… goes dark…','Steca… forgive me…','Gor\'er\'garen\'dur… hold them…'],
   'Archamostra':['Father… I wasn\'t strong enough…','Tell my father… I did not run…','So this… is what ruin feels like…'],
   'Librae':['Tyromairon… I\'m sorry…','So this… is where I fall…','Husband… remember me…'],
+  'Lord Sevirrus':['The throne… was mine…','Zark… you promised me…','A king… does not kneel…'],
   'Grekitan':['The gardens… will grow over me…','Archamus… the Grek… kept faith…','Tend them… without me…']};
 const RETREAT_LINES={ /* falling back, three per officer */
   'Archamus':['I must withdraw… the Apotheosis must not fail!','Fall back! Guard the Sanctum!','This is not over. The light will return.'],
@@ -1249,6 +1366,7 @@ const RETREAT_LINES={ /* falling back, three per officer */
   'Alenia':['I must withdraw… the crystal needs time.','Fall back! The Empire still needs its Empress.','You have not seen the last of me.'],
   'Librae':['I must fall back… this is not over.','Not today. I withdraw.','You fight well. I will remember it.'],
   'Archamostra':['I fall back, Father! This isn\'t over!','Not yet… I will be stronger next time!','Retreat! I will return for you!'],
+  'Lord Sevirrus':['Fall back to the Keep! The King commands it!','You have not seen the last of Aridaxx.','A king chooses his battles. This is not one of them.'],
   'Grekitan':['Wardens, fall back to the Spire!','The gardens are not lost while one Grek stands.','I withdraw. The light will not.'],
   'Librae@Tyromairon':['Tyromairon, I fall back to you!','Husband, I must withdraw!','Not today. I withdraw to my husband\'s side.']};
 const pick=(T,u,d)=>{const l=T[u.name+'@'+u.army]||T[u.name]||[d];return l[Math.floor(Math.random()*l.length)]};
@@ -1319,7 +1437,7 @@ function cutFrame(dt){
     c.ph=1;$('#s-battle').classList.add('cutting');
     {const f=u===P?c.src:P;if(f&&f!==u)u.yaw=Math.atan2(f.pos.x-u.pos.x,f.pos.z-u.pos.z)}u.atkT=0;u.kb.set(0,0);
     const col=u.force.col;const cl=$('#bCL');cl.innerHTML=esc(u.army);cl.style.color=col;cl.classList.toggle('dk',C.isDark(col));
-    const line=K==='defect'?pick(DEFECT_LINES,u,'I fight for someone else now!'):K==='defeat'?pick(DEFEAT_LINES,u,'Defeated…'):K==='retreat'?pick(RETREAT_LINES,u,'Fall back!'):pick(LINES,u,'You will go no further!');
+    const line=K==='defect'?pick(DEFECT_LINES,u,'I fight for someone else now!'):K==='defeat'?pick(DEFEAT_LINES,u,'Defeated…'):K==='retreat'?pick(RETREAT_LINES,u,'Fall back!'):(B.st.lines?.[u.name]?(l=>l[Math.floor(Math.random()*l.length)])(B.st.lines[u.name]):pick(LINES,u,'You will go no further!'));
     $('#bCN').textContent=u.name;$('#bCQ').textContent=C.S.subs==='Off'?'':'"'+line+'"';
     for(const v of B.units)if(!v.gone)v.root.visible=v.pos.distanceTo(u.pos)<120;
     u.root.visible=true;c.home=u.pos.clone();c.yaw0=u.yaw;
