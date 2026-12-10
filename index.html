@@ -91,11 +91,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 <!-- stage select -->
 <style>
-#stList{left:22px;top:150px;width:300px}
-#stList .li.two{height:54px;line-height:1.15;padding-top:5px}
-#stList .li small{display:block;font:500 15px/1.2 'Archivo Narrow';color:#b8bcd8;text-shadow:1px 1px 0 #000}
-.stask{position:absolute;left:24px;top:122px;font:700 17px 'Archivo Narrow'}
-.stinfo{left:22px;top:330px;width:300px;padding:10px 14px;font:700 17px/1.5 'Archivo Narrow'}
+/* the battles side by side in columns along the bottom, the whole map above them */
+#stList{left:12px;right:12px;bottom:40px;display:grid;grid-auto-flow:column;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:2px 4px;padding:5px 6px;background:rgba(6,8,34,.78);border:2px solid #6c76d0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.8)}
+#stList .li{height:20px;padding:0 4px;font-size:13.5px;letter-spacing:-.1px;line-height:16px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#stList.pick{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+#stList.pick .li{height:44px;line-height:1.15;padding-top:4px;font-size:18px}
+#stList .li small{display:block;font:500 13px/1.2 'Archivo Narrow';color:#b8bcd8;text-shadow:1px 1px 0 #000;overflow:hidden;text-overflow:ellipsis}
+.stask{position:absolute;left:16px;font:700 17px 'Archivo Narrow'}
+.stinfo{right:12px;top:64px;width:150px;padding:5px 9px;font:700 14px/1.4 'Archivo Narrow'}
 .stinfo b{float:right;font-weight:700}
 </style>
 <div class="scr" id="s-stages">
@@ -103,7 +106,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <div class="banner"><span class="gold" id="stTitle"></span></div>
   <div class="stask gold" id="stAsk" hidden>Choose a side</div>
   <div class="list" id="stList"></div>
-  <div class="panel stinfo"><div class="sh">Difficulty <b class="gold" id="stDiff"></b></div><div class="sh">Maximum time <b class="gold" id="stTime"></b></div><div class="gr" style="font-size:14px;font-weight:500">← → changes difficulty</div></div>
+  <div class="panel stinfo"><div class="sh">Difficulty <b class="gold" id="stDiff"></b></div><div class="sh">Time <b class="gold" id="stTime"></b></div><div class="gr" style="font-size:12px;font-weight:500">← → changes difficulty</div></div>
   <div class="hint"><button data-key="ok">Enter · Select</button><button data-key="back">Esc · Back</button></div>
 </div>
 
@@ -819,30 +822,148 @@ const MAT={
   fourth:new THREE.MeshLambertMaterial({color:0x18d8f0,emissive:0x04383e}),
   marker:new THREE.MeshLambertMaterial({color:0x30ff40,emissive:0x0c6010})
 };
+/* ---------------- stage layouts: each chapter has a field of its own ----------------
+   layout (on the chapter): a key in LAYOUTS. Everything is in briefing-map units (x -20..20, z -15..15; the battle is 20
+   times bigger), your HQ at A, the enemy's at E, a third and fourth party's at T and F.
+   river: how the one river (or lava flow, or moat) runs: ns / ew (meandering across), line (from a to b), wave (a big S),
+   ring (round a point, closed or an arc from a0 to a1), pts (a stream along given points, which may end in the field)
+   via: the main road's bends from A to E; spurs: other roads; roadT/roadF: a third/fourth party's road (default: to the
+   nearest point of the main road). bridges: how many bridges the river has at least (more where roads cross it)
+   ridges: lines of cliffs (raised ground lined with rock), with passes wherever a road crosses
+   plateau: raised high ground {c,r,h}; forest: dense woods [{c,r}]; city: streets of houses {c,hw,hd}
+   hills, mesas, ruins, boulders, crystals, trees: how much of each (hills and trees as a multiple) */
+const LAYOUTS={
+  classic:{kind:'classic'},
+  /* Exodus from Obra-Spira: a pass between two ridges, Tyromairon across the way out, Primercer coming over the north ridge */
+  exodus:{A:[-14,1],E:[13,-1],T:[1,-10.5],river:{t:'ew',z:11.8,w:1,lo:10.8,hi:13.2},via:[[-7,1.5],[0,0],[6,-.5]],
+    spurs:[[[0,0],[0,15.5]],[[-7,1.5],[-7,-15.5]]],ridges:[[[-10,-5],[-4,-4.2],[3,-5],[9,-5.5],[16,-6.5]],[[-10,5.5],[-3,4.6],[4,5.2],[10,5],[17,6.5]]],
+    city:{c:[-14,-8],hw:3.5,hd:2.4},hills:1.2,mesas:2,ruins:2,boulders:30,bridges:2},
+  /* Invasion of Steca: a red river in a great S, crossed and crossed again */
+  serpent:{A:[-13,9.5],E:[13,-9],river:{t:'wave',z:0,amp:7,ph:Math.PI},via:[[-9,2],[9,-2]],spurs:[[[-9,2],[-20,4]],[[9,-2],[20,-4]]],
+    forest:[{c:[-10,-11],r:3.5},{c:[10,11],r:3.5},{c:[-1,9.5],r:2.5}],crystals:40,mesas:5,bridges:4},
+  /* the Minotaurus and Hamadalians: high ground in the middle, a river round its far side */
+  plateau:{A:[0,11],E:[12.5,-9.5],T:[-12.5,-9.5],river:{t:'ring',c:[0,-2],r:8,a0:2.64,a1:6.78},plateau:{c:[0,-2],r:5.5,h:9},
+    via:[[0,4],[0,-2],[6,-6]],spurs:[[[0,4],[-20,5]],[[0,4],[20,5]]],boulders:25,mesas:0,crystals:30,bridges:3},
+  /* Timpur: a city between the camps, its streets laid out on a grid */
+  timpur:{A:[-13,7],E:[12,-6],river:{t:'line',a:[-21,-6],b:[3,-16.5],amp:1.5},city:{c:[0,0],hw:6.5,hd:4.5},
+    via:[[-6,7],[-6,0],[6,0],[6,-6]],spurs:[[[0,0],[0,-15.5]],[[0,0],[0,15.5]]],forest:[{c:[-13,-4],r:3}],ruins:0,mesas:2,bridges:2},
+  /* The Disciple of Archamus: the Sanctum on a hill, a river round it, open only at the back */
+  disciple:{A:[-13,8.5],E:[11,-7],river:{t:'ring',c:[11,-7],r:9.5,a0:.13,a1:5},plateau:{c:[11,-7],r:7,h:7},
+    via:[[-4,6],[2,-2]],spurs:[[[-4,6],[-4,15.5]],[[2,-2],[2,-15.5]]],hills:.9,ruins:8,crystals:20,mesas:4,bridges:3},
+  /* Obra-Spira at night: a belt of forest between the castle and the enemy, two roads through it */
+  obra:{A:[-14,-2],E:[13,3],river:{t:'ew',z:-12.4,w:1,lo:-13.5,hi:-11.2},
+    forest:[{c:[0,-11],r:3.5},{c:[-1,-5.5],r:3.2},{c:[1,1],r:3},{c:[0,7],r:3.2},{c:[-2,12],r:3}],
+    via:[[-7,-2],[0,-2.5],[7,3]],spurs:[[[-7,-2],[-7,9],[6,9],[9,4]],[[0,-2.5],[0,-15.5]]],trees:1.6,mesas:2,boulders:25,bridges:2},
+  /* War with the Conqrix Empire: a long ridge across the field, three passes through it */
+  ridge:{A:[-14,-8],E:[13,8],river:{t:'line',a:[6,-16.5],b:[21.5,-4],amp:1.2},ridges:[[[-21,11.5],[-10,4],[-2,.5],[6,-3],[14,-8],[21,-12.5]]],
+    via:[[-6,-6],[0,0],[6,6]],spurs:[[[-6,-6],[4,-10],[16,-4],[13,8]],[[6,6],[-4,10],[-16,4],[-14,-8]]],
+    forest:[{c:[-14,5],r:3},{c:[12,-12],r:2.5}],hills:1.1,crystals:35,mesas:2,bridges:1},
+  /* Battle against Apolinothanatus: rough highlands, a stream running down from the north and ending in the field */
+  highlands:{A:[-13,9],E:[11,-8],river:{t:'pts',pts:[[2,-16],[3,-11],[1,-7],[2,-3],[-1,1],[0,4]]},
+    ridges:[[[-18,-12],[-10,-6.5],[-4,-10]]],via:[[-6,8],[-3,0],[5,-4]],spurs:[[[-3,0],[-20,-1]]],hills:2.2,boulders:80,mesas:3,crystals:45,bridges:1},
+  /* Siege of Steca: Obsidnia's castle inside a moat of red water */
+  moat:{A:[-13,7],E:[11,-5],river:{t:'ring',c:[11,-5],r:8.5},via:[[-4,5],[3,-1]],spurs:[[[11,-5],[11,-15.5]],[[11,-5],[20.5,-4]]],
+    forest:[{c:[-6,-8],r:3},{c:[-2,11],r:3}],crystals:40,mesas:4,bridges:3},
+  /* Offensive on Hamadalia Prime: a winding canyon of red rock, the oasis river along the south */
+  canyon:{A:[-13,6],E:[12,-6],river:{t:'ew',z:12.6,w:.8,lo:11.8,hi:13.6},via:[[-7,8],[-2,4],[2,-2],[7,-6]],
+    ridges:[[[-10,2.5],[-6,3.8],[-3,.5],[0,-5],[5,-10]],[[-9,11],[-4,10.5],[1,7.5],[4,1.5],[9,-1.5]]],
+    spurs:[[[-2,4],[-2,15.5]],[[2,-2],[2,-15.5]]],mesas:14,hills:.8,boulders:30,bridges:2},
+  /* Siege of Mintropolis: Horpmala's castle ringed by lava, a basalt ridge to the north */
+  lavamoat:{A:[-13,8],E:[10,-6],river:{t:'ring',c:[10,-6],r:8.5},ridges:[[[-18,-4],[-10,-2],[-4,-6],[0,-14]]],
+    via:[[-4,6],[2,0]],spurs:[[[10,-6],[20.5,-6]],[[10,-6],[10,15.5]]],boulders:45,mesas:5,bridges:3},
+  /* Purifying Mintropolis: from the other side, over a lava river between two walls of rock */
+  lavaline:{A:[13,8],E:[-11,-6],river:{t:'ns',x:1,w:1.6,lo:-1,hi:3},ridges:[[[5,-15.5],[7,-8],[5,-3]],[[5,15.5],[7,9],[4,4]]],
+    via:[[6,1],[1,0],[-5,-3]],spurs:[[[-11,-6],[-11,15.5]],[[6,1],[20.5,1]]],mesas:4,boulders:40,bridges:3},
+  /* War on the Conqrix Empire: north against south, over marshland where the river winds back and forth */
+  marsh:{A:[2,11],E:[-3,-9.5],river:{t:'ew',z:1,w:3.6,lo:-4,hi:5},via:[[2,5],[-1,0],[-3,-5]],spurs:[[[2,5],[-20,6]],[[-3,-5],[20,-6]]],
+    forest:[{c:[-12,6],r:3.5},{c:[12,-4],r:3.5},{c:[-11,-9],r:3},{c:[12,8],r:3}],crystals:30,mesas:2,bridges:5},
+  /* Taredesiba's Siege of Obra-Spira: up a valley that narrows to the castle gates */
+  funnel:{A:[0,11],E:[0,-9.5],river:{t:'ew',z:2,w:1,lo:1,hi:3},ridges:[[[-17,9],[-10,3],[-7,-3],[-7,-10],[-9,-16]],[[17,9],[10,3],[7,-3],[7,-10],[9,-16]]],
+    via:[[0,5],[0,-2]],spurs:[[[0,5],[-20.5,6]],[[0,5],[20.5,6]]],forest:[{c:[-14,-6],r:4},{c:[14,-6],r:4}],boulders:25,mesas:2,bridges:3},
+  /* Hunting Down the Remnants of Zark: four armies in four corners, an island in the middle */
+  island:{A:[-13,9],E:[13,-9],T:[-13,-9],F:[13,9],river:{t:'ring',c:[0,0],r:5.5},city:{c:[0,0],hw:2.6,hd:2.2},
+    via:[[-5,4],[0,0],[5,-4]],roadT:[[-13,-9],[-5,-4],[0,0]],roadF:[[13,9],[5,4],[0,0]],
+    forest:[{c:[0,-11.5],r:2.5},{c:[0,11.5],r:2.5},{c:[-16.5,0],r:2.5},{c:[16.5,0],r:2.5}],mesas:4,bridges:4},
+  /* Taredesiba in Dire Straits: the streets of Timpur round Taredesiba, a river cutting off your camp */
+  outskirts:{A:[-14,-6],E:[13,7],T:[1,-9],river:{t:'ns',x:-6.5,w:1.4,lo:-8,hi:-5},city:{c:[1,-7.5],hw:6,hd:3.6},
+    via:[[-8,-4],[0,0],[8,6]],spurs:[[[0,0],[0,15.5]]],forest:[{c:[10,-10],r:3},{c:[-12,10],r:3.5}],boulders:20,mesas:2,bridges:3},
+  /* Archamus' Flight: Archamus runs from the Sanctum for a gate of light (X) along the north of the field; you start
+     south of the river, which only its bridges cross */
+  flight:{A:[-12,10],E:[-13,-8],X:[15,-9],river:{t:'ew',z:1.5,w:1.4,lo:.5,hi:3},via:[[-7,7],[-8,-2]],
+    spurs:[[[-13,-8],[-4,-11],[6,-10],[15,-9]],[[-7,7],[4,5],[5,-10]],[[4,5],[20.5,6]]],forest:[{c:[-1,-5],r:2.6},{c:[9,-4],r:2.4},{c:[10,10],r:3}],
+    ruins:4,mesas:3,boulders:30,bridges:3},
+  /* Zark Lands on Steca: the Legion comes down in the south-west, a red river curving across, crystal fields everywhere */
+  landing:{A:[-13,10],E:[13,-9.5],river:{t:'pts',pts:[[-8,-16],[-6,-8],[-1,-3],[4,1],[10,4],[21.5,5]]},ridges:[[[-21,-2],[-13,-1],[-8,3]]],
+    via:[[-6,9],[0,4],[6,-4]],spurs:[[[0,4],[0,15.5]],[[6,-4],[20.5,-6]]],forest:[{c:[6,-12],r:3},{c:[-3,9.5],r:2.5},{c:[13,9],r:3}],crystals:55,mesas:4,bridges:3},
+  /* That Foolish Upstart: Taredesiba I's city across a river to the north, the Minotaurus to the west, the Hamadalians to the east */
+  upstart:{A:[0,11],E:[0,-10],T:[-14,-1],F:[14,-1],river:{t:'wave',z:-5,amp:1.6,k:2},city:{c:[0,-9.5],hw:10,hd:4.6},
+    ridges:[[[-9,6],[-7,1],[-9,-4]],[[9,6],[7,1],[9,-4]]],via:[[0,4],[0,-4]],roadT:[[-14,-1],[-6,3],[0,4]],roadF:[[14,-1],[6,3],[0,4]],
+    spurs:[[[-14,-1],[-10,-12],[0,-10]],[[14,-1],[10,-12],[0,-10]]],forest:[{c:[-14,10],r:3},{c:[14,10],r:3}],boulders:25,mesas:2,bridges:4},
+  /* Gardens of Archiostal: the Grek's garden station, woods and a winding canal round the Spire, where Archamus waits */
+  gardens:{A:[-14,9],E:[12,-7],river:{t:'wave',z:1,amp:5,k:1.5,ph:.6},via:[[-7,6],[0,1],[6,-4]],spurs:[[[0,1],[0,-15.5]],[[0,1],[0,15.5]],[[-7,6],[-20.5,4]]],
+    forest:[{c:[-12,-8],r:3.5},{c:[-3,-10],r:3},{c:[5,10],r:3.5},{c:[14,6],r:3},{c:[-6,12],r:2.5},{c:[2,-4],r:2}],trees:1.8,ruins:3,mesas:0,crystals:15,boulders:15,bridges:4},
+  /* Lord Zark Returns: the Sanctum on your side, a broad river across the field, the old temples on its banks */
+  zarkreturns:{A:[-12,-8],E:[12,8],river:{t:'line',a:[11,-17],b:[-5,17],amp:2},via:[[-5,-6],[0,0],[5,6]],
+    spurs:[[[-5,-6],[-5,-15.5]],[[5,6],[5,15.5]],[[0,0],[-20.5,1]]],ruins:6,crystals:30,mesas:10,bridges:3}
+};
+const rvLine=(R,a,b,amp=2,w=1.6)=>{const n=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.5)),nx=-(b[1]-a[1]),nz=b[0]-a[0],l=Math.hypot(nx,nz);let off=0;const p=[];
+  for(let i=0;i<=n;i++){const t=i/n;p.push([lerp(a[0],b[0],t)+nx/l*off,lerp(a[1],b[1],t)+nz/l*off]);off=clamp(off+(R()-.5)*w,-amp,amp)}return p};
+const RIVERS={
+  ns:(R,o)=>{const p=[];let x=o.x??lerp(-4,6,R());for(let z=-16;z<=16;z+=1.6){p.push([x,z]);x=clamp(x+(R()-.5)*(o.w??2.6),o.lo??-15,o.hi??15)}return p},
+  ew:(R,o)=>{const p=[];let z=o.z??0;for(let x=-21.5;x<=21.5;x+=1.6){p.push([x,z]);z=clamp(z+(R()-.5)*(o.w??2),o.lo??-13,o.hi??13)}return p},
+  line:(R,o)=>rvLine(R,o.a,o.b,o.amp,o.w),
+  wave:(R,o)=>{const p=[];for(let x=-21.5;x<=21.5;x+=1.2)p.push([x,(o.z??0)+o.amp*Math.sin((x+21.5)/43*Math.PI*2*(o.k??1)+(o.ph??0))+(R()-.5)*.5]);return p},
+  ring:(R,o)=>{const p=[],a0=o.a0??0,a1=o.a1??Math.PI*2,full=a1-a0>=6.28,n=Math.ceil(o.r*(a1-a0)/1.4);
+    for(let i=0;i<=n;i++){const a=lerp(a0,a1,i/n),r=o.r*(1+(R()-.5)*.07);p.push([o.c[0]+Math.cos(a)*r,o.c[1]+Math.sin(a)*r])}if(full)p[n]=p[0].slice();return p},
+  pts:(R,o)=>{const p=[];for(let i=0;i<o.pts.length-1;i++){const s=rvLine(R,o.pts[i],o.pts[i+1],.6,.6);p.push(...(i?s.slice(1):s))}return p}
+};
+/* the point of a polyline nearest (x,z) */
+const nearPt=([x,z],pts)=>{let best=pts[0],bd=1e9;for(let i=0;i<pts.length-1;i++){const [ax,az]=pts[i],[bx,bz]=pts[i+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)),px=ax+dx*t,pz=az+dz*t,d=Math.hypot(x-px,z-pz);if(d<bd){bd=d;best=[px,pz]}}return best};
+/* a free corner for a third or fourth party the layout doesn't place: as far as it can be from the HQs already there */
+const freeHQ=taken=>[[-12.5,-9.5],[12.5,-9.5],[-12.5,9.5],[12.5,9.5],[0,-10.5],[0,10.5],[-14,0],[14,0]].map(p=>[p,Math.min(...taken.map(q=>Math.hypot(p[0]-q[0],p[1]-q[1])))]).sort((a,b)=>b[1]-a[1])[0][0];
 let M=null;
 function buildMap(st){
   mapRoot.traverse(o=>{if(o.userData.own){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}});
   mapRoot.clear();
   const N=mkNoise(st.seed),R=mulberry(st.seed*31+7);
-  const A=[-11.5,8.5],E=[10.5,-7.5],TQ=st.thirdCmd?[-10.5,-8]:null,FQ=st.fourthCmd?[10.5,8.5]:null;
-  const river=[];{let x=lerp(-4,6,R());for(let z=-16;z<=16;z+=1.6){river.push([x,z]);x=clamp(x+(R()-.5)*2.6,-15,15)}}
-  const mx=lerp(-3,2,R()),mz=lerp(-1,2,R());
-  const roads=[[A,[A[0]+6,A[1]],[A[0]+6,mz],[E[0]-7,mz],[E[0]-7,E[1]],E],[[mx,mz],[mx,-15]],[[E[0]-7,mz],[18,mz]],[[A[0]+6,A[1]],[A[0]+6,15]]];
-  if(TQ)roads.push([TQ,[A[0]+6,TQ[1]],[A[0]+6,mz]]);
-  if(FQ)roads.push([FQ,[E[0]-7,FQ[1]],[E[0]-7,mz]]);
+  const LY=LAYOUTS[st.layout]||LAYOUTS.classic,classic=LY.kind==='classic';
+  let A,E,TQ,FQ,river=[],roads;
+  if(classic){
+    A=[-11.5,8.5];E=[10.5,-7.5];TQ=st.thirdCmd?[-10.5,-8]:null;FQ=st.fourthCmd?[10.5,8.5]:null;
+    {let x=lerp(-4,6,R());for(let z=-16;z<=16;z+=1.6){river.push([x,z]);x=clamp(x+(R()-.5)*2.6,-15,15)}}
+    const mx=lerp(-3,2,R()),mz=lerp(-1,2,R());
+    roads=[[A,[A[0]+6,A[1]],[A[0]+6,mz],[E[0]-7,mz],[E[0]-7,E[1]],E],[[mx,mz],[mx,-15]],[[E[0]-7,mz],[18,mz]],[[A[0]+6,A[1]],[A[0]+6,15]]];
+    if(TQ)roads.push([TQ,[A[0]+6,TQ[1]],[A[0]+6,mz]]);
+    if(FQ)roads.push([FQ,[E[0]-7,FQ[1]],[E[0]-7,mz]]);
+  }else{
+    A=LY.A;E=LY.E;TQ=st.thirdCmd?LY.T||freeHQ([A,E]):null;FQ=st.fourthCmd?LY.F||freeHQ([A,E,...(TQ?[TQ]:[])]):null;
+    river=RIVERS[LY.river.t](R,LY.river);
+    /* keep the river clear of every HQ, unless it is a moat round one */
+    const hqs=[[A,6.5],[E,6.5],...(TQ?[[TQ,5.5]]:[]),...(FQ?[[FQ,5.5]]:[])];
+    for(const p of river)for(const [h,md] of hqs){const dx=p[0]-h[0],dz=p[1]-h[1],d=Math.hypot(dx,dz);if(d<md){p[0]=h[0]+dx/(d||1)*md;p[1]=h[1]+dz/(d||1)*md}}
+    const main=[A,...(LY.via||[]),E];roads=[main];
+    if(TQ)roads.push(LY.roadT&&LY.T?LY.roadT:[TQ,nearPt(TQ,main)]);
+    if(FQ)roads.push(LY.roadF&&LY.F?LY.roadF:[FQ,nearPt(FQ,main)]);
+    roads.push(...(LY.spurs||[]));
+  }
+  /* raised ground: cliffs along the ridges (with passes where the roads cross) and the plateau */
+  const roadD=(x,z)=>{let d=1e9;for(const r of roads)d=Math.min(d,segDist(x,z,r));return d};
+  const lift=(x,z)=>{let h=0;for(const r of LY.ridges||[])h=Math.max(h,sm(2.4,.6,segDist(x,z,r))*2.6*sm(.8,2.2,roadD(x,z)));
+    const P=LY.plateau;if(P)h=Math.max(h,sm(P.r+1.2,P.r-.4,Math.hypot(x-P.c[0],z-P.c[1]))*P.h*.3);return h};
   const H=(x,z)=>{
     const u=(x+20)/40,v=(z+15)/30;
-    let h=N(u*3.4+st.seed%7,v*2.7)*5.4-1.7;
+    let h=(N(u*3.4+st.seed%7,v*2.7)*5.4-1.7)*(LY.hills??1);
     h+=sm(.66,1,Math.max(Math.abs(u-.5),Math.abs(v-.5))*2)*5.5;
     h=lerp(h,.3,sm(6.5,3,Math.hypot(x-A[0],z-A[1])));
     h=lerp(h,.7,sm(7,3.5,Math.hypot(x-E[0],z-E[1])));
     if(TQ)h=lerp(h,.5,sm(6,3,Math.hypot(x-TQ[0],z-TQ[1])));
     if(FQ)h=lerp(h,.5,sm(6,3,Math.hypot(x-FQ[0],z-FQ[1])));
+    h+=lift(x,z);
     h-=sm(1.8,0,segDist(x,z,river))*1.1;
     return h;
   };
   /* texture */
-  const TW=256,TH=192,[c0,g0]=cvs(TW,TH),img=g0.createImageData(TW,TH),LC={steca:[[20,34,70],[60,100,180]],desert:[[96,66,32],[224,176,104]],mintropolis:[[26,12,10],[104,48,32]]}[st.land]||[[52,46,30],[128,110,62]],lo=LC[0],hi=LC[1];
+  const TW=384,TH=288,[c0,g0]=cvs(TW,TH),img=g0.createImageData(TW,TH),LC={steca:[[20,34,70],[60,100,180]],desert:[[96,66,32],[224,176,104]],mintropolis:[[26,12,10],[104,48,32]]}[st.land]||[[52,46,30],[128,110,62]],lo=LC[0],hi=LC[1];
   for(let py=0;py<TH;py++)for(let px=0;px<TW;px++){
     const x=(px+.5)/TW*40-20,z=(py+.5)/TH*30-15,t=clamp((H(x,z)+1.2)/7),j=(py*TW+px)*4,n=(Math.random()-.5)*6;
     img.data[j]=lerp(lo[0],hi[0],t)+n;img.data[j+1]=lerp(lo[1],hi[1],t)+n;img.data[j+2]=lerp(lo[2],hi[2],t)+n;img.data[j+3]=255;
@@ -854,6 +975,10 @@ function buildMap(st){
   const rect=([x,z],w,d)=>[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d],[x-w,z-d]];
   roads.forEach(r=>{stroke(r,20,'rgba(150,130,80,.35)');stroke(r,13,'rgba(36,28,14,.9)')});
   [rect(A,4,3),rect(E,4.5,3.5),...(TQ?[rect(TQ,3.5,2.8)]:[]),...(FQ?[rect(FQ,3.5,2.8)]:[])].forEach(r=>{stroke(r,22,'rgba(150,130,80,.35)');stroke(r,15,'rgba(30,24,12,.95)')});
+  /* woods as clumps of dark dots, a city as blocks of houses along its streets */
+  {const RR=mulberry(st.seed*17+5),wood=st.land==='steca'?'rgba(20,40,110,.75)':st.land==='mintropolis'?'rgba(16,8,6,.8)':st.land==='desert'?'rgba(60,90,30,.7)':'rgba(18,52,16,.75)';
+    for(const f of LY.forest||[])for(let i=0;i<f.r*f.r*9;i++){const a=RR()*7,r=Math.sqrt(RR())*f.r,[px,py]=P([f.c[0]+Math.cos(a)*r,f.c[1]+Math.sin(a)*r]);g.fillStyle=wood;g.beginPath();g.arc(px,py,3+RR()*4,0,7);g.fill()}
+    const C=LY.city;if(C)for(let x=C.c[0]-C.hw;x<=C.c[0]+C.hw;x+=1.3)for(let z=C.c[1]-C.hd;z<=C.c[1]+C.hd;z+=1.3){if(roadD(x,z)<.9||RR()<.2)continue;const [px,py]=P([x-.4,z-.4]);g.fillStyle='rgba(30,26,22,.85)';g.fillRect(px,py,.8/40*1024,.8/30*768);g.fillStyle='rgba(170,150,120,.75)';g.fillRect(px+1,py+1,.8/40*1024-3,.8/30*768-3)}}
   if(st.land==='steca'){stroke(river,22,'rgba(90,10,20,.7)');stroke(river,14,'#e02828');stroke(river,5,'#ffa090')}
   else if(st.land==='desert'){stroke(river,22,'rgba(20,80,90,.6)');stroke(river,14,'#1ea0b0');stroke(river,5,'#bff4ee')}
   else if(st.land==='mintropolis'){stroke(river,22,'rgba(60,14,4,.8)');stroke(river,14,'#ff6a10');stroke(river,5,'#ffdc8c')}
@@ -903,17 +1028,23 @@ function buildMap(st){
   if(FQ)for(let i=0;i<3;i++)squads.fourth.push(spot(inb(FQ[0]+fv[0]*4+(R()-.5)*8,FQ[1]+fv[1]*4+(R()-.5)*6)));
   if(TQ)for(let i=0;i<3;i++)squads.third.push(spot(inb(TQ[0]+tv[0]*4+(R()-.5)*8,TQ[1]+tv[1]*4+(R()-.5)*6)));
   const marker=new THREE.Mesh(markerGeo,MAT.marker);mapRoot.add(marker);
+  /* a chapter with escape: the gate of light the enemy commander runs for (layout X), a golden ring and beam */
+  const XP=st.escape&&LY.X?LY.X:null;
+  if(XP){const y=H(XP[0],XP[1]),gm=()=>new THREE.MeshBasicMaterial({color:0xffd860,transparent:true,opacity:.85,depthWrite:false});
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,.16,6,24),gm());ring.rotation.x=Math.PI/2;ring.position.set(XP[0],y+.25,XP[1]);ring.userData.own=true;mapRoot.add(ring);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.5,.9,5,12,1,true),gm());beam.material.opacity=.35;beam.position.set(XP[0],y+2.5,XP[1]);beam.userData.own=true;mapRoot.add(beam)}
   /* arrows */
   const arrows=[];
   const arrow=(faction,[x,z],[dx,dz])=>{const l=Math.hypot(dx,dz);dx/=l;dz/=l;const m=new THREE.Mesh(arrowGeo,new THREE.MeshLambertMaterial({color:faction==='ally'?0x6a9cff:faction==='third'?0xffe060:faction==='fourth'?0x60f0ff:0xff6a6a,emissive:faction==='ally'?0x101a50:faction==='third'?0x504008:faction==='fourth'?0x084850:0x500808,transparent:true,depthWrite:false}));m.userData.own=true;m.rotation.y=Math.atan2(-dx,-dz);m.scale.setScalar(1.7);mapRoot.add(m);arrows.push({m,x,z,dx,dz,ph:R()})};
   /* one arrow per officer, showing where they advance; leaders hold their HQ */
+  if(XP){const l=enemies[0];arrow('enemy',[l.pos.x+(XP[0]-l.pos.x)*.25,l.pos.z+(XP[1]-l.pos.z)*.25],[XP[0]-l.pos.x,XP[1]-l.pos.z]);arrow('enemy',[l.pos.x+(XP[0]-l.pos.x)*.6,l.pos.z+(XP[1]-l.pos.z)*.6],[XP[0]-l.pos.x,XP[1]-l.pos.z])}
   enemies.filter(u=>u.rank==='Officer').forEach(u=>arrow('enemy',[u.pos.x-dn[0]*1.3,u.pos.z-dn[1]*1.3],[-dn[0]+(R()-.5)*.6,-dn[1]+(R()-.5)*.6]));
   allies.filter(u=>u.rank==='Officer').forEach(u=>arrow('ally',[u.pos.x+dn[0]*1.3,u.pos.z+dn[1]*1.3],[dn[0]+(R()-.5)*.4,dn[1]+(R()-.5)*.4]));
   thirds.filter(u=>u.rank==='Officer').forEach(u=>arrow('third',[u.pos.x+tv[0]*1.3,u.pos.z+tv[1]*1.3],[tv[0]+(R()-.5)*.6,tv[1]+(R()-.5)*.6]));
   fourths.filter(u=>u.rank==='Officer').forEach(u=>arrow('fourth',[u.pos.x+fv[0]*1.3,u.pos.z+fv[1]*1.3],[fv[0]+(R()-.5)*.6,fv[1]+(R()-.5)*.6]));
   arrows.forEach(a=>a.y=H(a.x,a.z)+.25);
   arrows.H=H;
-  M={st,allies,enemies,thirds,fourths,allyForces:AF,enemyForces:EF,thirdForces:TF,fourthForces:FF,arrows,marker,H,squads,river,roads,A,E,T:TQ,F:FQ,you:allies.find(u=>u.you)||allies[0]};
+  M={st,lay:LY,X:XP,allies,enemies,thirds,fourths,allyForces:AF,enemyForces:EF,thirdForces:TF,fourthForces:FF,arrows,marker,H,squads,river,roads,A,E,T:TQ,F:FQ,you:allies.find(u=>u.you)||allies[0]};
 }
 const camT=new THREE.Vector3(0,-1,-2.5),camP=new THREE.Vector3(0,16,28),camTT=new THREE.Vector3(0,-1,-2.5),camPT=new THREE.Vector3(0,16,28);
 function focus(u){if(!u){camTT.set(0,-1,-2.5);camPT.set(0,16,28)}else{camTT.copy(u.pos);camPT.set(u.pos.x,u.pos.y+8,u.pos.z+8.5)}}
@@ -921,7 +1052,7 @@ function focus(u){if(!u){camTT.set(0,-1,-2.5);camPT.set(0,16,28)}else{camTT.copy
 /* =========================================================
    CONTENT (sample: placeholder story written for this mock-up)
    ========================================================= */
-const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,time:60,intro:'reset',
+const CAMPAIGN={short:'Chapter 1',title:'Chapter 1: The Apotheosis',seed:97,layout:'classic',time:60,intro:'reset',
   ally:['Infernal','Legion'],allyCmd:'Lord Zark',enemy:['Order of','Archamus'],enemyCmd:'Archamus',morale:[6,7],troops:[.8,.65],
   allyOff:['Obsidnia','Primercer'],enemyOff:['Apolinothanatus','Librae'],bridgeCut:true,
   /* allied forces fighting on the same side under their own leader */
@@ -943,8 +1074,17 @@ const SUBS={Skotarion:{model:'tyrotaronus'},Nyxaeon:{model:'tyrotaronus'},Kaothe
   /* The Disciple of Archamus: Archamus's acolytes and Apolinothanatus's officers are Oilkoumene who turned to the
      light, each of Archamus's in a light of its own */
   Heliodor:{model:'tyrotaronus',tint:'#ff9a30'},Solarian:{model:'tyrotaronus',tint:'#fff4c8'},Lumeron:{model:'tyrotaronus',tint:'#9cc4ff'},Auricel:{model:'tyrotaronus',tint:'#d8a0ff'},Phaethos:{model:'tyrotaronus',tint:'#ff6a50'},
-  Elpidion:{model:'tyrotaronus',tint:'#f0e6b0'},Anastor:{model:'tyrotaronus',tint:'#d8f0ff'},Photiel:{model:'tyrotaronus',tint:'#ffd890'}};
-const CHAPTER2={short:'Chapter 2',title:'Chapter 2: Exodus from Obra-Spira',seed:211,time:60,noSanctum:true,
+  Elpidion:{model:'tyrotaronus',tint:'#f0e6b0'},Anastor:{model:'tyrotaronus',tint:'#d8f0ff'},Photiel:{model:'tyrotaronus',tint:'#ffd890'},
+  /* Lord Zark's campaign. Tyromairon's two newest Oilkoumene sub-officers, in his army's colour */
+  Erebion:{model:'tyrotaronus'},Achlyon:{model:'tyrotaronus'},
+  /* Taredesiba I's six knights: his own model, each in a blue of its own */
+  Taredon:{model:'taredesiba',tint:'#2ec4d8'},Vaskiel:{model:'taredesiba',tint:'#3a8ee8'},Orimund:{model:'taredesiba',tint:'#7ae0f0'},
+  Selvara:{model:'taredesiba',tint:'#20a0a8'},Halcyra:{model:'taredesiba',tint:'#a8dcff'},Brennoch:{model:'taredesiba',tint:'#1a6aa0'},
+  /* Grekitan's six Grek wardens: the Grek model, each in a garden colour of its own */
+  Thessik:{model:'grek',tint:'#6a9a5a'},Ulmagrek:{model:'grek',tint:'#9a9a60'},Orrovin:{model:'grek',tint:'#5a8a80'},
+  Kessavar:{model:'grek',tint:'#a08a5a'},Vaalmok:{model:'grek',tint:'#4e7a3e'},Iruthek:{model:'grek',tint:'#8ab0a0'}};
+const TARE_KNIGHTS=['Taredon','Vaskiel','Orimund','Selvara','Halcyra','Brennoch'],GREK_WARDENS=['Thessik','Ulmagrek','Orrovin','Kessavar','Vaalmok','Iruthek'];
+const CHAPTER2={short:'Chapter 2',title:'Chapter 2: Exodus from Obra-Spira',seed:211,layout:'exodus',time:60,noSanctum:true,
   ally:["Obsidnia's",'Forces'],allyCmd:'Obsidnia',allyOff:[],
   enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:['Tyronihlus','Tyrotaronus','Librae','Skotarion','Nyxaeon'],
   third:["Primercer's",'Forces'],thirdCmd:'Primercer',thirdOff:['Kaotheron','Ataxion','Dysnomar','Strobion'],
@@ -954,7 +1094,7 @@ const CHAPTER2={short:'Chapter 2',title:'Chapter 2: Exodus from Obra-Spira',seed
   priv:'Primercer\'s forces are a third party. They will strike at Tyromairon\'s forces as readily as at yours. Let them wear each other down, but do not count on them.'};
 /* Chapter 3 of Obsidnia's campaign: the invasion of Steca, a world of blue land and red rivers (land:'steca') */
 const GOR="Gor'er'garen'dur";
-const CHAPTER3={short:'Chapter 3',title:'Chapter 3: Invasion of Steca',seed:307,time:60,noSanctum:true,land:'steca',
+const CHAPTER3={short:'Chapter 3',title:'Chapter 3: Invasion of Steca',seed:307,layout:'serpent',time:60,noSanctum:true,land:'steca',
   ally:["Obsidnia's",'Forces'],allyCmd:'Obsidnia',allyOff:[],
   enemy:['Conqrix','Tribes'],enemyCmd:GOR,enemyOff:["Trigor'garen'dur",'Alenia'],
   morale:[6,7],troops:[.7,.8],
@@ -964,7 +1104,7 @@ const CHAPTER3={short:'Chapter 3',title:'Chapter 3: Invasion of Steca',seed:307,
 /* Chapter 4 of Obsidnia's campaign: two invaders at once on Steca. Obsidnia now leads the Conqrix Empire; the Hamadalian
    Empire is the enemy and the Minotaurus Scourge a third party, and both their leaders must be beaten (beatAll) */
 const HAMA='Hamadalia IX',HORP='Horpmala';
-const CHAPTER4={short:'Chapter 4',title:'Chapter 4: Invasion of the Minotaurus and Hamadalians',seed:413,time:60,noSanctum:true,land:'steca',beatAll:true,
+const CHAPTER4={short:'Chapter 4',title:'Chapter 4: Invasion of the Minotaurus and Hamadalians',seed:413,layout:'plateau',time:60,noSanctum:true,land:'steca',beatAll:true,
   ally:['Conqrix','Empire'],allyCmd:'Obsidnia',allyOff:['Alenia',GOR,"Trigor'garen'dur"],
   enemy:['Hamadalian','Empire'],enemyCmd:HAMA,enemyOff:['Varrox','Cassivex','Septimar','Aurelix','Decimor'],
   third:['Minotaurus','Scourge'],thirdCmd:HORP,thirdOff:['Gorvath','Skarnox','Velkrath','Murgash','Thraxis','Zhulgor'],
@@ -975,7 +1115,7 @@ const CHAPTER4={short:'Chapter 4',title:'Chapter 4: Invasion of the Minotaurus a
 /* Chapter 5 of Obsidnia's campaign: Obsidnia takes the Conqrix Empire and its new allies, Horpmala and Hamadalia IX
    among them, to war against the Taredesiban Empire. Taredesiba I stands alone at the head of his troops */
 const TARE='Taredesiba I';
-const CHAPTER5={short:'Chapter 5',title:'Chapter 5: Battle of Timpur',seed:521,time:60,noSanctum:true,noScorch:true,ending:'obsidnia',
+const CHAPTER5={short:'Chapter 5',title:'Chapter 5: Battle of Timpur',seed:521,layout:'timpur',time:60,noSanctum:true,noScorch:true,ending:'obsidnia',
   /* Taredesiba I sets his camp on fire, and four duplicates of him take the field (battle.js) */
   tareFire:true,
   /* at night, as in Obsidnia's ending (battle.js) */
@@ -991,7 +1131,7 @@ const CHAPTER5={short:'Chapter 5',title:'Chapter 5: Battle of Timpur',seed:521,t
    He storms the Solar Sanctum with Primercer's forces beside his own; part way through, Primercer goes over to
    Archamus and fights on under his own banner (defect, battle.js) */
 const ACOLYTES=['Heliodor','Solarian','Lumeron','Auricel','Phaethos'];
-const DISCIPLE={short:'Chapter 3',title:'Chapter 3: The Disciple of Archamus',seed:331,time:60,noScorch:true,
+const DISCIPLE={short:'Chapter 3',title:'Chapter 3: The Disciple of Archamus',seed:331,layout:'disciple',time:60,noScorch:true,
   defect:'Primercer',defectTo:'Archamus',
   ally:["Tyromairon's",'Forces'],allyCmd:'Tyromairon',allyOff:['Librae','Tyrotaronus','Tyronihlus'],
   allyForces:[{cmd:'Primercer',off:[],name:["Primercer's",'Forces'],morale:5,troops:.65}],
@@ -1004,7 +1144,7 @@ const DISCIPLE={short:'Chapter 3',title:'Chapter 3: The Disciple of Archamus',se
 /* Chapter 4: night at Obra-Spira. Tyromairon holds its castle; Primercer, now Archamus's disciple, comes to bring it
    down. His troops make for the castle, and every one inside its walls wears it down (castle, battle.js). Hold until
    dawn (timeWin) or beat Primercer */
-const OBRA_DEF={short:'Chapter 4',title:'Chapter 4: Defense of Obra-Spira',seed:419,time:30,noSanctum:true,noScorch:true,night:true,
+const OBRA_DEF={short:'Chapter 4',title:'Chapter 4: Defense of Obra-Spira',seed:419,layout:'obra',time:30,noSanctum:true,noScorch:true,night:true,
   castle:'Tyromairon',timeWin:'Obra-Spira has held until dawn!!',
   ally:["Tyromairon's",'Forces'],allyCmd:'Tyromairon',allyOff:['Librae','Tyrotaronus','Tyronihlus'],
   enemy:["Primercer's",'Forces'],enemyCmd:'Primercer',enemyOff:['Kaotheron','Ataxion','Dysnomar','Strobion'],
@@ -1015,7 +1155,7 @@ const OBRA_DEF={short:'Chapter 4',title:'Chapter 4: Defense of Obra-Spira',seed:
 /* Chapter 5: Tyromairon takes his forces to Steca, against Obsidnia and the Conqrix Empire */
 /* a what if: this battle never happened, and its briefing says so. It is here only so that the Tyro brothers' campaigns have five chapters,
    and no ending speaks of it */
-const CONQRIX_WAR={short:'Chapter 5',title:'Chapter 5: War with the Conqrix Empire',seed:529,time:60,noSanctum:true,land:'steca',
+const CONQRIX_WAR={short:'Chapter 5',title:'Chapter 5: War with the Conqrix Empire',seed:529,layout:'ridge',time:60,noSanctum:true,land:'steca',
   ally:["Tyromairon's",'Forces'],allyCmd:'Tyromairon',allyOff:['Tyrotaronus','Librae','Tyronihlus'],
   enemy:['Conqrix','Empire'],enemyCmd:'Obsidnia',enemyOff:['Alenia','Archamostra',HORP,HAMA,"Trigor'garen'dur",GOR],
   morale:[7,8],troops:[.8,.9],
@@ -1034,7 +1174,7 @@ const OBRA_SIEGE={...OBRA_DEF,short:'Chapter 3',title:'Chapter 3: Siege of Obra-
   win:['Destroy the castle','Defeat Tyromairon'],lose:['{you} is defeated','Time runs out'],
   priv:'Get your troops inside the castle walls and keep them there: every one of them wears the castle down. Tyromairon\'s brothers will try to drive them out.'};
 /* Chapter 4: Primercer against Apolinothanatus and his three sub-officers */
-const APOLIN={short:'Chapter 4',title:'Chapter 4: Battle against Apolinothanatus',seed:613,time:60,noScorch:true,
+const APOLIN={short:'Chapter 4',title:'Chapter 4: Battle against Apolinothanatus',seed:613,layout:'highlands',time:60,noScorch:true,
   ally:["Primercer's",'Forces'],allyCmd:'Primercer',allyOff:[...PRIM_OFF],
   enemy:["Apolinothanatus's",'Forces'],enemyCmd:'Apolinothanatus',enemyOff:['Elpidion','Anastor','Photiel'],
   morale:[7,7],troops:[.8,.85],
@@ -1042,7 +1182,7 @@ const APOLIN={short:'Chapter 4',title:'Chapter 4: Battle against Apolinothanatus
   win:['Defeat Apolinothanatus'],lose:['{you} is defeated','Time runs out'],
   priv:'Apolinothanatus is the Vector of Light, and his blade reaches further than it looks. Thin out his sub-officers before you face him.'};
 /* Chapter 5: Primercer lays siege to Steca. Obsidnia holds it from his castle (castle: the HQ of his side, battle.js) */
-const STECA_SIEGE={short:'Chapter 5',title:'Chapter 5: Siege of Steca',seed:719,time:45,noSanctum:true,land:'steca',
+const STECA_SIEGE={short:'Chapter 5',title:'Chapter 5: Siege of Steca',seed:719,layout:'moat',time:45,noSanctum:true,land:'steca',
   castle:'Obsidnia',
   ally:["Primercer's",'Forces'],allyCmd:'Primercer',allyOff:[...PRIM_OFF],
   enemy:['Conqrix','Empire'],enemyCmd:'Obsidnia',enemyOff:['Alenia',HORP,HAMA,GOR],
@@ -1063,7 +1203,7 @@ const TARE_TIMPUR={...CHAPTER5,short:'Chapter 1',title:'Chapter 1: Battle of Tim
   priv:`Obsidnia has five officers and you have none. But if they break into your camp, or the battle drags on, you have one trick left: set the camp ablaze around them, and four duplicates of you will take the field.`};
 /* Chapter 2: he takes the war to the Hamadalian Empire, on its desert throne world (land:'desert') */
 const HAMA_OFF=['Varrox','Cassivex','Septimar','Aurelix','Decimor'],MINO_OFF=['Gorvath','Skarnox','Velkrath','Murgash','Thraxis','Zhulgor'];
-const HAMA_PRIME={short:'Chapter 2',title:'Chapter 2: Offensive on Hamadalia Prime',seed:827,time:60,noSanctum:true,land:'desert',
+const HAMA_PRIME={short:'Chapter 2',title:'Chapter 2: Offensive on Hamadalia Prime',seed:827,layout:'canyon',time:60,noSanctum:true,land:'desert',
   ally:['Taredesiban','Empire'],allyCmd:TARE,allyOff:[],
   enemy:['Hamadalian','Empire'],enemyCmd:HAMA,enemyOff:[...HAMA_OFF],
   morale:[8,7],troops:[1,.85],
@@ -1072,7 +1212,7 @@ const HAMA_PRIME={short:'Chapter 2',title:'Chapter 2: Offensive on Hamadalia Pri
   priv:`The Hamadalians fight in drilled ranks behind their shields. Do not trade blows with a wall of scuta: use your speed, strike from the side, and break ${HAMA}'s sub-officers one at a time. The only water is the oasis river, and only its bridges cross it.`};
 /* Chapter 3: he lays siege to Mintropolis, city of the Minotaurus Scourge, on its world of basalt and lava (land:'mintropolis').
    Horpmala's HQ is a castle of black stone (castle, battle.js) */
-const MINTROPOLIS={short:'Chapter 3',title:'Chapter 3: Siege of Mintropolis',seed:911,time:45,noSanctum:true,land:'mintropolis',castle:HORP,
+const MINTROPOLIS={short:'Chapter 3',title:'Chapter 3: Siege of Mintropolis',seed:911,layout:'lavamoat',time:45,noSanctum:true,land:'mintropolis',castle:HORP,
   ally:['Taredesiban','Empire'],allyCmd:TARE,allyOff:[],
   enemy:['Minotaurus','Scourge'],enemyCmd:HORP,enemyOff:[...MINO_OFF],
   morale:[8,7],troops:[1,.8],
@@ -1081,7 +1221,7 @@ const MINTROPOLIS={short:'Chapter 3',title:'Chapter 3: Siege of Mintropolis',see
   priv:`Get your troops inside the walls of Mintropolis and keep them there: every one of them wears it down. The Minotaurus hit hard and never tire, and the ground round ${HORP}'s city burns. Keep to the roads.`};
 /* Chapter 4: the War on the Conqrix Empire, his version. With the Hamadalians and the Minotaurus beaten, Horpmala and
    Hamadalia IX no longer stand with Obsidnia */
-const TARE_CONQRIX={short:'Chapter 4',title:'Chapter 4: War on the Conqrix Empire',seed:1013,time:60,noSanctum:true,land:'steca',
+const TARE_CONQRIX={short:'Chapter 4',title:'Chapter 4: War on the Conqrix Empire',seed:1013,layout:'marsh',time:60,noSanctum:true,land:'steca',
   ally:['Taredesiban','Empire'],allyCmd:TARE,allyOff:[],
   enemy:['Conqrix','Empire'],enemyCmd:'Obsidnia',enemyOff:['Alenia','Archamostra',"Trigor'garen'dur",GOR],
   morale:[8,8],troops:[1,.9],
@@ -1091,7 +1231,7 @@ const TARE_CONQRIX={short:'Chapter 4',title:'Chapter 4: War on the Conqrix Empir
 /* Chapter 5: the Siege of Obra-Spira, at night. Tyromairon holds his castle with every officer he has had: his brothers,
    his wife and his two sub-officers. One of the hardest fights in the game: his officers are tougher, his reinforcements
    come faster and his castle stands longer (tough, battle.js) */
-const TARE_OBRA={short:'Chapter 5',title:'Chapter 5: Siege of Obra-Spira',seed:1117,time:45,noSanctum:true,noScorch:true,night:true,castle:'Tyromairon',
+const TARE_OBRA={short:'Chapter 5',title:'Chapter 5: Siege of Obra-Spira',seed:1117,layout:'funnel',time:45,noSanctum:true,noScorch:true,night:true,castle:'Tyromairon',
   tough:1.45,
   ally:['Taredesiban','Empire'],allyCmd:TARE,allyOff:[],
   enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:['Tyrotaronus','Tyronihlus','Primercer','Librae','Skotarion','Nyxaeon'],
@@ -1113,7 +1253,7 @@ const ARCH_APO={...CAMPAIGN,ally:CAMPAIGN.enemy,allyCmd:'Archamus',enemy:CAMPAIG
 /* Chapter 2: with Lord Zark gone, Archamus hunts down what is left of his forces. Four armies on one field: Tyromairon's
    forces, under Tyromairon with Tyrotaronus and Tyronihlus each leading an army of his own; Obsidnia's forces, a third
    party (yellow); and Primercer's forces, the game's only fourth party (cyan). Every one of them must fall (beatAll) */
-const ARCH_HUNT={short:'Chapter 2',title:'Chapter 2: Hunting Down the Remnants of Zark',seed:1231,time:60,noSanctum:true,beatAll:true,
+const ARCH_HUNT={short:'Chapter 2',title:'Chapter 2: Hunting Down the Remnants of Zark',seed:1231,layout:'island',time:60,noSanctum:true,beatAll:true,
   cols:{Tyrotaronus:'#7c94aa',Tyronihlus:'#168f86'},
   ally:['Order of','Archamus'],allyCmd:'Archamus',allyOff:['Apolinothanatus'],
   enemy:["Tyromairon's",'Forces'],enemyCmd:'Tyromairon',enemyOff:[],
@@ -1126,7 +1266,7 @@ const ARCH_HUNT={short:'Chapter 2',title:'Chapter 2: Hunting Down the Remnants o
   priv:'Four armies, and every one of them is at war with every other. Obsidnia\'s forces (yellow) and Primercer\'s (cyan) will fall on Tyromairon\'s as readily as on yours. Let them bleed each other, but all three of Zark\'s sons must fall.'};
 /* Chapter 3: Archamus, hooded (models), purifies Mintropolis with his acolytes and Apolinothanatus's forces: Horpmala's
    castle on its world of lava, as in Taredesiba I's Siege of Mintropolis */
-const ARCH_MINTRO={short:'Chapter 3',title:'Chapter 3: Purifying Mintropolis',seed:1327,time:45,noSanctum:true,land:'mintropolis',castle:HORP,
+const ARCH_MINTRO={short:'Chapter 3',title:'Chapter 3: Purifying Mintropolis',seed:1327,layout:'lavaline',time:45,noSanctum:true,land:'mintropolis',castle:HORP,
   models:{Archamus:'archamushooded'},
   ally:['Order of','Archamus'],allyCmd:'Archamus',allyOff:[...ACOLYTES],allyForces:[APO_FORCE(7,.75)],
   enemy:['Minotaurus','Scourge'],enemyCmd:HORP,enemyOff:[...MINO_OFF],
@@ -1137,7 +1277,7 @@ const ARCH_MINTRO={short:'Chapter 3',title:'Chapter 3: Purifying Mintropolis',se
 /* Chapter 4: Obsidnia's Conqrix Empire falls on the Taredesiban Empire at Timpur, at night. Taredesiba I is a third
    party (yellow), but at peace with the Order (truce, in every mode): he fights only the Conqrix. The Conqrix officers
    march on him (besiege), and if he falls you lose (protect) */
-const DIRE={short:'Chapter 4',title:'Chapter 4: Taredesiba in Dire Straits',seed:1429,time:60,noSanctum:true,noScorch:true,night:true,
+const DIRE={short:'Chapter 4',title:'Chapter 4: Taredesiba in Dire Straits',seed:1429,layout:'outskirts',time:60,noSanctum:true,noScorch:true,night:true,
   truce:['Archamus',TARE],protect:TARE,besiege:TARE,
   ally:['Order of','Archamus'],allyCmd:'Archamus',allyOff:[...ACOLYTES],allyForces:[APO_FORCE(7,.75)],
   enemy:['Conqrix','Empire'],enemyCmd:'Obsidnia',enemyOff:['Alenia','Archamostra',HORP,GOR,"Trigor'garen'dur",HAMA],
@@ -1148,7 +1288,7 @@ const DIRE={short:'Chapter 4',title:'Chapter 4: Taredesiba in Dire Straits',seed
   priv:`${TARE}'s forces will not fight yours; they fight only the Conqrix. But every Conqrix officer is marching on him, and if he falls the battle is lost. Get between them and him, and strike at Obsidnia when you can.`};
 /* Chapter 5: Lord Zark returns, with every army that ever marched for him, to the Solar Sanctum. Archamus holds it with
    Apolinothanatus's forces and Taredesiba I beside him */
-const ZARK_RETURNS={short:'Chapter 5',title:'Chapter 5: Lord Zark Returns',seed:1531,time:60,
+const ZARK_RETURNS={short:'Chapter 5',title:'Chapter 5: Lord Zark Returns',seed:1531,layout:'zarkreturns',time:60,
   ally:['Order of','Archamus'],allyCmd:'Archamus',allyOff:[...ACOLYTES],
   allyForces:[APO_FORCE(7,.8),{cmd:TARE,off:[],name:['Taredesiban','Empire'],morale:7,troops:.8}],
   enemy:['Forces of','Zark'],enemyCmd:'Lord Zark',enemyOff:[],
@@ -1160,6 +1300,56 @@ const ZARK_RETURNS={short:'Chapter 5',title:'Chapter 5: Lord Zark Returns',seed:
   win:['Defeat Lord Zark'],lose:['{you} is defeated','Time runs out'],
   ending:'archamus',  /* his ending: Finding Archiostal (ending.js) */
   priv:'Three of Zark\'s sons lead armies of their own, and between them they have more officers than you have troops. Do not try to beat them all: hold the Sanctum, and strike at Lord Zark himself.'};
+/* Lord Zark's campaign. Chapter 1 is the Apotheosis on his side; then his brother runs, Steca falls to him, he crushes
+   Taredesiba I and both invaders of his world at once, and he follows Archamus to the Grek's garden station */
+const TYRO_FORCE=(off,morale=6,troops=.65)=>({cmd:'Tyromairon',off,name:["Tyromairon's",'Forces'],morale,troops});
+const TYRO_ALL=['Tyrotaronus','Tyronihlus','Librae','Skotarion','Nyxaeon','Erebion','Achlyon'];
+/* Chapter 2: Archamus runs for a gate of light at the far side of the field (escape, battle.js). Beat him before he reaches it */
+const ZARK_FLIGHT={short:'Chapter 2',title:"Chapter 2: Archamus' Flight",seed:1609,layout:'flight',time:30,escape:true,
+  ally:['Infernal','Legion'],allyCmd:'Lord Zark',allyOff:['Obsidnia'],
+  allyForces:[TYRO_FORCE(['Tyrotaronus','Tyronihlus']),{cmd:'Primercer',off:[],name:["Primercer's",'Forces'],morale:6,troops:.6}],
+  enemy:['Order of','Archamus'],enemyCmd:'Archamus',enemyOff:['Apolinothanatus'],
+  morale:[7,6],troops:[.8,.75],
+  bg:'The Apotheosis is broken and the Sanctum has fallen. Archamus is running. With Apolinothanatus at his side, he is fighting his way to a gate of light at the edge of the field, where the Order can carry him away. Lord Zark will not let his brother slip away. Obsidnia rides with him, Tyromairon has brought his brothers, and Primercer has come for the chase.',
+  win:['Defeat Archamus before he escapes'],lose:['Archamus reaches the gate of light','Lord Zark is defeated','{you} is defeated','Time runs out'],
+  priv:'Archamus makes for the gate as soon as the battle begins, and he only stops to fight whoever is right on top of him. Apolinothanatus will try to shield him. The river can only be crossed at its bridges: get over it early and cut him off.'};
+/* Chapter 3: the Legion lands on Steca. The Conqrix Tribes as in Obsidnia's invasion, but Zark brings far more officers */
+const ZARK_STECA={short:'Chapter 3',title:'Chapter 3: Zark Lands on Steca',seed:1709,layout:'landing',time:60,noSanctum:true,land:'steca',
+  ally:['Infernal','Legion'],allyCmd:'Lord Zark',allyOff:['Obsidnia'],
+  allyForces:[TYRO_FORCE(['Tyrotaronus','Tyronihlus'],7,.7),{cmd:'Primercer',off:[],name:["Primercer's",'Forces'],morale:6,troops:.65}],
+  enemy:['Conqrix','Tribes'],enemyCmd:GOR,enemyOff:["Trigor'garen'dur",'Alenia'],
+  morale:[8,6],troops:[.85,.75],
+  bg:`With Archamus gone, Lord Zark looks for a world to make his own. He has chosen Steca, the world of blue plains and red rivers, and brought the whole Legion down onto it: Obsidnia, Tyromairon with Tyrotaronus and Tyronihlus, and Primercer. The Conqrix Tribes hold Steca under ${GOR}, with his brother Trigor'garen'dur and Alenia beside him.`,
+  win:[`Defeat ${GOR}`],lose:['Lord Zark is defeated','{you} is defeated','Time runs out'],
+  priv:`The Tribes are outnumbered and they know it. ${GOR}'s hammer still flattens a squad in one blow: let your officers draw him out, and strike when it comes down.`};
+/* Chapter 4: four armies. Taredesiba I (alone at the head of his troops), the Minotaurus Scourge and the Hamadalian Empire are
+   at war with each other as well as with Zark, and all three leaders must fall (beatAll) */
+const ZARK_UPSTART={short:'Chapter 4',title:'Chapter 4: That Foolish Upstart',seed:1801,layout:'upstart',time:60,noSanctum:true,noScorch:true,beatAll:true,
+  ally:['Infernal','Legion'],allyCmd:'Lord Zark',allyOff:[],
+  allyForces:[{cmd:'Obsidnia',off:['Alenia','Archamostra',GOR,"Trigor'garen'dur"],name:['Conqrix','Empire'],morale:7,troops:.8},
+    TYRO_FORCE([...TYRO_ALL],7,.75),{cmd:'Primercer',off:[...PRIM_OFF],name:["Primercer's",'Forces'],morale:6,troops:.7}],
+  enemy:['Taredesiban','Empire'],enemyCmd:TARE,enemyOff:[],
+  third:['Minotaurus','Scourge'],thirdCmd:HORP,thirdOff:[...MINO_OFF],
+  fourth:['Hamadalian','Empire'],fourthCmd:HAMA,fourthOff:[...HAMA_OFF],
+  morale:[8,7,7,7],troops:[.85,1,.85,.85],
+  bg:`${TARE}, a mortal emperor, has been calling himself the equal of gods, and his war with the Hamadalian Empire and the Minotaurus Scourge has spilled onto Lord Zark's new world. Zark has had enough of that foolish upstart. He comes with Obsidnia's Conqrix Empire, Tyromairon's forces and Primercer's to crush all three armies on one field.`,
+  win:[`Defeat ${TARE}`,`Defeat ${HORP}`,`Defeat ${HAMA}`],lose:['Lord Zark is defeated','{you} is defeated','Time runs out'],
+  priv:`${TARE} stands alone, but his troops will not break while he stands. ${HORP} and ${HAMA} will tear at each other as readily as at you: let them, but all three must fall.`};
+/* Chapter 5: the garden station of the Grek. Archamus, hooded as the Grek always see him, with his acolytes, Taredesiba I and his
+   six knights, Grekitan and his six Grek wardens, and Apolinothanatus's forces */
+const ZARK_GARDENS={short:'Chapter 5',title:'Chapter 5: Gardens of Archiostal',seed:1907,layout:'gardens',time:60,
+  ending:'lordzark',  /* his ending: A Prince Corrupted (ending.js) */
+  models:{Archamus:'archamushooded'},
+  ally:['Infernal','Legion'],allyCmd:'Lord Zark',allyOff:[],
+  allyForces:[{cmd:'Obsidnia',off:['Alenia','Archamostra',GOR,"Trigor'garen'dur",HAMA,HORP],name:['Conqrix','Empire'],morale:8,troops:.85},
+    TYRO_FORCE([...TYRO_ALL],7,.8),{cmd:'Primercer',off:[...PRIM_OFF],name:["Primercer's",'Forces'],morale:7,troops:.75}],
+  enemy:['Order of','Archamus'],enemyCmd:'Archamus',enemyOff:[...ACOLYTES],
+  enemyForces:[{cmd:TARE,off:[...TARE_KNIGHTS],name:['Taredesiban','Empire'],morale:7,troops:.85},
+    {cmd:'Grekitan',off:[...GREK_WARDENS],name:['Grek','Empire'],morale:7,troops:.85},APO_FORCE(7,.8)],
+  morale:[8,8],troops:[.9,.95],
+  bg:`Archamus has gone to ground in Archiostal, the garden station of the Grek, a ring of forest and lakes under glass above the world of Malana. The Grek have never seen his face, and they will die for him all the same. Grekitan leads the Grek Empire out with six wardens, ${TARE} has come with six knights of his own, and Apolinothanatus brings his forces. Lord Zark brings everything he has: Obsidnia's Conqrix Empire with ${HAMA} and ${HORP} now among its officers, Tyromairon's forces and Primercer's.`,
+  win:['Defeat Archamus'],lose:['Lord Zark is defeated','{you} is defeated','Time runs out'],
+  priv:'Four armies stand between you and the Spire, where Archamus waits. Your own are just as many. Break through to him: only you can bring him down.'};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
@@ -1172,7 +1362,7 @@ const ZARK_RETURNS={short:'Chapter 5',title:'Chapter 5: Lord Zark Returns',seed:
 const CHAPTERS=5;
 const STORIES=[
   {id:'obsidnia',chapters:[CAMPAIGN,CHAPTER2,CHAPTER3,CHAPTER4,CHAPTER5]},
-  {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[]},
+  {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[CAMPAIGN,ZARK_FLIGHT,ZARK_STECA,ZARK_UPSTART,ZARK_GARDENS]},
   {id:'archamus',need:['taredesiba'],chapters:[ARCH_APO,ARCH_HUNT,ARCH_MINTRO,DIRE,ZARK_RETURNS]},
   {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
   {id:'primercer',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('p'),OBRA_SIEGE,APOLIN,STECA_SIEGE]},
@@ -1327,13 +1517,29 @@ function zarkFree(){const A=ZARK_RETURNS,base={...A,short:'Lord Zark Returns',ti
   if(sideSel===0)return base;
   return {...flip(base),bg:`Lord Zark has returned, and every army that ever marched for him marches on the Solar Sanctum. Archamus holds it with Apolinothanatus's forces and ${TARE}.`,
     win:['Defeat Archamus'],lose:['{you} is defeated','Lord Zark is defeated','Time runs out'],priv:'Archamus has the Sanctum, his acolytes, Apolinothanatus and the Taredesibans. You have numbers: use them.'}}
+/* Lord Zark's chapters in Free mode. Archamus' Flight and That Foolish Upstart from Zark's side only; Zark Lands on Steca
+   and the Gardens of Archiostal from either side (Grekitan, the first Grek you can play, leads his own army there) */
+const ZSOLO=[{id:'infernal',label:'Infernal Legion',sub:'March under Lord Zark'}];
+const freeOf=(A,t)=>({...A,short:t,title:t,free:true,intro:null});
+function flightFree(){return freeOf(ZARK_FLIGHT,"Archamus' Flight")}
+const ZSTECA_SIDES=[{id:'infernal',label:'Infernal Legion',sub:'Take Steca for Lord Zark'},{id:'conqrix',label:'Conqrix Tribes',sub:`Hold Steca under ${GOR}`}];
+function zStecaFree(){const base=freeOf(ZARK_STECA,'Zark Lands on Steca');if(sideSel===0)return base;
+  return {...flip(base),bg:`Lord Zark has brought the whole Legion down onto Steca: Obsidnia, Tyromairon and his brothers, and Primercer. ${GOR} must hold the Tribes' world with Trigor'garen'dur and Alenia.`,
+    win:['Defeat Lord Zark'],lose:['{you} is defeated',`${GOR} is defeated`,'Time runs out'],priv:'The Legion has more officers than you have. Hold together and make Zark come to you.'}}
+function upstartFree(){return freeOf(ZARK_UPSTART,'That Foolish Upstart')}
+const GARDEN_SIDES=[{id:'infernal',label:'Infernal Legion',sub:'Storm the gardens'},{id:'order',label:'Order of Archamus',sub:'Defend Archiostal with the Grek'}];
+function gardensFree(){const base=freeOf(ZARK_GARDENS,'Gardens of Archiostal');if(sideSel===0)return base;
+  return {...flip(base),bg:`Lord Zark has followed Archamus to Archiostal with Obsidnia's Conqrix Empire, Tyromairon's forces and Primercer's. The Order holds the gardens with ${TARE}'s knights, Grekitan's Grek wardens and Apolinothanatus's forces.`,
+    win:['Defeat Lord Zark'],lose:['{you} is defeated','Archamus is defeated','Time runs out'],priv:'Hold the Spire. Zark has to come to you: break him when he does.'}}
 const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make:apotheosisFree},{id:'obraspira',label:'Exodus from Obra-Spira',ch:CHAPTER2,sides:OBRA_SIDES,make:obraFree},{id:'steca',label:'Invasion of Steca',ch:CHAPTER3,sides:STECA_SIDES,make:stecaFree},{id:'minotaurus',label:'Minotaurus and Hamadalians',ch:CHAPTER4,sides:MINO_SIDES,make:minoFree},{id:'taredesiban',label:'Battle of Timpur',ch:CHAPTER5,sides:TARE_SIDES,make:tareFree},
   {id:'disciple',label:'The Disciple of Archamus',ch:DISCIPLE,sides:DISC_SIDES,make:discipleFree},{id:'obradef',label:'Defense of Obra-Spira',ch:OBRA_DEF,sides:OBRADEF_SIDES,make:obraDefFree},{id:'conqrixwar',label:'War with the Conqrix Empire',ch:CONQRIX_WAR,sides:WAR_SIDES,make:warFree},
   {id:'apolin',label:'Battle against Apolinothanatus',ch:APOLIN,sides:APOLIN_SIDES,make:apolinFree},{id:'stecasiege',label:'Siege of Steca',ch:STECA_SIEGE,sides:SSIEGE_SIDES,make:stecaSiegeFree},
   {id:'hamaprime',label:'Offensive on Hamadalia Prime',ch:HAMA_PRIME,sides:HPRIME_SIDES,make:hPrimeFree},{id:'mintropolis',label:'Siege of Mintropolis',ch:MINTROPOLIS,sides:MINTRO_SIDES,make:mintroFree},
   {id:'tconqrix',label:'War on the Conqrix Empire',ch:TARE_CONQRIX,sides:TCONQ_SIDES,make:tConqFree},{id:'tobra',label:'Siege of Obra-Spira',ch:TARE_OBRA,sides:TOBRA_SIDES,make:tObraFree},
   {id:'hunt',label:'Hunting Down the Remnants of Zark',ch:ARCH_HUNT,sides:HUNT_SIDES,make:huntFree},{id:'purify',label:'Purifying Mintropolis',ch:ARCH_MINTRO,sides:PURIFY_SIDES,make:purifyFree},
-  {id:'dire',label:'Taredesiba in Dire Straits',ch:DIRE,sides:DIRE_SIDES,make:direFree},{id:'zarkreturns',label:'Lord Zark Returns',ch:ZARK_RETURNS,sides:ZRET_SIDES,make:zarkFree}];
+  {id:'dire',label:'Taredesiba in Dire Straits',ch:DIRE,sides:DIRE_SIDES,make:direFree},{id:'zarkreturns',label:'Lord Zark Returns',ch:ZARK_RETURNS,sides:ZRET_SIDES,make:zarkFree},
+  {id:'flight',label:"Archamus' Flight",ch:ZARK_FLIGHT,sides:ZSOLO,make:flightFree},{id:'zsteca',label:'Zark Lands on Steca',ch:ZARK_STECA,sides:ZSTECA_SIDES,make:zStecaFree},
+  {id:'upstart',label:'That Foolish Upstart',ch:ZARK_UPSTART,sides:ZSOLO,make:upstartFree},{id:'gardens',label:'Gardens of Archiostal',ch:ZARK_GARDENS,sides:GARDEN_SIDES,make:gardensFree}];
 const freeList=()=>FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i===0||(i>0&&(PROG.done[x.id]||0)>=i)}));
 const freeCur=()=>{const L=freeList();return L[Math.min(stSel,L.length-1)]||FREE[0]};
 function freeStage(){const F=freeCur();if(sideSel>=F.sides.length)sideSel=0;return F.make()}
@@ -1359,11 +1565,13 @@ const ROSTER=[
   {id:'archamostra',n:'Archamostra',of:'obsidnia',tint:'#3a6ae8',st:[['Life',74],['Vector',84,1],['Attack',84],['Defense',76],['Speed',74]],w:'Weapon: Energy sword (bracer emitter)'},
   {id:'alenia',n:'Alenia',st:[['Life',74],['Vector',94,1],['Attack',78],['Defense',70],['Speed',80]],w:'Weapon: Crystal staff'},
   {id:'gorer',n:GOR,st:[['Life',94],['Vector',72,1],['Attack',96],['Defense',90],['Speed',44]],w:'Weapon: War hammer, twin blades and shoulder cannon'},
+  /* Grekitan, the first Grek you can play: the Grek model from Archamus's ending. He leads the Grek Empire for the Order */
+  {id:'grek',n:'Grekitan',file:'models/grek.js',st:[['Life',88],['Vector',80,1],['Attack',82],['Defense',86],['Speed',58]],w:'Weapon: Warden\'s palms and a burst of the garden\'s light'},
   /* campaign only, and only once every other campaign is done: not offered in Free mode */
   {id:'primesecretary',n:'Josiah Richards',file:'models/primesecretary.js',secret:true,st:[['Life',98],['Vector',99,1],['Attack',92],['Defense',94],['Speed',64]],w:'Weapon: Golden chains'}
 ];
 /* each army's colour, keyed by its leader: briefing boxes, troop uniforms, battle names */
-const FORCE={[HAMA]:'#28b8b0',[HORP]:'#e05010',[GOR]:'#b07a30','Josiah Richards':'#d9a72e','Primercer':'#3cc048','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80','Apolinothanatus':'#e8ecff'};
+const FORCE={[HAMA]:'#28b8b0',[HORP]:'#e05010',[GOR]:'#b07a30','Josiah Richards':'#d9a72e','Primercer':'#3cc048','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80','Apolinothanatus':'#e8ecff','Grekitan':'#4fb07a'};
 const forceCol=(leader,ally)=>FORCE[leader]||(ally?'#3a66ff':'#e03030');
 /* briefing box in the army's colour: a dark fill with a lighter border */
 const forceBox=hex=>{const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255],f=Math.max(...c)<150?.62:.4;
@@ -1398,7 +1606,8 @@ const CODEX=[
   {t:GOR,id:'gorer',sub:'Leader of the Conqrix Tribes',p:['Leader of the Conqrix Tribes, who hold the planet Steca, a world of blue plains and red rivers.','He fights with a great hammer, two long blades and a cannon on his shoulder. His brother Trigor\'garen\'dur and Alenia fight at his side.']},
   {t:HAMA,id:'hamadalia',sub:'Emperor of the Hamadalian Empire',p:['Emperor of the Hamadalian Empire. He leads his legions in person, in the crested helmet his sub-officers do not wear.','He fights with an energy gladius and a tall scutum, and has come to take Steca from the Conqrix.']},
   {t:HORP,id:'horpmala',sub:'Demon King of the Minotaurus Scourge',p:['Demon King of the Minotaurus Scourge. Lava burns in the cracks of his hide, and fire smoulders in his mouth.','He fights with claws, horns and wings, and leads the Minotaurus against the Conqrix and the Hamadalians alike.']},
-  {t:'Taredesiba I',id:'taredesiba',sub:'Taredesiban Empire',p:['Ruler of the Taredesiban Empire, and a trained martial artist: the quickest fighter on any field.','He leads the Empire\'s forces himself when the Conqrix Empire comes against it.']}
+  {t:'Taredesiba I',id:'taredesiba',sub:'Taredesiban Empire',p:['Ruler of the Taredesiban Empire, and a trained martial artist: the quickest fighter on any field.','He leads the Empire\'s forces himself when the Conqrix Empire comes against it.']},
+  {t:'Grekitan',id:'grek',sub:'Grek Empire',al:'Lawful Good',p:['Warden of Archiostal, the garden station of the Grek, and the first of the Grek to take the field himself.','He has never seen Archamus\'s face, and has never needed to. When Lord Zark comes to the gardens, Grekitan leads the Grek Empire out to meet him with six wardens at his side.']}
 ];
 const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'],BMENU3=['Background','Conditions','Allies','Enemies','Third Party','Private','Fight'],
   BMENU4=['Background','Conditions','Allies','Enemies','Third Party','Fourth Party','Private','Fight'];
@@ -1420,6 +1629,10 @@ function renderStages(){
   const s=freeStage();
   $('#stAsk').hidden=!stPick;
   const L=freeList();stSel=Math.min(stSel,L.length-1);
+  /* three columns, filled top to bottom; choosing a side, two columns of two-line buttons */
+  const rows=stPick?Math.ceil(freeCur().sides.length/2):Math.ceil(L.length/3),el=$('#stList');
+  el.classList.toggle('pick',stPick);el.style.gridTemplateRows=`repeat(${rows},${stPick?44:20}px)`;
+  $('#stAsk').style.bottom=(40+rows*(stPick?46:22)+16)+'px';
   $('#stList').innerHTML=stPick?freeCur().sides.map((x,i)=>`<button class="li two${i===sideSel?' sel':''}" data-hover="st" data-i="${i}"><span>${x.label}</span><small>${x.sub}</small></button>`).join('')
     :L.map((f,i)=>`<button class="li${i===stSel?' sel':''}" data-hover="st" data-i="${i}"><span>${f.label}</span></button>`).join('');
   $('#stTitle').textContent=s.title;fitBanner('#stTitle');$('#stDiff').textContent=S.diff;$('#stTime').textContent=s.time+' Minutes';
@@ -1919,6 +2132,9 @@ function frame(){
     });
     renderer.render(scene,camera);
   }else{
+    /* the stage select shows the whole field, tilted, in the space above the list of battles */
+    const stg=state==='stages',rowsX=stg?Math.max(0,(stPick?2:Math.ceil(freeList().length/3))-6):0;if(stg){const k=1+rowsX*.09;camTT.set(0,0,.6);camPT.set(0,43*k,42.5*k)}
+    if(stg!==mapCam.userData.stg||rowsX!==mapCam.userData.rows){mapCam.userData.stg=stg;mapCam.userData.rows=rowsX;if(stg){mapCam.setViewOffset(640,480,0,34+rowsX*12,640,480);mapScene.fog.near=70;mapScene.fog.far=150}else{mapCam.clearViewOffset();mapScene.fog.near=34;mapScene.fog.far=70}}
     const k=1-Math.exp(-dt*3);camT.lerp(camTT,k);camP.lerp(camPT,k);
     mapCam.position.set(camP.x+Math.sin(t*.2)*.8*dr*sm2,camP.y,camP.z+Math.cos(t*.17)*.4*dr*sm2);mapCam.lookAt(camT);
     if(M){
