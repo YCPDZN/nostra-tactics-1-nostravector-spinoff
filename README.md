@@ -10,7 +10,7 @@ Open `index.html` in a browser. It works offline and straight from disk, with no
 
 Controls: mouse or touch, arrow keys with Enter and Esc, or a gamepad (D-pad or stick, A to confirm, B to go back).
 
-On phones and tablets it fits the screen in either orientation; landscape gives the biggest picture, and in portrait the menus suggest turning the phone (tap the tip to hide it). On a touch screen the long lists (the battles in Free mode, the officers, the Codex) use bigger rows and scroll, and the stage select shows its battles in two columns instead of three. Everything that was set with ← → has tappable ◂ ▸ arrows: the difficulty on the stage select and Archamus's outfit on the officer select. In battle, touch screens get an on-screen stick and ATTACK, CHARGE, VECTOR, GUARD (hold), MAP and pause buttons, placed in the black bars in landscape and under the picture in portrait. Tapping the picture also attacks, skips cutscenes and closes the results.
+On phones and tablets it fits the screen in either orientation; landscape gives the biggest picture, and in portrait the menus suggest turning the phone (tap the tip to hide it). On a touch screen the long lists (the battles in Free mode, the officers, the Codex) use bigger rows and scroll, and the stage select shows its battles in two columns instead of three, Everything that was set with ← → has tappable ◂ ▸ arrows: the difficulty on the stage select and Archamus's outfit on the officer select. In battle, touch screens get an on-screen stick and ATTACK, CHARGE, VECTOR, GUARD (hold), MAP and pause buttons, placed in the black bars in landscape and under the picture in portrait. Tapping the picture also attacks, skips cutscenes and closes the results. When you fall in battle, whoever you are playing, your own defeat plays first with your last words, then DEFEAT and GAME OVER, as it always did for a commander. Touch screens never mention keys: the buttons read just "Select", "Back", "Next" or "Skip", the title says TAP TO START, a cutscene says "Tap · Skip", and GAME OVER says TAP TO CONTINUE (`kbWrap` in `index.html` hides the key part of any label that starts "Enter · " or "Esc · ", including labels that appear later). Those buttons are bigger on touch screens too, and on the officer select they sit to the right, clear of the stats panel.
 
 ## Files
 
@@ -438,7 +438,8 @@ The prince from Lord Zark's ending (`models/prince.js`), crowned at last: Lord S
 
 - **Unlocking:** he can be played in Free mode and custom battles once Josiah Richards' campaign is complete. Until then he is a locked "???" on the officer select and in the Codex.
 - **Fighting style:** he fights like a fencer from a court of 1780, with a crimson energy sabre that was Lord Zark's gift: quick thrusts, a backhand cut, a riposte, a long lunge, and a low fleche for his charge.
-- **The rest:** he has his own encounter, defeat and retreat lines, a crimson GAME OVER and a Codex entry.
+- **His last words:** he has no campaign, so his two kinds of last words are split between Free mode's two ways to meet him. Beaten as an enemy (in Free mode or a custom battle), he falls back like a campaign officer instead of falling, with one of three retreat lines, such as "Everyone kneels. Some of them just need help." Falling while you play him, he says only "Father, I'm sorry." He means his own father, not Lord Zark.
+- **The rest:** he has his own encounter lines, a crimson GAME OVER and a Codex entry.
 
 ### A Father's Mercy
 
@@ -491,6 +492,16 @@ The last chapter is the largest battle in the game and the hardest. Every army t
 - **Harder** (`tough:1.35`): the coalition's officers have more life and hit harder. Its garrisons are bigger, and Lord Zark's reinforcements come faster while he stands.
 - **Lines:** Lord Zark and Archamus each have new lines for their father, and Archamus fights hooded.
 - **The ending:** winning plays **Returning Home**, the Prime Secretary's ending, and completes his campaign. That also unlocks Lord Sevirrus.
+
+**The Prime Secretary's battles in Free mode.** All five are listed once his campaign is open and has reached them. Until it is open, none of them is listed, so it stays a secret. Each can be played from the Secretariat's side or from the armies he fights:
+
+| Battle | Other sides | Notes |
+|---|---|---|
+| An Unauthorised Apotheosis (`psApoFree`) | Infernal Legion, Order of Archamus | Three armies, each against the other two. The Order can also win by holding until the Apotheosis is complete (`timeWin`). Zark's bridge cutscene, the closing scene and the father lines are the Secretariat's only. |
+| A Father's Mercy (`psMercyFree`) | Infernal Legion | Archamus' Flight on its own field (`flight`), with the Prime Secretary leading a force for Archamus: stop Archamus before he reaches the gate. |
+| Richards on Carax (`psCaraxFree`) | Infernal Legion | The Legion lands in the south-west, as in Zark Lands on Carax (`landing`). Defeat the Prime Secretary. |
+| Purification of Mintropolis (`psPurifyFree`) | Minotaurus Scourge, Hamadalian Empire | From the Scourge's side you hold the castle (`purifyhold`): lose it and you lose. From the Hamadalians' side you camp in the east and the castle belongs to the Scourge, the third party (`purifyhama`). If it falls, the battle goes on. Either way the other army is at peace with you, and you must defeat the Prime Secretary. |
+| The Prime Secretary Walks Alone (`psAloneFree`) | Allied Coalition | You fight for the coalition, round Lord Zark in the north (`alonerev`, its armies' HQs set by `AP`). The Prime Secretary walks in alone (`alone:'enemy'`: no troops and no reinforcements) and twice as tough (`tough:2`), with lines of his own. |
 
 ## Saving and loading
 

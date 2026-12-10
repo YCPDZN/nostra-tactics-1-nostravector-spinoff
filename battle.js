@@ -339,7 +339,8 @@ function start(snap){
   const camps=[{x:HA[0],z:HA[1],hw:80,hd:60},{x:HE[0],z:HE[1],hw:90,hd:70}];if(HT)camps.push({x:HT[0],z:HT[1],hw:70,hd:55});if(HF)camps.push({x:HF[0],z:HF[1],hw:70,hd:55});
   const SC_=camps.find(c=>c.x===SH[0]&&c.z===SH[1])||null,IC=camps.find(c=>c.x===IH[0]&&c.z===IH[1]);
   /* the castle a chapter with castle defends: the HQ of that leader's side */
-  const CS=st.castle?camps[st.allyCmd===st.castle?0:1]:null;
+  /* (or the third party's HQ, when that leader leads the third party: Purification of Mintropolis from the Hamadalians' side) */
+  const CI=!st.castle?-1:st.castle===st.allyCmd?0:st.castle===st.thirdCmd&&HT?2:1,CS=CI>=0?camps[CI]:null;
   /* scorched blotches and craters */
   if(!NOSC)for(let i=0;i<70;i++){const a=rnd()*7,r=rnd()*230,p=[IH[0]+Math.cos(a)*r,IH[1]+Math.sin(a)*r];dot(og,p,6+rnd()*16,`rgba(20,8,6,${.18+rnd()*.25})`)}
   for(let i=0;i<26;i++){const p=[(rnd()-.5)*W*1.7,(rnd()-.5)*D*1.7],r=4+rnd()*7;dot(og,p,r+2.5,'rgba(70,52,30,.35)');dot(og,p,r,'rgba(28,20,12,.4)')}
@@ -628,6 +629,8 @@ function start(snap){
   const forceOf=(side,k)=>forces.filter(f=>f.side===side)[k||0];
   const allyCol=forces[0].col,enemyCol=forceOf('enemy').col;
   B={st,th:TH,hB,groundCol,near,fx,plaza:SC_,bridges,bridgeParts,paintGap,blockers,boxes,marks,camps,river,roads,units:[],msgs:[],ko:0,time:st.time*60,forces,vec:30,vecT:0,vecTick:0,over:false,paused:false,pSel:0,dm:DM[C.S.diff]||1,t:0,spawnT:25,resShown:false,offKills:0,radarT:0,helpT:0,lastHitT:0,allyCol,enemyCol,map:C.S.map==='Wide map'?'wide':'mini'};
+  /* a chapter with alone: the side that fights with no troops at all (true or 'ally': yours; 'enemy': the enemy's) */
+  const ALONE=st.alone===true||st.alone==='ally'?'ally':st.alone==='enemy'?'enemy':null;B.alone=ALONE;
   const add=o=>{
     o.force=o.force||forceOf(o.faction);o.col=o.force.col;o.army=o.force.name;
     const sb=o.kind==='officer'&&C.SUBS?.[o.name];if(sb){o.sub=true;o.model=sb.model||undefined}
@@ -651,7 +654,7 @@ function start(snap){
   M.enemies.forEach(mu=>{
     const x=mu.pos.x*SC,z=mu.pos.z*SC,force=forceOf('enemy',mu.force),lead=mu.rank==='Leader',top=lead&&!mu.force;
     const u=add({faction:'enemy',force,kind:'officer',name:mu.name,x,z,hp:Math.round((top?380+mu.morale*70:lead?330+mu.morale*50:260+mu.morale*30)*TF),dmg:(top?10:lead?8:7)*TD,speed:5.4,reach:2.4,rad:.6,model:rosterId(mu.name),cmd:top});
-    squad(u,top?14:11);if(lead)force.lead=u;
+    if(ALONE!=='enemy')squad(u,top?14:11);if(lead)force.lead=u;
   });
   /* the third party (and a fourth): its own leader and officers, at its own HQ */
   [...(M.thirds||[]).map(mu=>['third',mu]),...(M.fourths||[]).map(mu=>['fourth',mu])].forEach(([fc,mu])=>{
@@ -660,7 +663,7 @@ function start(snap){
     squad(u,lead?12:9);if(lead)force.lead=u;
   });
   /* the loose troop blocks on the briefing map hold their ground, for each side's commander */
-  ['ally','enemy','third','fourth'].filter(f=>!(st.alone&&f==='ally')).forEach(f=>(M.squads[f]||[]).forEach(p=>squad({faction:f,force:forceOf(f),pos:new THREE.Vector3(p.x*SC,0,p.z*SC)},9)));
+  ['ally','enemy','third','fourth'].filter(f=>f!==ALONE).forEach(f=>(M.squads[f]||[]).forEach(p=>squad({faction:f,force:forceOf(f),pos:new THREE.Vector3(p.x*SC,0,p.z*SC)},9)));
   /* garrisons: blocks of troopers posted all over the field, so there is no empty ground anywhere. Each block belongs to
      the army whose HQ is nearest (the enemy's reach furthest), wears the colour of that side's nearest leader, and holds
      its ground until something comes near. The enemy's blocks are the biggest; a side's troops (st.troops) and a
@@ -670,8 +673,8 @@ function start(snap){
       if(camps.some(c=>Math.abs(x-c.x)<c.hw+12&&Math.abs(z-c.z)<c.hd+12))continue;
       if(segD(x,z,river)<RIVER_HW+14||boxes.some(b=>Math.abs(x-b.x)<b.hw+6&&Math.abs(z-b.z)<b.hd+6)||near(x,z).some(b=>Math.hypot(x-b.x,z-b.z)<b.r+6))continue;
       let side=null,bd=1e9;for(const [sd,p,k] of hqs){const d=Math.hypot(x-p[0],z-p[1])*k;if(d<bd){bd=d;side=sd}}
-      /* a chapter with alone (the Prime Secretary's last): no troops of your own anywhere */
-      if(st.alone&&side==='ally')continue;
+      /* a chapter with alone (the Prime Secretary's last): no troops for his side anywhere */
+      if(side===ALONE)continue;
       let ld=null;bd=1e9;for(const u of B.units)if(u.faction===side&&u.kind!=='grunt'&&u.force.lead===u){const d=Math.hypot(x-u.pos.x,z-u.pos.z);if(d<bd){bd=d;ld=u}}
       const n=Math.round(BASE[side]*(.6+.6*(st.troops[SI[side]]??.7))*(side==='enemy'?TF:1));
       squad({faction:side,force:ld?ld.force:forceOf(side),pos:new THREE.Vector3(x,0,z)},n)}}
@@ -681,7 +684,7 @@ function start(snap){
   {const sideOf=n=>forces.find(f=>f.name===n)?.side;B.peace=new Set();const [ta,tb]=(st.truce||[]).map(sideOf);if(ta&&tb&&ta!==tb){B.peace.add(ta+'|'+tb);B.peace.add(tb+'|'+ta)}
     const lead=n=>n&&B.units.find(u=>u.name===n&&u.kind!=='grunt'&&u.force.lead===u);B.protU=lead(st.protect);if(B.protU===B.allyCmd||B.protU===B.P)B.protU=null;B.siegeU=lead(st.besiege)}
   /* the castle (a chapter with castle): who holds it and who attacks it */
-  if(CS){const atk=st.allyCmd===st.castle?'enemy':'ally';B.castle={c:CS,atk,def:atk==='enemy'?'ally':'enemy',hp:100,lv:0}}$('#bCst').classList.toggle('on',!!CS);
+  if(CS){const def=CI===0?'ally':CI===2?'third':'enemy',atk=def==='enemy'?'ally':'enemy';B.castle={c:CS,atk,def,hp:100,lv:0}}$('#bCst').classList.toggle('on',!!CS);
   /* a chapter with defect: the officer who changes sides part way through, and the side he goes over to */
   if(st.defect){const u=B.units.find(v=>v.name===st.defect&&v.kind!=='grunt'),A=B.units.find(v=>v.name===st.defectTo&&v.kind!=='grunt');
     if(u&&A&&u!==B.P&&u.faction!==A.faction&&u.force.lead===u){B.defU=u;B.defA=A;B.defAp=B.units.find(v=>v.name==='Apolinothanatus'&&v.kind!=='grunt')}}
@@ -783,7 +786,9 @@ function damage(u,dmg,src,kbF){
   /* a duplicate Taredesiba I vanishes when beaten, in every mode */
   if(u.hp<=0&&u.dupe){vanishDupe(u,src);return}
   /* in the campaign, enemy officers live to fight another chapter: beaten, they retreat. In free mode they fall */
-  if(u.hp<=0&&!B.st.free&&u.faction!=='ally'&&u!==B.protU&&u.kind==='officer'&&u.model&&!u.sub){u.hp=1;u.leaving=true;
+  /* Lord Sevirrus has no campaign: beaten as an enemy in Free mode or a custom battle, he falls back all the same, with his
+     retreat lines ("Father, I'm sorry." is for when you fall as him) */
+  if(u.hp<=0&&(!B.st.free||u.name==='Lord Sevirrus')&&u.faction!=='ally'&&u!==B.protU&&u.kind==='officer'&&u.model&&!u.sub){u.hp=1;u.leaving=true;
     const win=foeCmd(u)?checkWin:null;
     if(cutFor(u,src)){const c=startCut(u,'retreat',src);if(win){if(c)c.after=win;else B.cutQ.at(-1).push(win)}}
     else{retreatOfficer(u,src);if(win)win()}
@@ -816,7 +821,8 @@ function kill(u,src){
   if(foeCmd(u)){/* victory once his defeat has played */if(dc===true)B.cutQ.at(-1).push(checkWin);else if(dc)dc.after=checkWin;else checkWin()}
   else if(u===B.allyCmd){/* your own commander falls: their death plays (never a retreat), then DEFEAT and GAME OVER */
     const lose=()=>end(false,`${u.name} has fallen…`);if(!B.over&&alive(B.P)||u===B.P){const c=startCut(u,'defeat',src);if(c)c.after=lose;else B.cutQ.at(-1).push(lose)}else lose()}
-  else if(u===B.P)end(false,`${B.P.name} has fallen…`);
+  else if(u===B.P){/* you fall: your own defeat plays (your last words), then DEFEAT and GAME OVER */
+    const lose=()=>end(false,`${u.name} has fallen…`);if(B.over)lose();else{const c=startCut(u,'defeat',src);if(c)c.after=lose;else B.cutQ.at(-1).push(lose)}}
   else if(u===B.protU&&!B.over)end(false,`${u.name} has fallen…`);
 }
 function hitArc(range,arc,dmg,kb){
@@ -1374,7 +1380,8 @@ const DEFEAT_LINES={ /* last words, three per officer */
   "Alenia@Gor'er'garen'dur":['The crystal… goes dark…','Steca… forgive me…','Gor\'er\'garen\'dur… hold them…'],
   'Archamostra':['Father… I wasn\'t strong enough…','Tell my father… I did not run…','So this… is what ruin feels like…'],
   'Librae':['Tyromairon… I\'m sorry…','So this… is where I fall…','Husband… remember me…'],
-  'Lord Sevirrus':['The throne… was mine…','Zark… you promised me…','A king… does not kneel…'],
+  /* his father, not Lord Zark */
+  'Lord Sevirrus':['Father, I\'m sorry.'],
   'Grekitan':['The gardens… will grow over me…','Archamus… the Grek… kept faith…','Tend them… without me…']};
 const RETREAT_LINES={ /* falling back, three per officer */
   'Archamus':['I must withdraw… the Apotheosis must not fail!','Fall back! Guard the Sanctum!','This is not over. The light will return.'],
@@ -1393,7 +1400,7 @@ const RETREAT_LINES={ /* falling back, three per officer */
   'Alenia':['I must withdraw… the crystal needs time.','Fall back! The Empire still needs its Empress.','You have not seen the last of me.'],
   'Librae':['I must fall back… this is not over.','Not today. I withdraw.','You fight well. I will remember it.'],
   'Archamostra':['I fall back, Father! This isn\'t over!','Not yet… I will be stronger next time!','Retreat! I will return for you!'],
-  'Lord Sevirrus':['Fall back to the Keep! The King commands it!','You have not seen the last of Aridaxx.','A king chooses his battles. This is not one of them.'],
+  'Lord Sevirrus':['Everyone kneels. Some of them just need help.','A king withdraws. He does not run.','Aridaxx will see me again, and so will you.'],
   'Grekitan':['Wardens, fall back to the Spire!','The gardens are not lost while one Grek stands.','I withdraw. The light will not.'],
   'Librae@Tyromairon':['Tyromairon, I fall back to you!','Husband, I must withdraw!','Not today. I withdraw to my husband\'s side.']};
 const pick=(T,u,d)=>{const l=T[u.name+'@'+u.army]||T[u.name]||[d];return l[Math.floor(Math.random()*l.length)]};
@@ -1792,7 +1799,7 @@ function castleFrame(dt){const K=B.castle,c=K.c;if(K.hp<=0||B.over)return;let d=
     d+=u.kind==='grunt'?.04:u.cmd?.6:.25}
   if(!d)return;K.hp=Math.max(0,K.hp-d*dt*(K.atk==='enemy'?B.dm:1)/(K.def==='enemy'?B.st.tough||1:1));
   const lv=castleLv(K.hp);if(lv>K.lv&&K.hp>0){K.lv=lv;say(CASTLE_MSG[lv-1])}
-  if(K.hp<=0){C.blip(110,40,1.2,'sawtooth',.1);K.def==='ally'?end(false,'The castle has fallen…'):end(true,'The castle has fallen!!')}}
+  if(K.hp<=0){C.blip(110,40,1.2,'sawtooth',.1);if(K.def==='ally')end(false,'The castle has fallen…');else if(K.def==='enemy')end(true,'The castle has fallen!!');else say('The castle has fallen!!')}}
 /* ---------------- The Disciple of Archamus: Primercer changes sides ----------------
    In a chapter with defect, after DEFECT_T seconds, or as soon as Apolinothanatus is beaten, the officer named goes
    over to the side of defectTo with his whole army, in a cutscene of his own. He keeps leading it, from where he
@@ -1817,7 +1824,7 @@ function frame(dt,t){
   for(const u of B.units)if(u!==B.P&&alive(u)&&!B.over&&!u.leaving)ai(u,dt);
   /* reinforcements while the enemy commander stands */
   B.spawnT-=dt;
-  if(B.spawnT<=0&&!B.over&&alive(B.enemyCmd)){const TF=B.st.tough||1;B.spawnT=22/TF;const n=B.units.filter(u=>u.faction==='enemy'&&u.kind==='grunt'&&alive(u)).length;
+  if(B.spawnT<=0&&!B.over&&alive(B.enemyCmd)&&B.alone!=='enemy'){const TF=B.st.tough||1;B.spawnT=22/TF;const n=B.units.filter(u=>u.faction==='enemy'&&u.kind==='grunt'&&alive(u)).length;
     /* waves of ten round the commander, while the enemy has lost more than a tenth of the troopers it started with */
     if(n<Math.max(46*TF,(B.eG0||0)*.9)){const ec=B.fireDone&&tareSide()==='enemy'?(l=>l[Math.floor(Math.random()*l.length)])([B.enemyCmd,...B.units.filter(u=>u.dupe&&alive(u))]):B.enemyCmd;for(let i=0;i<10;i++){const a=Math.random()*Math.PI*2;spawnGrunt(ec.force,ec,ec.pos.x+Math.cos(a)*7,ec.pos.z+Math.sin(a)*7)}
       say(`<span class="e">Order of Archamus</span> reinforcements have arrived!!`.replace('Order of Archamus',esc(B.st.enemy.join(' '))))}}

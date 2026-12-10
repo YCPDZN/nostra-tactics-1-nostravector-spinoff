@@ -28,6 +28,12 @@ body.touchui #stList:not(.pick) .li{height:30px;font-size:17px;line-height:26px}
 body.touchui #cList,body.touchui #xList{grid-auto-flow:row!important;grid-template-rows:none!important;grid-auto-rows:32px;max-height:212px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
 body.touchui #cList .li,body.touchui #xList .li{height:32px!important;font-size:19px!important;line-height:28px!important}
 body.touchui .tap{padding:2px 11px;font-size:1.1em}
+/* touch screens name no keys: "Enter · Select" reads "Select", PRESS START reads TAP TO START (kbWrap) */
+.tp{display:none}body.touchui .tp{display:inline}body.touchui .kb{display:none}
+body.touchui .hint{gap:26px;font-size:17px;bottom:5px}body.touchui .hint button{padding:8px 20px;min-width:96px}
+body.touchui #s-chars .hint{left:auto;right:12px;gap:12px} /* clear of the stats panel */
+body.touchui .cut .ck{font-size:17px;right:14px;bottom:14px}
+body.touchui .inskip,body.touchui .enkeys button{font-size:17px;padding:7px 14px;border:1px solid rgba(154,166,255,.5);background:rgba(5,6,26,.6);color:#cfd3ff}
 #rot{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:none;text-align:center;font:italic 700 15px/1.3 'Archivo Narrow',sans-serif;color:#cfd3ff;text-shadow:1px 1px 0 #000;z-index:7;padding:0 20px}
 #rot b{display:block;font-size:30px;font-style:normal;color:#ffd040}
 @media (orientation:portrait){body.touchui:not(.inbattle):not(.rotok) #rot{display:block}}
@@ -121,7 +127,7 @@ body.touchui .tap{padding:2px 11px;font-size:1.1em}
   <div class="banner"><span class="gold" id="stTitle"></span></div>
   <div class="stask gold" id="stAsk" hidden>Choose a side</div>
   <div class="list" id="stList"></div>
-  <div class="panel stinfo"><div class="sh">Difficulty <b><button class="tap" data-key="left" aria-label="Easier">◂</button><span class="gold" id="stDiff"></span><button class="tap" data-key="right" aria-label="Harder">▸</button></b></div><div class="sh">Time <b class="gold" id="stTime"></b></div><div class="gr" style="font-size:12px;font-weight:500">◂ ▸ or ← → changes difficulty</div></div>
+  <div class="panel stinfo"><div class="sh">Difficulty <b><button class="tap" data-key="left" aria-label="Easier">◂</button><span class="gold" id="stDiff"></span><button class="tap" data-key="right" aria-label="Harder">▸</button></b></div><div class="sh">Time <b class="gold" id="stTime"></b></div><div class="gr" style="font-size:12px;font-weight:500"><span class="kb">◂ ▸ or ← → changes difficulty</span><span class="tp">Tap ◂ ▸ to change difficulty</span></div></div>
   <div class="hint"><button data-key="ok">Enter · Select</button><button data-key="back">Esc · Back</button></div>
 </div>
 
@@ -331,6 +337,16 @@ const fit=()=>{const e=document.documentElement;tv.style.setProperty('--k',Math.
 const touchOn=()=>{if(!document.body.classList.contains('touchui')){document.body.classList.add('touchui');try{rerender()}catch(e){}}};
 if(matchMedia('(pointer:coarse)').matches)touchOn();addEventListener('touchstart',touchOn,{passive:true,capture:true});
 $('#rot').addEventListener('click',()=>document.body.classList.add('rotok'));
+/* key names in labels ("Enter · Select", "Esc · Back", PRESS START), here and in battle.js and ending.js, get a touch
+   version: the key part is wrapped in .kb, hidden on touch screens, and a cutscene's skip reads "Tap · Skip" (a tap on the
+   picture skips it). Labels set later are wrapped as they appear */
+function kbWrap(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode())L.push(w.currentNode);
+  for(const n of L){const p=n.parentNode;if(!p||p.closest('.kb,.tp,script,style'))continue;const t=n.nodeValue,m=t.match(/^(Enter|Esc) · ([\s\S]+)$/);
+    if(m){const k=document.createElement('span');k.className='kb';k.textContent=m[1]+' · ';p.insertBefore(k,n);
+      if(p.closest('.ck')){const q=document.createElement('span');q.className='tp';q.textContent='Tap · ';p.insertBefore(q,n)}n.nodeValue=m[2];continue}
+    if(/^PRESS START( BUTTON)?$/.test(t.trim())){const k=document.createElement('span'),q=document.createElement('span');k.className='kb';k.textContent=t;q.className='tp';q.textContent=t.includes('BUTTON')?'TAP TO START':'TAP TO CONTINUE';p.replaceChild(k,n);k.after(q)}}}
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType===1)kbWrap(n);else if(n.nodeType===3&&n.parentNode)kbWrap(n.parentNode)}}).observe(document.body,{childList:true,subtree:true});
+kbWrap(document.body);
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));visualViewport?.addEventListener('resize',fit);fit();
 
 /* ---------- settings ---------- */
@@ -1082,7 +1098,7 @@ function buildMap(st){
   const buildSide=(faction,forces,base,spread,dv=faction==='ally'?dn:[-dn[0],-dn[1]],pv=pp)=>{const list=[];
     forces.forEach((f,k)=>{const youLead=f.leader===myName;
       const rg=Math.floor((k-1)/2),fw=(faction==='ally'?1:-1)*(5+rg*4.5),sd=(k%2?1:-1)*(7+rg*2.5);/* the third and fourth leaders stand a ring further out */
-      const at=k?(faction==='enemy'&&LY.EP?.[k-1]?inb(...LY.EP[k-1]):inb(base[0]+dn[0]*fw+pp[0]*sd,base[1]+dn[1]*fw+pp[1]*sd)):base;
+      const HP_=(faction==='enemy'?LY.EP:faction==='ally'?LY.AP:null)?.[k-1],at=k?(HP_?inb(...HP_):inb(base[0]+dn[0]*fw+pp[0]*sd,base[1]+dn[1]*fw+pp[1]*sd)):base;
       f.lead=place(faction,at,{name:f.leader,rank:'Leader',force:k,morale:f.morale,troops:f.troops,you:youLead});list.push(f.lead);
       const offs=myName&&f.offs.includes(myName)?[myName,...f.offs.filter(n=>n!==myName)]:f.offs;
       f.units=offs.map((n,i)=>{const me_=n===myName;let x,z;
@@ -1676,6 +1692,57 @@ function zarkFree(){const A=ZARK_RETURNS,base={...A,short:'Lord Zark Returns',ti
 /* Lord Zark's chapters in Free mode. Archamus' Flight and That Foolish Upstart from Zark's side only; Zark Lands on Carax
    and the Gardens of Archiostal from either side (Grekitan, the first Grek you can play, leads his own army there) */
 const ZSOLO=[{id:'infernal',label:'Infernal Legion',sub:'March under Lord Zark'}];
+/* the Prime Secretary's chapters in Free mode, from his side... */
+/* ...from every side. Fields for the other sides: each army keeps its ground (the layouts below), so the Legion lands in the
+   south-west on Carax, Mintropolis keeps its castle, and the Coalition holds Steca while the Prime Secretary walks in */
+LAYOUTS.purifyhold={...LAYOUTS.purify,A:LAYOUTS.purify.E,E:LAYOUTS.purify.A,via:[...LAYOUTS.purify.via].reverse()};
+LAYOUTS.purifyhama={...LAYOUTS.purify,A:LAYOUTS.purify.T,E:LAYOUTS.purify.A,T:LAYOUTS.purify.E,via:[[10,12],[0,9],[-6,8]],roadT:[...LAYOUTS.purify.roadT].reverse(),
+  spurs:[...LAYOUTS.purify.spurs,[[3,-8],[0,0],[-6,6]]]};
+LAYOUTS.alonerev={...LAYOUTS.alone,A:LAYOUTS.alone.E,E:LAYOUTS.alone.A,AP:LAYOUTS.alone.EP,EP:null,via:[...LAYOUTS.alone.via].reverse()};
+const PSOWN={id:'secretariat',label:'The Secretariat',sub:'Fight under the Prime Secretary'};
+const PSAPO_SIDES=[PSOWN,{id:'infernal',label:'Infernal Legion',sub:'Break the rite under Lord Zark'},{id:'order',label:'Order of Archamus',sub:'Complete the Apotheosis'}];
+function psApoFree(){const A=PS_APO,base=freeOf(A,'An Unauthorised Apotheosis');if(sideSel===0)return base;
+  const arm={s:{f:A.ally,c:A.allyCmd,off:A.allyOff,fo:A.allyForces,m:A.morale[0],t:A.troops[0]},l:{f:A.enemy,c:A.enemyCmd,off:A.enemyOff,fo:A.enemyForces,m:A.morale[1],t:A.troops[1]},
+    o:{f:A.third,c:A.thirdCmd,off:A.thirdOff,fo:A.thirdForces,m:A.morale[2],t:A.troops[2]}};
+  const order=sideSel===2,[a,e,th]=(order?['o','l','s']:['l','s','o']).map(k=>arm[k]);
+  return {...base,ally:a.f,allyCmd:a.c,allyOff:[...a.off],allyForces:a.fo,enemy:e.f,enemyCmd:e.c,enemyOff:[...e.off],enemyForces:e.fo,third:th.f,thirdCmd:th.c,thirdOff:[...th.off],thirdForces:th.fo,
+    morale:[a.m,e.m,th.m],troops:[a.t,e.t,th.t],bridgeCut:false,winCut:null,lines:null,timeWin:order,
+    bg:`Archamus has begun the Apotheosis in the Solar Sanctum. Lord Zark has sent the Infernal Legion in to stop it, and their father, the Prime Secretary, has come alone to stop them both. Three armies, and each is the enemy of the other two.`,
+    win:order?['Hold until the Apotheosis is complete',`Defeat ${e.c} and ${th.c}`]:[`Defeat ${e.c}`,`Defeat ${th.c}`],lose:['{you} is defeated',`${a.c} is defeated`,'Time runs out'],
+    priv:order?'Every minute you hold the Sanctum brings the rite closer. Let the Legion and the Prime Secretary fight each other.':'The Prime Secretary has no officers, but he is the strongest thing on the field. Let him and the Order wear each other down.'}}
+const PSMERCY_SIDES=[PSOWN,{id:'infernal',label:'Infernal Legion',sub:'Stop Archamus escaping'}];
+/* from the Legion's side it is Archamus' Flight (its field, flight), with the Prime Secretary fighting for Archamus */
+function psMercyFree(){const A=PS_MERCY,base=freeOf(A,"A Father's Mercy");if(sideSel===0)return base;
+  return {...base,layout:'flight',runner:null,protect:null,winCut:null,lines:null,
+    ally:A.enemy,allyCmd:A.enemyCmd,allyOff:[...A.enemyOff],allyForces:A.enemyForces,
+    enemy:['Order of','Archamus'],enemyCmd:'Archamus',enemyOff:['Apolinothanatus','Librae'],enemyForces:[{cmd:PS,off:[],name:['The','Secretariat'],morale:A.morale[0],troops:A.troops[0]}],
+    morale:[A.morale[1],6],troops:[A.troops[1],.7],
+    bg:`Archamus is running for a gate of light with Apolinothanatus and Librae, and this time his father runs with him. Lord Zark has brought the Legion down to stop them.`,
+    win:['Defeat Archamus before he escapes'],lose:['Archamus reaches the gate of light','Lord Zark is defeated','{you} is defeated','Time runs out'],
+    priv:'Archamus makes for the gate as soon as the battle begins. The Prime Secretary will stand in your way: you do not have to beat him, only his son.'}}
+const PSCARAX_SIDES=[PSOWN,{id:'infernal',label:'Infernal Legion',sub:'Take Carax from the Prime Secretary'}];
+function psCaraxFree(){const A=PS_CARAX,base=freeOf(A,'Richards on Carax');if(sideSel===0)return base;
+  return {...flip(base),layout:'landing',lines:null,
+    bg:`The Legion is coming down onto Carax, under the fire of Sagittarius A*. The Prime Secretary holds it with Apolinothanatus, Librae and Apolinothanatus's officers, and Archamus fights beside him with his acolytes.`,
+    win:[`Defeat ${PS}`],lose:['{you} is defeated','Lord Zark is defeated','Time runs out'],priv:'The river of plasma can only be crossed at its bridges. Break the Prime Secretary\'s officers before you go for him.'}}
+const PSPURIFY_SIDES=[PSOWN,{id:'minotaurus',label:'Minotaurus Scourge',sub:`Hold Mintropolis under ${HORP}`},{id:'hamadalian',label:'Hamadalian Empire',sub:`Stand with the Scourge under ${HAMA}`}];
+/* from the Scourge's side you hold the castle (purifyhold); from the Hamadalians' you camp in the east and the castle is the third party's (purifyhama) */
+function psPurifyFree(){const A=PS_PURIFY,base=freeOf(A,'Purification of Mintropolis');if(sideSel===0)return base;
+  const sec={f:A.ally,c:A.allyCmd,off:A.allyOff,fo:A.allyForces,m:A.morale[0],t:A.troops[0]},sc={f:A.enemy,c:A.enemyCmd,off:A.enemyOff,fo:A.enemyForces,m:A.morale[1],t:A.troops[1]},
+    ha={f:A.third,c:A.thirdCmd,off:A.thirdOff,fo:A.thirdForces,m:A.morale[2],t:A.troops[2]},scourge=sideSel===1,[a,th]=scourge?[sc,ha]:[ha,sc];
+  return {...base,layout:scourge?'purifyhold':'purifyhama',beatAll:false,lines:null,
+    ally:a.f,allyCmd:a.c,allyOff:[...a.off],allyForces:a.fo,enemy:sec.f,enemyCmd:sec.c,enemyOff:[...sec.off],enemyForces:sec.fo,third:th.f,thirdCmd:th.c,thirdOff:[...th.off],thirdForces:th.fo,
+    morale:[a.m,sec.m,th.m],troops:[a.t,sec.t,th.t],
+    bg:`The Prime Secretary has come to purify Mintropolis, with Apolinothanatus, Librae and Archamus beside him. Demon King ${HORP} holds his castle, and Emperor ${HAMA} has brought his legions to stand with him.`,
+    win:[`Defeat ${PS}`],lose:['{you} is defeated',`${a.c} is defeated`,...(scourge?['The castle falls']:[]),'Time runs out'],
+    priv:scourge?'Keep the Secretariat out of the castle: every one of them inside its walls wears it down. The Hamadalians will not fight you.':'The Scourge will not fight you. The Prime Secretary has to cross the lava to reach either of you: meet him at the bridges.'}}
+const PSALONE_SIDES=[PSOWN,{id:'coalition',label:'Allied Coalition',sub:'Bring down the Prime Secretary'}];
+/* from the Coalition's side: every army round you, and the Prime Secretary alone (alone:'enemy'), tougher than ever */
+function psAloneFree(){const A=PS_ALONE,base=freeOf(A,'The Prime Secretary Walks Alone in Steca');if(sideSel===0)return base;
+  return {...flip(base),layout:'alonerev',alone:'enemy',beatForces:false,tough:2,
+    lines:{[PS]:['I wrote the rules you all live by.','Come, then. All of you.','I have reset everything once before.']},
+    bg:`Every power the Prime Secretary has ever fought, and every one that ever fought beside him, stands together on Steca as the Allied Coalition, under Lord Zark. Josiah Richards walks onto the field alone, with nothing but his chains.`,
+    win:[`Defeat ${PS}`],lose:['{you} is defeated','Lord Zark is defeated','Time runs out'],priv:'He has no officers and no troops, but he is stronger than anything you have faced. Do not meet him alone.'}}
 const freeOf=(A,t)=>({...A,short:t,title:t,free:true,intro:null});
 function flightFree(){return freeOf(ZARK_FLIGHT,"Archamus' Flight")}
 const ZCARAX_SIDES=[{id:'infernal',label:'Infernal Legion',sub:'Take Carax for Lord Zark'},{id:'conqrix',label:'Conqrix Tribes',sub:`Hold Carax with Apolinothanatus`}];
@@ -1695,7 +1762,10 @@ const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make
   {id:'hunt',label:'Hunting Down the Remnants of Zark',ch:ARCH_HUNT,sides:HUNT_SIDES,make:huntFree},{id:'purify',label:'Purifying Mintropolis',ch:ARCH_MINTRO,sides:PURIFY_SIDES,make:purifyFree},
   {id:'dire',label:'Taredesiba in Dire Straits',ch:DIRE,sides:DIRE_SIDES,make:direFree},{id:'zarkreturns',label:'Lord Zark Returns',ch:ZARK_RETURNS,sides:ZRET_SIDES,make:zarkFree},
   {id:'flight',label:"Archamus' Flight",ch:ZARK_FLIGHT,sides:ZSOLO,make:flightFree},{id:'zcarax',label:'Zark Lands on Carax',ch:ZARK_CARAX,sides:ZCARAX_SIDES,make:zCaraxFree},
-  {id:'upstart',label:'That Foolish Upstart',ch:ZARK_UPSTART,sides:ZSOLO,make:upstartFree},{id:'gardens',label:'Gardens of Archiostal',ch:ZARK_GARDENS,sides:GARDEN_SIDES,make:gardensFree}];
+  {id:'upstart',label:'That Foolish Upstart',ch:ZARK_UPSTART,sides:ZSOLO,make:upstartFree},{id:'gardens',label:'Gardens of Archiostal',ch:ZARK_GARDENS,sides:GARDEN_SIDES,make:gardensFree},
+  {id:'psapo',label:'An Unauthorised Apotheosis',ch:PS_APO,sides:PSAPO_SIDES,make:psApoFree},{id:'psmercy',label:"A Father's Mercy",ch:PS_MERCY,sides:PSMERCY_SIDES,make:psMercyFree},
+  {id:'pscarax',label:'Richards on Carax',ch:PS_CARAX,sides:PSCARAX_SIDES,make:psCaraxFree},{id:'pspurify',label:'Purification of Mintropolis',ch:PS_PURIFY,sides:PSPURIFY_SIDES,make:psPurifyFree},
+  {id:'psalone',label:'The Prime Secretary Walks Alone',ch:PS_ALONE,sides:PSALONE_SIDES,make:psAloneFree}];
 /* ---------- custom battles: made on their own screen (s-custom), kept in this browser, listed in Free mode ----------
    A custom battle is a small description (def): the field (a LAYOUTS key), the world, the time, how it is won, the enemy's
    strength, and up to four armies, each a leader with up to four officers (the third and fourth armies up to three) and
@@ -1748,7 +1818,8 @@ const CB_NEWENTRY={id:'custom:new',label:'✚ Make your own battle',isNew:true,s
 let cbDel=null;
 const cbEntry=d=>({id:'custom:'+d.id,label:'★ '+cbTitle(d),cdef:d,make:()=>customStage(d),
   sides:[{id:'fight',label:'Fight it',sub:'Choose who you play'},{id:'edit',label:'Edit it',sub:'Change the armies or the field'},{id:'delete',label:cbDel===d.id?'Really delete it?':'Delete it',sub:cbDel===d.id?'Press again to delete':'Take it off the list'}]});
-const freeList=()=>[...FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i===0||(i>0&&(PROG.done[x.id]||0)>=i)})),...CUSTOM.map(cbEntry),CB_NEWENTRY];
+/* a chapter's battle once you have reached it in its campaign; a hidden campaign's (the Prime Secretary's) only once it is open */
+const freeList=()=>[...FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i>=0&&(!x.hidden||storyOpen(x.id))&&(i===0||(PROG.done[x.id]||0)>=i)})),...CUSTOM.map(cbEntry),CB_NEWENTRY];
 const freeCur=()=>{const L=freeList();return L[Math.min(stSel,L.length-1)]||FREE[0]};
 function freeStage(){const F=freeCur();if(sideSel>=F.sides.length)sideSel=0;return F.make()}
 const ROSTER=[
