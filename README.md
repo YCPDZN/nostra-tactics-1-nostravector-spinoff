@@ -223,10 +223,10 @@ Every character with a campaign has an ending: a cutscene, then a book with thei
 | Primercer | What Happens to Rulers | `primercer` | his Chapter 5 |
 | Taredesiba I | **The Crown and the Light** | `taredesiba` | his Chapter 5, the Siege of Obra-Spira |
 | Archamus | **Finding Archiostal** | `archamus` | his Chapter 5, Lord Zark Returns |
-| Lord Zark | **A Prince Corrupted** | `lordzark` | his campaign's last chapter, once it has chapters |
+| Lord Zark | **A Prince Corrupted** | `lordzark` | winning Gardens of Archiostal, the last chapter of his campaign |
 | The Prime Secretary | **Returning Home** | `primesecretary` | his campaign's last chapter, once it has chapters |
 
-Lord Zark's and the Prime Secretary's campaigns have no chapters yet, so for now their endings can only be watched with `?ending=`. When their chapters are written, put `ending:'lordzark'` or `ending:'primesecretary'` on the last one.
+The Prime Secretary's campaign has no chapters yet, so for now his ending can only be watched with `?ending=`. When its chapters are written, put `ending:'primesecretary'` on the last one.
 
 - **Taredesiba I: The Crown and the Light.** Timpur at dawn, after the wars. Crowned, he walks the processional between his host in ranks under cyan banners, remembering the night at the gates of the Conqrix when he called out and was answered. A shaft of light falls at its end and Archamus comes down in it. Taredesiba kneels and bows to him, and his host kneels behind him, row by row; Archamus tells him to rise, and goes back up into the light. The book: the Taredesibans have worshipped Archamus ever since, with no Order and no priesthood, only the oath every ruler of Timpur swears.
 - **Archamus: Finding Archiostal.** The Malana Prime system: Archiostal, the Grek's garden station from NOSTRAVECTOR Remastered, turning over Malana, with the Sanctum Ring, the Seven Wards curving up like petals, and the Spire of Archamus at its centre, still dark. His light crosses the stars to it. Inside the ring, among the gardens and the lake under the golden ribs of the canopy, with the hull walls' lit decks on either side and the ring curving up ahead, he comes down hooded before five Grek wardens. They built the station to have somewhere to pray, and never knew to whom; he offers to guide them, and they kneel. He calls Apolinothanatus and leaves him to keep the light on, and the Spire's light kindles. The Grek are the Sevirrus project's rigged Grek (`models/grek.js`, `assets/grek.glb`).
@@ -355,6 +355,34 @@ Armies with three or four leaders on a side (Lord Zark Returns) stand a ring fur
 
 **In Free mode** all four battles after the Apotheosis can be played once Archamus has reached them: Hunting Down the Remnants of Zark from the Order's side or Tyromairon's, Purifying Mintropolis from either side (the Minotaurus hold until time runs out: *Mintropolis has held!!*), Taredesiba in Dire Straits from any of its three armies (the Order and the Taredesibans are at peace whichever you lead; from the Conqrix side both Archamus and Taredesiba must fall), and Lord Zark Returns from either side.
 
+## Lord Zark's campaign
+
+Opens once Obsidnia's, Tyromairon's and Archamus's campaigns are complete. Lord Zark leads the Infernal Legion in all five chapters (`CAMPAIGN`, `ZARK_FLIGHT`, `ZARK_STECA`, `ZARK_UPSTART` and `ZARK_GARDENS` in `index.html`). Winning the last chapter plays his ending, **A Prince Corrupted**.
+
+| Chapter | Battle | Your side | Against | Win by |
+|---|---|---|---|---|
+| 1 | **The Apotheosis**, as in every other campaign | Lord Zark with Obsidnia and Primercer, Tyromairon's forces | the Order of Archamus | defeating Archamus |
+| 2 | **Archamus' Flight**, 30 minutes | Lord Zark (with Obsidnia), Tyromairon (with Tyrotaronus and Tyronihlus), Primercer | Archamus with Apolinothanatus | defeating Archamus before he reaches the gate of light |
+| 3 | **Zark Lands on Steca** | as in Chapter 2, with more morale and troops | Gor'er'garen'dur with Trigor'garen'dur and Alenia | defeating Gor'er'garen'dur |
+| 4 | **That Foolish Upstart**: four armies on one field | Lord Zark; Obsidnia (with Alenia, Archamostra, Gor'er'garen'dur and Trigor'garen'dur); Tyromairon (with Tyrotaronus, Tyronihlus, Librae, Skotarion, Nyxaeon, Erebion and Achlyon); Primercer (with his four sub-officers) | Taredesiba I, alone; Horpmala and his six Minotaurus (third party, yellow); Hamadalia IX and his five Hamadalians (fourth party, cyan) | defeating all three leaders |
+| 5 | **Gardens of Archiostal**, the Grek's garden station | as in Chapter 4, with Hamadalia IX and Horpmala now among Obsidnia's officers | Archamus, hooded, with his five acolytes; Taredesiba I with six knights; Grekitan with six Grek wardens; Apolinothanatus with his three | defeating Archamus |
+
+Each chapter after the first has a field of its own: `flight`, `landing`, `upstart` and `gardens` in `LAYOUTS`. In That Foolish Upstart, Taredesiba I's city stands across a river to the north, the Minotaurus hold the west and the Hamadalians the east. The Gardens of Archiostal are dense woods round a winding canal, with the Sanctum's Spire at Archamus's HQ.
+
+**Escape** (`escape:true` on a chapter, with `X` on its layout). In Archamus' Flight a gate of light, a gold ring and a beam into the sky, stands at the far side of the field. It is also marked on the briefing map, with arrows showing Archamus's way to it, and on the wide map. Six seconds in, Archamus runs for it ("Archamus is making for the gate of light!!"). He moves at a bit over half his speed and only stops to fight whoever is right on top of him. His troopers go with him, his reinforcements arrive round him, and his officers keep close to him unless you come near. Once he has covered two thirds of the way, "Archamus has nearly reached the gate!!" warns you. If he reaches it, the battle is lost ("Archamus has escaped!!"). An escaping commander never makes the march on your camp. A mid-battle save remembers whether he is running.
+
+**New sub-officers** (`SUBS` in `index.html`). Sub-officers have no cutscenes.
+
+| Sub-officer | Model | Serves |
+|---|---|---|
+| Erebion, Achlyon | the Oilkoumene model, in Tyromairon's colour | Tyromairon |
+| Taredon, Vaskiel, Orimund, Selvara, Halcyra, Brennoch (`TARE_KNIGHTS`) | Taredesiba I's model, each in a blue of its own | Taredesiba I |
+| Thessik, Ulmagrek, Orrovin, Kessavar, Vaalmok, Iruthek (`GREK_WARDENS`) | the Grek model, each in a garden colour of its own | Grekitan |
+
+**Grekitan**, warden of Archiostal, is the first Grek you can play. He uses the Grek model from Archamus's ending (`models/grek.js`; roster id `grek`) and leads the Grek Empire in green. He fights patiently and heavily: open-palmed strikes from each side, a two-handed shove, then a burst of the garden's light all round him. His charge is a shoulder-first rush. He has his own encounter, defeat and retreat lines, a GAME OVER colour and a Codex entry. Like every other character, he can be played in any Free mode battle where he isn't one of the enemy leaders.
+
+**In Free mode** Lord Zark's four new battles can be played once his campaign has reached them. Archamus' Flight and That Foolish Upstart are played from the Legion's side. Zark Lands on Steca can also be played from the Conqrix Tribes' side, and the Gardens of Archiostal from the Order's side, where Grekitan leads his own army. With more than 18 battles, the stage select's list grows a row and the map moves back to make room.
+
 ## Saving and loading
 
 Saves are only made when you choose to, but your progress is never lost to a refresh:
@@ -429,7 +457,44 @@ Choosing Fight on the briefing loads a DW2-style battle laid out from the briefi
 - **Between the HQs**: sandstone mesas, temple ruins with standing and fallen columns, violet crystal clusters on high ground, boulders and craters.
 - **Around the field**: a ring of mountains on the horizon.
 
-The Sanctum is always around Archamus's HQ, whichever side you play. Units walk around rocks and mesas, and the wide map shows all of the above. Static scenery is merged into one mesh, and units past the fog aren't drawn. Every officer on the map is there with their own model and squad of troopers, and loose squads of troopers hold their ground around the field. Allied and enemy officers fight each other, and the enemy gets reinforcements while its commander stands.
+### Battlefields
+
+Every chapter has a field of its own, set by `layout` on the chapter and described in `LAYOUTS` in `index.html`. A layout places each HQ, runs the river, lays the roads and adds the features below. The briefing map shows the same layout. A chapter played from the other side, like the Apotheosis on Archamus's side or Timpur on Taredesiba I's, keeps its field, with your HQ always at `A`.
+
+| Layout | Chapter | The field |
+| --- | --- | --- |
+| `classic` | The Apotheosis | The original field: the camps in opposite corners, a river between them. |
+| `exodus` | Exodus from Obra-Spira | A pass between two ridges, Tyromairon across the way out, Primercer coming over the northern ridge, the outskirts of Obra-Spira behind you. |
+| `serpent` | Invasion of Steca | A red river in a great S across the field. |
+| `plateau` | Invasion of the Minotaurus and Hamadalians | High ground in the middle, ringed with rock and moated on its far side; the two invaders' camps in the northern corners. |
+| `timpur` | Battle of Timpur | The city of Timpur between the camps, its streets on a grid. |
+| `disciple` | The Disciple of Archamus | The Sanctum on a hill, its river round it, open only at the back. |
+| `obra` | Defense / Siege of Obra-Spira | A belt of forest between the castle and the enemy, with two roads through it. |
+| `ridge` | War with the Conqrix Empire | A long ridge across the field with three passes. |
+| `highlands` | Battle against Apolinothanatus | Rough hills and boulders, a stream that runs down from the north and ends in the field. |
+| `moat` | Siege of Steca | Obsidnia's castle inside a moat of red water. |
+| `canyon` | Offensive on Hamadalia Prime | A winding canyon of red rock, the oasis river along the south. |
+| `lavamoat` | Siege of Mintropolis | Horpmala's castle ringed by lava, a basalt ridge to the north. |
+| `lavaline` | Purifying Mintropolis | From the east this time, over a lava river between two walls of rock. |
+| `marsh` | War on the Conqrix Empire | North against south, over a river that winds back and forth. Five bridges. |
+| `funnel` | Taredesiba's Siege of Obra-Spira | Up a valley that narrows between cliffs to the castle gates. |
+| `island` | Hunting Down the Remnants of Zark | Four camps in four corners round an island of ruins. |
+| `outskirts` | Taredesiba in Dire Straits | The streets of Timpur round Taredesiba, a river cutting off your camp. |
+| `zarkreturns` | Lord Zark Returns | The Sanctum on your side, a broad river across the field, many mesas. |
+
+What a layout can set:
+
+- `A`, `E`, `T`, `F`: where your HQ, the enemy's and a third and fourth party's stand, in briefing-map units (x −20 to 20, z −15 to 15). A third or fourth party the layout doesn't place gets the free corner furthest from the others.
+- `river`: one river, lava flow or moat. It can be `ns` or `ew` (meandering across the field), `line` (from `a` to `b`), `wave` (a big S), `ring` (round a point, closed or an arc from `a0` to `a1`), or `pts` (a stream along given points, which can end in the field). The river is always kept clear of the HQs, except a moat drawn round one. `bridges` sets the least number of bridges; more go wherever a road crosses.
+- `via`: the main road's bends from your HQ to the enemy's. `spurs` are other roads. `roadT`/`roadF` are a third or fourth party's road, which otherwise runs to the nearest point of the main road.
+- `ridges`: lines of cliffs on raised ground. Wherever a road crosses one there is a pass.
+- `plateau`: raised high ground `{c, r, h}` with rocks round its rim, open where the roads climb up.
+- `forest`: dense woods, a list of `{c, r}`. `city`: streets of houses `{c, hw, hd}`, some of them burnt-out shells, all of which block movement.
+- `hills` (how rough the ground is), `trees` (a multiple), and how many `mesas`, `ruins`, `boulders` and `crystals`.
+
+A chapter without a `layout` gets the classic field.
+
+The Sanctum is always around Archamus's HQ, whichever side you play. Units walk around rocks and mesas, and the wide map shows all of the above. Static scenery is merged into one mesh, and units past the fog aren't drawn. Every officer on the map is there with their own model and squad of troopers (11 for an enemy officer, 14 for the enemy commander, 8 for an allied officer), and loose squads of troopers hold their ground around the field. Allied and enemy officers fight each other, and the enemy gets reinforcements while its commander stands.
 
 HUD: Morale bar, target and map at top right. Portrait, name, life and Vector gauge at bottom left. K.O. count at bottom right. Battle messages in the middle. "X has begun battle with Y!!" is announced once, between the two leaders, when the battle starts; officers fighting each other are not announced.
 
@@ -458,6 +523,26 @@ Enemy troopers are a real threat, as in the older Dynasty Warriors games:
 - Every hit stops your combo and staggers you for a moment. Five hits in a row knock you down, and you're briefly safe while you get up.
 - Stand still in a crowd and it will kill you. Keep moving, guard, or clear them with the Vector attack, which works even while you're staggered.
 
+**Troop numbers.** Battles are crowded: a chapter starts with roughly 350 to 700 soldiers.
+
+- **Garrisons** cover the whole field. A block of troopers stands about every 80 paces, wherever there's open ground outside the camps, the river and the rocks.
+- Each block belongs to the army whose HQ is nearest. The enemy's reach is a fifth further than anyone else's, so most of the field is his.
+- A block wears the colour of its side's nearest leader and holds its ground until something comes near.
+- Enemy blocks are the biggest (about 7 troopers to your side's 4), scaled by each side's `troops` and by `tough`.
+- **Enemy reinforcements** come every 22 seconds in waves of ten round the commander, for as long as the enemy has lost more than a tenth of the troopers it started with.
+- To keep the frame rate up, troopers past the fog aren't drawn.
+
+Enemy officers don't wait at their posts. A few seconds into the battle, each one leaves its post and takes the fight to you. It heads for you if you're anywhere near, otherwise for the nearest of your side's officers, otherwise for your camp, with its troopers following. Officers see you from further away than troopers do, go for you over anyone else when you're in reach, and attack almost twice as often as before. An officer under orders of its own keeps them: in Dire Straits they still march on Taredesiba I, and in a siege the attackers still make for the castle.
+
+**The commander's march.** When the battle turns against the enemy, its commander leaves his HQ and marches on your camp. His troops go with him, and his reinforcements arrive round him on the way. "*X* is marching on our camp!!" announces it. This happens, checked once a second after the first 40 seconds, when any of these is true:
+
+- His own army is down to two morale stars.
+- His side is two stars behind yours on average.
+- Half his officers have been beaten, or his only one.
+- The last third of the time is running out and his side is no better off than yours.
+
+Once he's inside your camp ("*X* has broken into our camp!!"), your commander's army loses a star of morale every 8 seconds. Only you can beat him, so go back and stop him. An enemy commander already attacking a castle (after the first two and a half minutes of a siege) carries on with that instead. A mid-battle save remembers whether he is marching.
+
 Encounters work like Dynasty Warriors 2: the first time you come within reach of a playable enemy officer, the screen fades to black and cuts to them. The battle freezes, and in a letterboxed shot the officer turns to face you and strikes a pose. Their leader's name and their own name come up, and they say a line. Then it fades back to the battle. Each officer gets one cutscene per battle. Enter, J, Space or Esc (A, X or Start on a gamepad) skips it, and Options › Subtitles Off hides the line. Each officer has three lines, and one is picked at random each time. They're the same in every chapter and in free mode, except where an officer has lines for one army: a key `Name@Leader` is used when they fight under that leader. Librae speaks differently under Archamus than at her husband's side, and Alenia differently defending Steca under Gor'er'garen'dur than as Obsidnia's Empress. The lines are `LINES` in `battle.js`, and `RETREAT_LINES` and `DEFEAT_LINES` work the same way.
 
 The target display works like Dynasty Warriors: the army's leader on top in the army's colour, then the unit you hit. Hitting Archamus shows "Archamus / Archamus", hitting his officer shows "Archamus / Apolinothanatus", and hitting one of his soldiers shows "Archamus / Trooper". Your own plate does the same, for example "Lord Zark / Obsidnia".
@@ -466,7 +551,7 @@ Map: M (or Tab, or Select on a gamepad) switches between the minimap (the area a
 
 Morale stars change during battle:
 
-- Each force has its own stars. Every 10 troopers a force loses costs its leader one star ("Archamus's morale has fallen!!").
+- Each force has its own stars. Every 20 troopers a force loses costs its leader one star ("Archamus's morale has fallen!!").
 - When an officer is defeated, their army loses a star and the army that defeated them gains one.
 - Stars stay between 0 and 8.
 
