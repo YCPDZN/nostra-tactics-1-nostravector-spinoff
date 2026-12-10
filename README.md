@@ -10,7 +10,7 @@ Open `index.html` in a browser. It works offline and straight from disk, with no
 
 Controls: mouse or touch, arrow keys with Enter and Esc, or a gamepad (D-pad or stick, A to confirm, B to go back).
 
-On phones and tablets it fits the screen in either orientation; landscape gives the biggest picture. In battle, touch screens get an on-screen stick and ATTACK, CHARGE, VECTOR, GUARD (hold), MAP and pause buttons, placed in the black bars in landscape and under the picture in portrait. Tapping the picture also attacks, skips cutscenes and closes the results.
+On phones and tablets it fits the screen in either orientation; landscape gives the biggest picture, and in portrait the menus suggest turning the phone (tap the tip to hide it). On a touch screen the long lists (the battles in Free mode, the officers, the Codex) use bigger rows and scroll, and the stage select shows its battles in two columns instead of three. Everything that was set with ← → has tappable ◂ ▸ arrows: the difficulty on the stage select and Archamus's outfit on the officer select. In battle, touch screens get an on-screen stick and ATTACK, CHARGE, VECTOR, GUARD (hold), MAP and pause buttons, placed in the black bars in landscape and under the picture in portrait. Tapping the picture also attacks, skips cutscenes and closes the results.
 
 ## Files
 
@@ -226,7 +226,7 @@ Every character with a campaign has an ending: a cutscene, then a book with thei
 | Lord Zark | **A Prince Corrupted** | `lordzark` | winning Gardens of Archiostal, the last chapter of his campaign |
 | The Prime Secretary | **Returning Home** | `primesecretary` | his campaign's last chapter, once it has chapters |
 
-The Prime Secretary's campaign has no chapters yet, so for now his ending can only be watched with `?ending=`. When its chapters are written, put `ending:'primesecretary'` on the last one.
+The Prime Secretary's campaign has only its first chapter so far, so his ending can only be watched with `?ending=`. When its last chapter is written, put `ending:'primesecretary'` on it.
 
 - **Taredesiba I: The Crown and the Light.** Timpur at dawn, after the wars. Crowned, he walks the processional between his host in ranks under cyan banners, remembering the night at the gates of the Conqrix when he called out and was answered. A shaft of light falls at its end and Archamus comes down in it. Taredesiba kneels and bows to him, and his host kneels behind him, row by row; Archamus tells him to rise, and goes back up into the light. The book: the Taredesibans have worshipped Archamus ever since, with no Order and no priesthood, only the oath every ruler of Timpur swears.
 - **Archamus: Finding Archiostal.** The Malana Prime system: Archiostal, the Grek's garden station from NOSTRAVECTOR Remastered, turning over Malana, with the Sanctum Ring, the Seven Wards curving up like petals, and the Spire of Archamus at its centre, still dark. His light crosses the stars to it. Inside the ring, among the gardens and the lake under the golden ribs of the canopy, with the hull walls' lit decks on either side and the ring curving up ahead, he comes down hooded before five Grek wardens. They built the station to have somewhere to pray, and never knew to whom; he offers to guide them, and they kneel. He calls Apolinothanatus and leaves him to keep the light on, and the Spire's light kindles. The Grek are the Sevirrus project's rigged Grek (`models/grek.js`, `assets/grek.glb`).
@@ -349,7 +349,7 @@ Opens once Taredesiba I's campaign is complete. Archamus leads the Order of Arch
 - `protect:'Taredesiba I'`: if he falls, you lose (unless he is your own commander). He never retreats; he falls.
 - `besiege:'Taredesiba I'`: the enemy's officers march on him instead of holding their ground.
 
-**Hooded Archamus** (`models:{Archamus:'archamushooded'}` on a chapter). In Purifying Mintropolis Archamus wears his hood: `models/archamushooded.js`, packed from NOSTRAVECTOR Remastered's `archamus_hooded.glb` (kept in `assets/`). It has the same rig as his usual model and fights with the same moves. Any chapter can give a character another model this way.
+**Hooded Archamus** (`models:{Archamus:'archamushooded'}` on a chapter). In Purifying Mintropolis Archamus wears his hood: `models/archamushooded.js`, packed from NOSTRAVECTOR Remastered's `archamus_hooded.glb` (kept in `assets/`). It has the same rig as his usual model and fights with the same moves. Any chapter can give a character another model this way. **In Free mode you choose his outfit**: on the officer select, ← → switches Archamus between unhooded and hooded (`OUTFITS` in `index.html`; the choice is kept with the settings as `hood`). Hooded, he fights the battle in the hooded model. The face on your plate in battle is always taken from the model you're fighting in, so it shows his hood whenever he wears it, in Free mode and in Purifying Mintropolis.
 
 Armies with three or four leaders on a side (Lord Zark Returns) stand a ring further out on the briefing map so their markers don't overlap.
 
@@ -357,17 +357,25 @@ Armies with three or four leaders on a side (Lord Zark Returns) stand a ring fur
 
 ## Lord Zark's campaign
 
-Opens once Obsidnia's, Tyromairon's and Archamus's campaigns are complete. Lord Zark leads the Infernal Legion in all five chapters (`CAMPAIGN`, `ZARK_FLIGHT`, `ZARK_STECA`, `ZARK_UPSTART` and `ZARK_GARDENS` in `index.html`). Winning the last chapter plays his ending, **A Prince Corrupted**.
+Opens once Obsidnia's, Tyromairon's and Archamus's campaigns are complete. Lord Zark leads the Infernal Legion in all five chapters (`CAMPAIGN`, `ZARK_FLIGHT`, `ZARK_CARAX`, `ZARK_UPSTART` and `ZARK_GARDENS` in `index.html`). Winning the last chapter plays his ending, **A Prince Corrupted**.
 
 | Chapter | Battle | Your side | Against | Win by |
 |---|---|---|---|---|
 | 1 | **The Apotheosis**, as in every other campaign | Lord Zark with Obsidnia and Primercer, Tyromairon's forces | the Order of Archamus | defeating Archamus |
 | 2 | **Archamus' Flight**, 30 minutes | Lord Zark (with Obsidnia), Tyromairon (with Tyrotaronus and Tyronihlus), Primercer | Archamus with Apolinothanatus | defeating Archamus before he reaches the gate of light |
-| 3 | **Zark Lands on Steca** | as in Chapter 2, with more morale and troops | Gor'er'garen'dur with Trigor'garen'dur and Alenia | defeating Gor'er'garen'dur |
+| 3 | **Zark Lands on Carax**, close to Sagittarius A* | as in Chapter 2, with more morale and troops | the Conqrix Tribes (Gor'er'garen'dur with Trigor'garen'dur and Alenia), and Apolinothanatus's forces (with Elpidion, Anastor and Photiel) fighting beside them | defeating Gor'er'garen'dur |
 | 4 | **That Foolish Upstart**: four armies on one field | Lord Zark; Obsidnia (with Alenia, Archamostra, Gor'er'garen'dur and Trigor'garen'dur); Tyromairon (with Tyrotaronus, Tyronihlus, Librae, Skotarion, Nyxaeon, Erebion and Achlyon); Primercer (with his four sub-officers) | Taredesiba I, alone; Horpmala and his six Minotaurus (third party, yellow); Hamadalia IX and his five Hamadalians (fourth party, cyan) | defeating all three leaders |
 | 5 | **Gardens of Archiostal**, the Grek's garden station | as in Chapter 4, with Hamadalia IX and Horpmala now among Obsidnia's officers | Archamus, hooded, with his five acolytes; Taredesiba I with six knights; Grekitan with six Grek wardens; Apolinothanatus with his three | defeating Archamus |
 
-Each chapter after the first has a field of its own: `flight`, `landing`, `upstart` and `gardens` in `LAYOUTS`. In That Foolish Upstart, Taredesiba I's city stands across a river to the north, the Minotaurus hold the west and the Hamadalians the east. The Gardens of Archiostal are dense woods round a winding canal, with the Sanctum's Spire at Archamus's HQ.
+Each chapter after the first has a field of its own: `flight`, `landing`, `upstart` and `gardens` in `LAYOUTS`. In That Foolish Upstart, Taredesiba I's city stands across a river to the north, the Minotaurus hold the west and the Hamadalians the east. The Gardens of Archiostal are fought inside the Grek's garden station, as Archamus's ending shows it (`land:'archiostal'`, `AR` in `battle.js`):
+
+- **The field:** deep green meadow and groves, a chain of lakes along a winding stream, pale gravel paths lit by lamps, and a temple city of white walls and golden domes round the Spire at Archamus's HQ.
+- **The station:** instead of mountains on the horizon, the hull walls of the Sanctum Ring run down the long sides of the field, decks of lit windows with teal strips and gold buttresses. Beyond either end the ring's floor curves up and over, and golden ribs arch across the glass from wall to wall.
+- **The sky:** stars and the blue glow of Malana show in the open sky.
+
+The camera sees further on this field so that the station stays in view.
+
+**Carax** (`land:'carax'`) is a world close to Sagittarius A*, the black hole at the heart of the galaxy. Its ground is dark violet rock with glowing teal moss and crystal spires, and its rivers are blue-white plasma. Over the mountains rises Sagittarius A* itself, a black disc inside a blazing ring, among the crowded stars of the galaxy's centre, and its orange light falls across the field. It has none of Zark's scorched ground. The theme is `CX` in `start()` in `battle.js`, with its own sky, light and briefing-map colours.
 
 **Escape** (`escape:true` on a chapter, with `X` on its layout). In Archamus' Flight a gate of light, a gold ring and a beam into the sky, stands at the far side of the field. It is also marked on the briefing map, with arrows showing Archamus's way to it, and on the wide map. Six seconds in, Archamus runs for it ("Archamus is making for the gate of light!!"). He moves at a bit over half his speed and only stops to fight whoever is right on top of him. His troopers go with him, his reinforcements arrive round him, and his officers keep close to him unless you come near. Once he has covered two thirds of the way, "Archamus has nearly reached the gate!!" warns you. If he reaches it, the battle is lost ("Archamus has escaped!!"). An escaping commander never makes the march on your camp. A mid-battle save remembers whether he is running.
 
@@ -381,7 +389,54 @@ Each chapter after the first has a field of its own: `flight`, `landing`, `upsta
 
 **Grekitan**, warden of Archiostal, is the first Grek you can play. He uses the Grek model from Archamus's ending (`models/grek.js`; roster id `grek`) and leads the Grek Empire in green. He fights patiently and heavily: open-palmed strikes from each side, a two-handed shove, then a burst of the garden's light all round him. His charge is a shoulder-first rush. He has his own encounter, defeat and retreat lines, a GAME OVER colour and a Codex entry. Like every other character, he can be played in any Free mode battle where he isn't one of the enemy leaders.
 
-**In Free mode** Lord Zark's four new battles can be played once his campaign has reached them. Archamus' Flight and That Foolish Upstart are played from the Legion's side. Zark Lands on Steca can also be played from the Conqrix Tribes' side, and the Gardens of Archiostal from the Order's side, where Grekitan leads his own army. With more than 18 battles, the stage select's list grows a row and the map moves back to make room.
+**In Free mode** Lord Zark's four new battles can be played once his campaign has reached them. Archamus' Flight and That Foolish Upstart are played from the Legion's side. Zark Lands on Carax can also be played from the Conqrix Tribes' side, with Apolinothanatus's forces on your side, and the Gardens of Archiostal from the Order's side, where Grekitan leads his own army. With more than 18 battles, the stage select's list grows a row and the map moves back to make room.
+
+## The Prime Secretary's campaign
+
+Opens once every other campaign is complete. Josiah Richards leads the Secretariat alone, with no officers. Once all eight of the other campaigns are complete he can also be played in Free mode and in custom battles; until then he is a locked "???" on Free mode's officer select. So far it has one chapter; the rest show as coming soon.
+
+| Chapter | Battle | Against | Win by |
+|---|---|---|---|
+| 1 | **An Unauthorised Apotheosis** (`PS_APO`), with the reset intro | Lord Zark's Infernal Legion (Obsidnia, Primercer, and Tyromairon's forces with Tyrotaronus and Tyronihlus), and the Order of Archamus (Archamus with Apolinothanatus and Librae) as a third party at war with everyone | defeating both Lord Zark and Archamus before the rite is complete |
+
+Neither of his sons asked their father, and nowhere in the rules he wrote does a son become a god. The field is the Apotheosis field (`unauthorised` in `LAYOUTS`, with the same river). Lord Zark and Archamus stand where they did in Chapter 1, and the Prime Secretary's camp is in the corner that was empty. The Sanctum stands round Archamus's HQ even though he leads a third party, and Lord Zark's scorched ground round his. Both sons have their own lines for meeting their father, set with `lines` on the chapter, which takes the place of a character's usual encounter lines in that chapter. The intro's closing title now shows the chapter it opens: here, AN UNAUTHORISED APOTHEOSIS.
+
+## Custom battles
+
+The last entry in Free mode's list, **✚ Make your own battle**, opens the custom battle maker. Every setting has ◂ ▸ arrows; ← → also change the selected one, and Enter steps it on. A map of the field beside the list shows the battle as it stands.
+
+| Setting | Choices |
+|---|---|
+| Battlefield | any chapter's field (`LAYOUTS`) |
+| World | Day, Night, Steca, Hamadalia Prime, Mintropolis, Carax, Archiostal |
+| Time limit | 15, 30, 45 or 60 minutes |
+| Win by | defeat the enemy leader; defeat every leader; stop the enemy leader escaping (a gate of light appears on any field); hold out until time runs out; storm the enemy castle; hold your castle |
+| Enemy strength | Normal, Tough or Brutal (`tough`) |
+| Your army, the enemy army | a leader, up to four officers, and Few, Normal or Many troops |
+| A third army, and then a fourth | optional, each a leader with up to three officers; they fight everyone |
+
+**Who can take part:**
+- **Leaders:** any named character. Lord Sevirrus counts once he is open, and Josiah Richards once his campaign is.
+- **Officers:** any of those, or any sub-officer.
+- No one can be in two places at once.
+
+The Solar Sanctum appears only when Archamus leads an army, and Lord Zark's scorched ground only round his own camp.
+
+**Saving and playing:**
+- **FIGHT!** saves the battle and goes on to the officer select. Choose anyone who isn't an enemy leader; anyone not already in your army joins it.
+- **Save and go back** keeps it for later.
+- Saved battles (up to six, kept in this browser under `obsidnia-custom`) are listed in Free mode with a ★. Picking one offers **Fight it**, **Edit it** and **Delete it** (Delete asks twice).
+- A battle saved mid-fight from a custom battle carries its description, so it can always be loaded.
+
+The code is `customStage`, `cbRows` and the `s-custom` screen in `index.html`.
+
+## Lord Sevirrus
+
+The prince from Lord Zark's ending (`models/prince.js`), crowned at last: Lord Sevirrus, King of Aridaxx.
+
+- **Unlocking:** he can be played in Free mode and custom battles once Josiah Richards' campaign is complete. Until then he is a locked "???" on the officer select and in the Codex.
+- **Fighting style:** he fights like a fencer from a court of 1780, with a crimson energy sabre that was Lord Zark's gift: quick thrusts, a backhand cut, a riposte, a long lunge, and a low fleche for his charge.
+- **The rest:** he has his own encounter, defeat and retreat lines, a crimson GAME OVER and a Codex entry.
 
 ## Saving and loading
 
@@ -489,6 +544,7 @@ What a layout can set:
 - `via`: the main road's bends from your HQ to the enemy's. `spurs` are other roads. `roadT`/`roadF` are a third or fourth party's road, which otherwise runs to the nearest point of the main road.
 - `ridges`: lines of cliffs on raised ground. Wherever a road crosses one there is a pass.
 - `plateau`: raised high ground `{c, r, h}` with rocks round its rim, open where the roads climb up.
+- `lakes`: still water, a list of ellipses `{c, rx, rz, a}` (`a` turns it). Lakes block movement and lower the ground, as the river does.
 - `forest`: dense woods, a list of `{c, r}`. `city`: streets of houses `{c, hw, hd}`, some of them burnt-out shells, all of which block movement.
 - `hills` (how rough the ground is), `trees` (a multiple), and how many `mesas`, `ruins`, `boulders` and `crystals`.
 
@@ -510,7 +566,16 @@ Beaten officers get a cutscene, as in Dynasty Warriors 2. This covers enemy offi
 - **Campaign:** they retreat instead of dying, so they can come back in later chapters. The screen cuts to them reeling as they say a retreat line, then they turn and run off the field. "X has retreated!!" counts as a defeat for morale and your officer count. When the enemy commander retreats, you win.
 - **Free mode:** they're defeated. It cuts to them staggering, dropping to one knee for their last words, then collapsing. The enemy commander's defeat plays before VICTORY.
 
-Your own commander never retreats. If Lord Zark falls while you fight for Zark, or Archamus falls while you fight for Archamus, his death cutscene plays in every mode, even in the Campaign. This happens whoever beats him, and even when you are the commander yourself. Then DEFEAT comes up, followed by a GAME OVER screen for the character you were playing. Their model kneels in defeat with their name below, and the glow, embers and torn flags are in their own colour (`GO_COL` in `battle.js`): Lord Zark red, Obsidnia purple, Primercer green, Tyromairon dark red, Tyronihlus teal, Tyrotaronus silver-cyan, Archamus gold, Apolinothanatus pale gold, Taredesiba I cyan, Josiah Richards gold. Josiah Richards has no standard: his GAME OVER shows broken golden chains on the floor instead of torn flags. Taredesiba I bends his knees to kneel, since his rig has knee bones. The reason is shown under GAME OVER: if you fell, it says that you have fallen; if you are still standing but your commander fell, your character is still shown and it says that Lord Zark (or Archamus) has fallen. Press Start (Enter) to go back to the menu.
+Your own commander never retreats. If Lord Zark falls while you fight for Zark, or Archamus falls while you fight for Archamus, his death cutscene plays in every mode, even in the Campaign. This happens whoever beats him, and even when you are the commander yourself. Then DEFEAT comes up, followed by a GAME OVER screen for the character you were playing. Their model kneels in defeat with their name below, and the glow, embers and torn flags are in their own colour (`GO_COL` in `battle.js`): Lord Zark red, Obsidnia purple, Primercer green, Tyromairon dark red, Tyronihlus teal, Tyrotaronus silver-cyan, Archamus gold, Apolinothanatus pale gold, Taredesiba I cyan, Josiah Richards gold. Every character you can play has one, Grekitan and hooded Archamus included. Those who carry no Oilkoumene standard leave their own things on the floor instead of torn flags (`PROPS` in `gameOver`):
+
+- **Josiah Richards:** broken golden chains
+- **Hamadalia IX:** his legion's eagle standard and a split shield
+- **Horpmala:** a snapped horn, iron chains and glowing cracks
+- **Alenia:** shards of crystal and her broken staff
+- **Gor'er'garen'dur:** his great hammer
+- **Grekitan:** a fallen garden lamp among scattered leaves
+
+The GAME OVER colours for the newer characters: Hamadalia IX teal, Horpmala orange, Alenia violet, Librae rose, Archamostra cobalt, Gor'er'garen'dur bronze, Grekitan green. Taredesiba I bends his knees to kneel, since his rig has knee bones. The reason is shown under GAME OVER: if you fell, it says that you have fallen; if you are still standing but your commander fell, your character is still shown and it says that Lord Zark (or Archamus) has fallen. Press Start (Enter) to go back to the menu.
 
 Nothing here is tied to Lord Zark or Archamus: your commander is whoever the chapter sets as `allyCmd`. To give a new chapter a new commander, set `allyCmd`/`enemyCmd` on it in `CAMPAIGN`, give him a `ROSTER` entry with a model, and optionally a colour in `FORCE` (`index.html`) and `GO_COL` plus last words in `DEFEAT_LINES` (`battle.js`). Without those he uses his army's colour and a default line. His death cutscene, "*X* has fallen" and the GAME OVER screen follow automatically. One thing is still per-commander: the battlefield puts Archamus's Solar Sanctum around his HQ and Lord Zark's scorched ground around any other commander's.
 

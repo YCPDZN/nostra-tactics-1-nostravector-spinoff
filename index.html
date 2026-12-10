@@ -20,10 +20,22 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #ui button,#ui [data-hover]{pointer-events:auto}
 .scr{position:absolute;inset:0;display:none}.scr.on{display:block}
 .ilace{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 2px),radial-gradient(130% 110% at 50% 50%,transparent 60%,rgba(0,0,0,.5))}
+/* touch screens (body.touchui): bigger rows in the long lists, which scroll instead of shrinking; tappable ◂ ▸ arrows */
+.tap{display:inline-block;padding:0 7px;margin:0 1px;color:#ffd040;border:1px solid rgba(154,166,255,.55);background:rgba(5,6,26,.6);line-height:1.25;pointer-events:auto}
+.tap:hover,.tap:focus-visible{border-color:#fff}
+body.touchui #stList:not(.pick){grid-auto-flow:row;grid-template-columns:1fr 1fr!important;grid-template-rows:none!important;grid-auto-rows:30px;max-height:162px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+body.touchui #stList:not(.pick) .li{height:30px;font-size:17px;line-height:26px}
+body.touchui #cList,body.touchui #xList{grid-auto-flow:row!important;grid-template-rows:none!important;grid-auto-rows:32px;max-height:212px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+body.touchui #cList .li,body.touchui #xList .li{height:32px!important;font-size:19px!important;line-height:28px!important}
+body.touchui .tap{padding:2px 11px;font-size:1.1em}
+#rot{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:none;text-align:center;font:italic 700 15px/1.3 'Archivo Narrow',sans-serif;color:#cfd3ff;text-shadow:1px 1px 0 #000;z-index:7;padding:0 20px}
+#rot b{display:block;font-size:30px;font-style:normal;color:#ffd040}
+@media (orientation:portrait){body.touchui:not(.inbattle):not(.rotok) #rot{display:block}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="rot"><b>⟲</b>Turn your phone sideways for a bigger picture<br><span style="font-size:12px;color:#8a90c0">tap to hide</span></div>
 <div id="tv">
 <canvas id="gl" width="640" height="480"></canvas>
 <div id="ui">
@@ -93,20 +105,41 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <style>
 /* the battles side by side in columns along the bottom, the whole map above them */
 #stList{left:12px;right:12px;bottom:40px;display:grid;grid-auto-flow:column;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:2px 4px;padding:5px 6px;background:rgba(6,8,34,.78);border:2px solid #6c76d0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.8)}
+#stList:not(.pick){max-height:190px;overflow-y:auto;overscroll-behavior:contain}
 #stList .li{height:20px;padding:0 4px;font-size:13.5px;letter-spacing:-.1px;line-height:16px;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #stList.pick{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
 #stList.pick .li{height:44px;line-height:1.15;padding-top:4px;font-size:18px}
 #stList .li small{display:block;font:500 13px/1.2 'Archivo Narrow';color:#b8bcd8;text-shadow:1px 1px 0 #000;overflow:hidden;text-overflow:ellipsis}
 .stask{position:absolute;left:16px;font:700 17px 'Archivo Narrow'}
-.stinfo{right:12px;top:64px;width:150px;padding:5px 9px;font:700 14px/1.4 'Archivo Narrow'}
-.stinfo b{float:right;font-weight:700}
+.stinfo{right:12px;top:64px;width:176px;padding:5px 9px;font:700 14px/1.5 'Archivo Narrow'}
+.stinfo .sh{display:flex;justify-content:space-between;align-items:center;gap:4px;white-space:nowrap}
+.stinfo b{font-weight:700;display:flex;align-items:center;gap:3px}
+.stinfo .tap{line-height:1.1;padding:0 5px}
 </style>
 <div class="scr" id="s-stages">
   <div class="hdr chrome">FREE MODE</div>
   <div class="banner"><span class="gold" id="stTitle"></span></div>
   <div class="stask gold" id="stAsk" hidden>Choose a side</div>
   <div class="list" id="stList"></div>
-  <div class="panel stinfo"><div class="sh">Difficulty <b class="gold" id="stDiff"></b></div><div class="sh">Time <b class="gold" id="stTime"></b></div><div class="gr" style="font-size:12px;font-weight:500">← → changes difficulty</div></div>
+  <div class="panel stinfo"><div class="sh">Difficulty <b><button class="tap" data-key="left" aria-label="Easier">◂</button><span class="gold" id="stDiff"></span><button class="tap" data-key="right" aria-label="Harder">▸</button></b></div><div class="sh">Time <b class="gold" id="stTime"></b></div><div class="gr" style="font-size:12px;font-weight:500">◂ ▸ or ← → changes difficulty</div></div>
+  <div class="hint"><button data-key="ok">Enter · Select</button><button data-key="back">Esc · Back</button></div>
+</div>
+
+<!-- custom battle maker -->
+<style>
+.cbl{left:12px;top:118px;width:332px;bottom:44px;padding:4px 5px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+.cbr{display:grid;grid-template-columns:112px 1fr;align-items:center;height:23px;padding:0 6px;font:700 14px/1 'Archivo Narrow';color:#fff;text-shadow:1px 1px 0 #000;border:2px solid transparent;white-space:nowrap}
+.cbr .k{color:#b8bcd8}.cbr .v{display:flex;align-items:center;gap:4px;min-width:0}.cbr .v span{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.cbr.hd{height:20px;margin-top:4px;color:#ffd040;font-size:13px;letter-spacing:1px;text-transform:uppercase;grid-template-columns:1fr}
+.cbr.act{display:block;width:100%;text-align:center;line-height:24px;font-size:17px;height:28px;margin-top:3px;background:rgba(5,6,26,.5)}
+.cbr.sel{background:linear-gradient(#3b4282 0%,#151a4a 45%,#05061a 100%);border-color:#9aa6ff}
+.cbr .tap{padding:0 6px}
+body.touchui .cbr{height:30px;font-size:16px}body.touchui .cbr.act{height:34px}
+</style>
+<div class="scr" id="s-custom">
+  <div class="hdr chrome">CUSTOM BATTLE</div>
+  <div class="banner"><span class="gold" id="cbTitle"></span></div>
+  <div class="panel cbl" id="cbList"></div>
   <div class="hint"><button data-key="ok">Enter · Select</button><button data-key="back">Esc · Back</button></div>
 </div>
 
@@ -114,12 +147,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <style>
 #cList{left:22px;top:84px;width:330px;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column}
 #cList .li{font-size:19px;padding:0 10px;overflow:hidden;text-overflow:ellipsis}
+#cList.dense .li{font-size:17px;height:26px;line-height:22px}
 .cname{position:absolute;right:28px;top:392px;font:italic 700 38px/1 'Archivo Narrow'}
 .cstats{left:22px;top:300px;width:208px;padding:10px 12px}
 .st{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:6px;font:700 15px/1.55 'Archivo Narrow';color:#f2ee7a;text-shadow:1px 1px 0 #000}
 .st i{height:8px;background:#1a1640;border:1px solid #000;position:relative}
 .st i::after{content:'';position:absolute;inset:0;width:var(--w);background:linear-gradient(#ffe9a0,#e0a020)}
 .st.mu i::after{background:linear-gradient(#a8f0ff,#3080ff)}
+.cstats.of .st{line-height:1.3}
 .wpn{font:700 14px/1.3 'Archivo Narrow';color:#8fff8f;text-shadow:1px 1px 0 #000;margin-top:6px}
 .cpick{left:22px;top:240px;width:300px;padding:8px 10px;z-index:2;background:rgba(6,8,34,.92)}
 .cpick h4{margin:0 0 4px;font:700 17px 'Archivo Narrow';color:#ffd040;text-shadow:1px 1px 0 #000}
@@ -292,10 +327,14 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tv=$('#tv');
 /* the visible size: on phones innerWidth can be wider than the screen, so read the root's client box */
 const fit=()=>{const e=document.documentElement;tv.style.setProperty('--k',Math.min(e.clientWidth/640,e.clientHeight/480))};
+/* touch screens: bigger, scrolling lists and tappable arrows (body.touchui), set on a coarse pointer or the first touch */
+const touchOn=()=>{if(!document.body.classList.contains('touchui')){document.body.classList.add('touchui');try{rerender()}catch(e){}}};
+if(matchMedia('(pointer:coarse)').matches)touchOn();addEventListener('touchstart',touchOn,{passive:true,capture:true});
+$('#rot').addEventListener('click',()=>document.body.classList.add('rotok'));
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));visualViewport?.addEventListener('resize',fit);fit();
 
 /* ---------- settings ---------- */
-const DEF={diff:'Normal',music:5,sfx:7,sound:'Stereo',vib:'On',subs:'On',drift:5,map:'Minimap',muted:false};
+const DEF={diff:'Normal',music:5,sfx:7,sound:'Stereo',vib:'On',subs:'On',drift:5,map:'Minimap',muted:false,hood:false};
 const S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('obsidnia-2001')||'{}'))}catch(e){}
 delete S.done;
@@ -398,6 +437,7 @@ function prep(gltf){
    so it follows every swing. Primercer, being unpredictable, wields two that flicker and change length */
 const BLADES={
   obsidnia:[{col:'#b46cff'}],
+  prince:[{col:'#c0142c',core:'#ffd8d8'}],                 /* Lord Sevirrus: a crimson sabre, Lord Zark's gift */
   tyromairon:[{col:'#ff1a3a',core:'#120208'}],           /* Darkness: a black core with a crimson edge */
   tyronihlus:[{col:'#2affe0',steady:true}],               /* Order: a steady blade */
   tyrotaronus:[{col:'#d8f4ff'}],
@@ -892,7 +932,7 @@ const LAYOUTS={
   flight:{A:[-12,10],E:[-13,-8],X:[15,-9],river:{t:'ew',z:1.5,w:1.4,lo:.5,hi:3},via:[[-7,7],[-8,-2]],
     spurs:[[[-13,-8],[-4,-11],[6,-10],[15,-9]],[[-7,7],[4,5],[5,-10]],[[4,5],[20.5,6]]],forest:[{c:[-1,-5],r:2.6},{c:[9,-4],r:2.4},{c:[10,10],r:3}],
     ruins:4,mesas:3,boulders:30,bridges:3},
-  /* Zark Lands on Steca: the Legion comes down in the south-west, a red river curving across, crystal fields everywhere */
+  /* Zark Lands on Carax: the Legion comes down in the south-west, a river of plasma curving across, crystal fields everywhere */
   landing:{A:[-13,10],E:[13,-9.5],river:{t:'pts',pts:[[-8,-16],[-6,-8],[-1,-3],[4,1],[10,4],[21.5,5]]},ridges:[[[-21,-2],[-13,-1],[-8,3]]],
     via:[[-6,9],[0,4],[6,-4]],spurs:[[[0,4],[0,15.5]],[[6,-4],[20.5,-6]]],forest:[{c:[6,-12],r:3},{c:[-3,9.5],r:2.5},{c:[13,9],r:3}],crystals:55,mesas:4,bridges:3},
   /* That Foolish Upstart: Taredesiba I's city across a river to the north, the Minotaurus to the west, the Hamadalians to the east */
@@ -900,8 +940,16 @@ const LAYOUTS={
     ridges:[[[-9,6],[-7,1],[-9,-4]],[[9,6],[7,1],[9,-4]]],via:[[0,4],[0,-4]],roadT:[[-14,-1],[-6,3],[0,4]],roadF:[[14,-1],[6,3],[0,4]],
     spurs:[[[-14,-1],[-10,-12],[0,-10]],[[14,-1],[10,-12],[0,-10]]],forest:[{c:[-14,10],r:3},{c:[14,10],r:3}],boulders:25,mesas:2,bridges:4},
   /* Gardens of Archiostal: the Grek's garden station, woods and a winding canal round the Spire, where Archamus waits */
-  gardens:{A:[-14,9],E:[12,-7],river:{t:'wave',z:1,amp:5,k:1.5,ph:.6},via:[[-7,6],[0,1],[6,-4]],spurs:[[[0,1],[0,-15.5]],[[0,1],[0,15.5]],[[-7,6],[-20.5,4]]],
-    forest:[{c:[-12,-8],r:3.5},{c:[-3,-10],r:3},{c:[5,10],r:3.5},{c:[14,6],r:3},{c:[-6,12],r:2.5},{c:[2,-4],r:2}],trees:1.8,ruins:3,mesas:0,crystals:15,boulders:15,bridges:4},
+  /* (land:'archiostal' on the chapter: inside the Sanctum Ring, between its hull walls, under golden ribs) meadow, groves and a
+     chain of lakes along a winding stream, lamp-lit paths, and the temple city of white walls and golden domes round the Spire */
+  gardens:{A:[-14,9],E:[12,-7],river:{t:'wave',z:2,amp:3.5,k:1.2,ph:.6},via:[[-7,6],[0,1.5],[6,-4]],spurs:[[[0,1.5],[0,-15.5]],[[0,1.5],[0,15.5]],[[-7,6],[-20.5,4]]],
+    lakes:[{c:[-6,-8.5],rx:3.6,rz:1.6,a:.3},{c:[5,10],rx:3.2,rz:1.4,a:-.2},{c:[-13,-1.5],rx:2.2,rz:1.1,a:.5},{c:[15.5,4],rx:2.4,rz:1.2,a:-.4},{c:[-1,-12.5],rx:2.6,rz:1,a:0}],
+    city:{c:[11,-7.5],hw:8,hd:5.5},forest:[{c:[-12,-9],r:3},{c:[2,-7],r:2.4},{c:[-4,12],r:2.8},{c:[13,9.5],r:2.8},{c:[-8,2.5],r:2.2}],
+    trees:1.6,ruins:0,mesas:0,crystals:0,boulders:6,bridges:4},
+  /* An Unauthorised Apotheosis: the Apotheosis field (the same river), Lord Zark and Archamus where they stood in Chapter 1,
+     and the Prime Secretary's camp in the corner that was empty */
+  unauthorised:{A:[12,9.5],E:[-11.5,8.5],T:[10.5,-7.5],river:{t:'ns'},via:[[3.5,9.5],[-5.5,8.5]],roadT:[[10.5,-7.5],[3.5,-7.5],[3.5,.5]],
+    spurs:[[[-5.5,8.5],[-5.5,.5],[3.5,.5],[3.5,9.5]],[[-1,.5],[-1,-15.5]],[[3.5,.5],[20.5,.5]],[[-5.5,8.5],[-5.5,15.5]]],bridges:3},
   /* Lord Zark Returns: the Sanctum on your side, a broad river across the field, the old temples on its banks */
   zarkreturns:{A:[-12,-8],E:[12,8],river:{t:'line',a:[11,-17],b:[-5,17],amp:2},via:[[-5,-6],[0,0],[5,6]],
     spurs:[[[-5,-6],[-5,-15.5]],[[5,6],[5,15.5]],[[0,0],[-20.5,1]]],ruins:6,crystals:30,mesas:10,bridges:3}
@@ -959,11 +1007,12 @@ function buildMap(st){
     if(TQ)h=lerp(h,.5,sm(6,3,Math.hypot(x-TQ[0],z-TQ[1])));
     if(FQ)h=lerp(h,.5,sm(6,3,Math.hypot(x-FQ[0],z-FQ[1])));
     h+=lift(x,z);
+    for(const l of LY.lakes||[]){const dx=x-l.c[0],dz=z-l.c[1],c=Math.cos(l.a||0),s=Math.sin(l.a||0),e=Math.hypot((dx*c+dz*s)/l.rx,(-dx*s+dz*c)/l.rz);h-=sm(1.2,.7,e)*1.1}
     h-=sm(1.8,0,segDist(x,z,river))*1.1;
     return h;
   };
   /* texture */
-  const TW=384,TH=288,[c0,g0]=cvs(TW,TH),img=g0.createImageData(TW,TH),LC={steca:[[20,34,70],[60,100,180]],desert:[[96,66,32],[224,176,104]],mintropolis:[[26,12,10],[104,48,32]]}[st.land]||[[52,46,30],[128,110,62]],lo=LC[0],hi=LC[1];
+  const TW=384,TH=288,[c0,g0]=cvs(TW,TH),img=g0.createImageData(TW,TH),LC={steca:[[20,34,70],[60,100,180]],desert:[[96,66,32],[224,176,104]],mintropolis:[[26,12,10],[104,48,32]],carax:[[22,16,36],[104,90,132]],archiostal:[[34,64,30],[118,168,92]]}[st.land]||[[52,46,30],[128,110,62]],lo=LC[0],hi=LC[1];
   for(let py=0;py<TH;py++)for(let px=0;px<TW;px++){
     const x=(px+.5)/TW*40-20,z=(py+.5)/TH*30-15,t=clamp((H(x,z)+1.2)/7),j=(py*TW+px)*4,n=(Math.random()-.5)*6;
     img.data[j]=lerp(lo[0],hi[0],t)+n;img.data[j+1]=lerp(lo[1],hi[1],t)+n;img.data[j+2]=lerp(lo[2],hi[2],t)+n;img.data[j+3]=255;
@@ -976,13 +1025,17 @@ function buildMap(st){
   roads.forEach(r=>{stroke(r,20,'rgba(150,130,80,.35)');stroke(r,13,'rgba(36,28,14,.9)')});
   [rect(A,4,3),rect(E,4.5,3.5),...(TQ?[rect(TQ,3.5,2.8)]:[]),...(FQ?[rect(FQ,3.5,2.8)]:[])].forEach(r=>{stroke(r,22,'rgba(150,130,80,.35)');stroke(r,15,'rgba(30,24,12,.95)')});
   /* woods as clumps of dark dots, a city as blocks of houses along its streets */
-  {const RR=mulberry(st.seed*17+5),wood=st.land==='steca'?'rgba(20,40,110,.75)':st.land==='mintropolis'?'rgba(16,8,6,.8)':st.land==='desert'?'rgba(60,90,30,.7)':'rgba(18,52,16,.75)';
+  {const RR=mulberry(st.seed*17+5),wood=st.land==='archiostal'?'rgba(30,62,24,.8)':st.land==='carax'?'rgba(20,60,76,.8)':st.land==='steca'?'rgba(20,40,110,.75)':st.land==='mintropolis'?'rgba(16,8,6,.8)':st.land==='desert'?'rgba(60,90,30,.7)':'rgba(18,52,16,.75)';
     for(const f of LY.forest||[])for(let i=0;i<f.r*f.r*9;i++){const a=RR()*7,r=Math.sqrt(RR())*f.r,[px,py]=P([f.c[0]+Math.cos(a)*r,f.c[1]+Math.sin(a)*r]);g.fillStyle=wood;g.beginPath();g.arc(px,py,3+RR()*4,0,7);g.fill()}
     const C=LY.city;if(C)for(let x=C.c[0]-C.hw;x<=C.c[0]+C.hw;x+=1.3)for(let z=C.c[1]-C.hd;z<=C.c[1]+C.hd;z+=1.3){if(roadD(x,z)<.9||RR()<.2)continue;const [px,py]=P([x-.4,z-.4]);g.fillStyle='rgba(30,26,22,.85)';g.fillRect(px,py,.8/40*1024,.8/30*768);g.fillStyle='rgba(170,150,120,.75)';g.fillRect(px+1,py+1,.8/40*1024-3,.8/30*768-3)}}
   if(st.land==='steca'){stroke(river,22,'rgba(90,10,20,.7)');stroke(river,14,'#e02828');stroke(river,5,'#ffa090')}
   else if(st.land==='desert'){stroke(river,22,'rgba(20,80,90,.6)');stroke(river,14,'#1ea0b0');stroke(river,5,'#bff4ee')}
   else if(st.land==='mintropolis'){stroke(river,22,'rgba(60,14,4,.8)');stroke(river,14,'#ff6a10');stroke(river,5,'#ffdc8c')}
+  else if(st.land==='carax'){stroke(river,22,'rgba(14,30,70,.75)');stroke(river,14,'#40d0ff');stroke(river,5,'#e8faff')}
+  else if(st.land==='archiostal'){stroke(river,20,'rgba(30,60,40,.6)');stroke(river,13,'#2a6a9a');stroke(river,4,'#c8ecff')}
   else{stroke(river,22,'rgba(20,40,120,.7)');stroke(river,14,'#2c5cff');stroke(river,5,'#9fd0ff')}
+  for(const l of LY.lakes||[]){const [px,py]=P(l.c);g.save();g.translate(px,py);g.rotate(l.a||0);g.fillStyle='rgba(30,60,40,.6)';g.beginPath();g.ellipse(0,0,(l.rx+.5)/40*1024,(l.rz+.5)/30*768,0,0,7);g.fill();
+    g.fillStyle=st.land==='archiostal'?'#2a6a9a':'#2c5cff';g.beginPath();g.ellipse(0,0,l.rx/40*1024,l.rz/30*768,0,0,7);g.fill();g.restore()}
   const T=tex(c);T.anisotropy=4;
   const geo=new THREE.PlaneGeometry(40,30,72,54),pa=geo.attributes.position;
   for(let i=0;i<pa.count;i++)pa.setZ(i,H(pa.getX(i),-pa.getY(i)));
@@ -1029,7 +1082,7 @@ function buildMap(st){
   if(TQ)for(let i=0;i<3;i++)squads.third.push(spot(inb(TQ[0]+tv[0]*4+(R()-.5)*8,TQ[1]+tv[1]*4+(R()-.5)*6)));
   const marker=new THREE.Mesh(markerGeo,MAT.marker);mapRoot.add(marker);
   /* a chapter with escape: the gate of light the enemy commander runs for (layout X), a golden ring and beam */
-  const XP=st.escape&&LY.X?LY.X:null;
+  const XP=st.escape?LY.X||freeHQ([A,E,...(TQ?[TQ]:[]),...(FQ?[FQ]:[])]):null;
   if(XP){const y=H(XP[0],XP[1]),gm=()=>new THREE.MeshBasicMaterial({color:0xffd860,transparent:true,opacity:.85,depthWrite:false});
     const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,.16,6,24),gm());ring.rotation.x=Math.PI/2;ring.position.set(XP[0],y+.25,XP[1]);ring.userData.own=true;mapRoot.add(ring);
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(.5,.9,5,12,1,true),gm());beam.material.opacity=.35;beam.position.set(XP[0],y+2.5,XP[1]);beam.userData.own=true;mapRoot.add(beam)}
@@ -1313,15 +1366,17 @@ const ZARK_FLIGHT={short:'Chapter 2',title:"Chapter 2: Archamus' Flight",seed:16
   bg:'The Apotheosis is broken and the Sanctum has fallen. Archamus is running. With Apolinothanatus at his side, he is fighting his way to a gate of light at the edge of the field, where the Order can carry him away. Lord Zark will not let his brother slip away. Obsidnia rides with him, Tyromairon has brought his brothers, and Primercer has come for the chase.',
   win:['Defeat Archamus before he escapes'],lose:['Archamus reaches the gate of light','Lord Zark is defeated','{you} is defeated','Time runs out'],
   priv:'Archamus makes for the gate as soon as the battle begins, and he only stops to fight whoever is right on top of him. Apolinothanatus will try to shield him. The river can only be crossed at its bridges: get over it early and cut him off.'};
-/* Chapter 3: the Legion lands on Steca. The Conqrix Tribes as in Obsidnia's invasion, but Zark brings far more officers */
-const ZARK_STECA={short:'Chapter 3',title:'Chapter 3: Zark Lands on Steca',seed:1709,layout:'landing',time:60,noSanctum:true,land:'steca',
+/* Chapter 3: the Legion lands on Carax, a world close to Sagittarius A*, the black hole at the heart of the galaxy (land:'carax').
+   The Conqrix Tribes hold it, and Apolinothanatus has brought his own forces to fight beside them (enemyForces) */
+const ZARK_CARAX={short:'Chapter 3',title:'Chapter 3: Zark Lands on Carax',seed:1709,layout:'landing',time:60,noSanctum:true,land:'carax',
   ally:['Infernal','Legion'],allyCmd:'Lord Zark',allyOff:['Obsidnia'],
   allyForces:[TYRO_FORCE(['Tyrotaronus','Tyronihlus'],7,.7),{cmd:'Primercer',off:[],name:["Primercer's",'Forces'],morale:6,troops:.65}],
   enemy:['Conqrix','Tribes'],enemyCmd:GOR,enemyOff:["Trigor'garen'dur",'Alenia'],
-  morale:[8,6],troops:[.85,.75],
-  bg:`With Archamus gone, Lord Zark looks for a world to make his own. He has chosen Steca, the world of blue plains and red rivers, and brought the whole Legion down onto it: Obsidnia, Tyromairon with Tyrotaronus and Tyronihlus, and Primercer. The Conqrix Tribes hold Steca under ${GOR}, with his brother Trigor'garen'dur and Alenia beside him.`,
+  enemyForces:[APO_FORCE(7,.75)],
+  morale:[8,7],troops:[.85,.8],
+  bg:`With Archamus gone, Lord Zark turns to the heart of the galaxy. Carax circles close to Sagittarius A*, the black hole at the centre of the Milky Way, under a sky lit by the great disc of fire around it. The Conqrix Tribes hold Carax under ${GOR}, with his brother Trigor'garen'dur and Alenia beside him. And Apolinothanatus, the one son who turned from Zark, has come with his own forces to stand with them. Zark brings the whole Legion down onto Carax: Obsidnia, Tyromairon with Tyrotaronus and Tyronihlus, and Primercer.`,
   win:[`Defeat ${GOR}`],lose:['Lord Zark is defeated','{you} is defeated','Time runs out'],
-  priv:`The Tribes are outnumbered and they know it. ${GOR}'s hammer still flattens a squad in one blow: let your officers draw him out, and strike when it comes down.`};
+  priv:`Apolinothanatus leads his own army beside the Tribes, so for once the Legion is not the bigger side by much. ${GOR}'s hammer still flattens a squad in one blow: let your officers draw him out, and strike when it comes down.`};
 /* Chapter 4: four armies. Taredesiba I (alone at the head of his troops), the Minotaurus Scourge and the Hamadalian Empire are
    at war with each other as well as with Zark, and all three leaders must fall (beatAll) */
 const ZARK_UPSTART={short:'Chapter 4',title:'Chapter 4: That Foolish Upstart',seed:1801,layout:'upstart',time:60,noSanctum:true,noScorch:true,beatAll:true,
@@ -1337,7 +1392,7 @@ const ZARK_UPSTART={short:'Chapter 4',title:'Chapter 4: That Foolish Upstart',se
   priv:`${TARE} stands alone, but his troops will not break while he stands. ${HORP} and ${HAMA} will tear at each other as readily as at you: let them, but all three must fall.`};
 /* Chapter 5: the garden station of the Grek. Archamus, hooded as the Grek always see him, with his acolytes, Taredesiba I and his
    six knights, Grekitan and his six Grek wardens, and Apolinothanatus's forces */
-const ZARK_GARDENS={short:'Chapter 5',title:'Chapter 5: Gardens of Archiostal',seed:1907,layout:'gardens',time:60,
+const ZARK_GARDENS={short:'Chapter 5',title:'Chapter 5: Gardens of Archiostal',seed:1907,layout:'gardens',time:60,land:'archiostal',
   ending:'lordzark',  /* his ending: A Prince Corrupted (ending.js) */
   models:{Archamus:'archamushooded'},
   ally:['Infernal','Legion'],allyCmd:'Lord Zark',allyOff:[],
@@ -1350,6 +1405,22 @@ const ZARK_GARDENS={short:'Chapter 5',title:'Chapter 5: Gardens of Archiostal',s
   bg:`Archamus has gone to ground in Archiostal, the garden station of the Grek, a ring of forest and lakes under glass above the world of Malana. The Grek have never seen his face, and they will die for him all the same. Grekitan leads the Grek Empire out with six wardens, ${TARE} has come with six knights of his own, and Apolinothanatus brings his forces. Lord Zark brings everything he has: Obsidnia's Conqrix Empire with ${HAMA} and ${HORP} now among its officers, Tyromairon's forces and Primercer's.`,
   win:['Defeat Archamus'],lose:['Lord Zark is defeated','{you} is defeated','Time runs out'],
   priv:'Four armies stand between you and the Spire, where Archamus waits. Your own are just as many. Break through to him: only you can bring him down.'};
+/* The Prime Secretary's campaign. Chapter 1: the Apotheosis, with him as a third army against both his sons. The rite was not
+   approved. He fights alone, with no officers; Lord Zark leads the enemy, Archamus a third party at war with everyone, and
+   both must fall (beatAll). Opens with the reset intro, which is his */
+const PS='Josiah Richards';
+const PS_APO={short:'Chapter 1',title:'Chapter 1: An Unauthorised Apotheosis',seed:97,layout:'unauthorised',time:60,intro:'reset',beatAll:true,
+  ally:['The','Secretariat'],allyCmd:PS,allyOff:[],
+  enemy:['Infernal','Legion'],enemyCmd:'Lord Zark',enemyOff:['Obsidnia','Primercer'],
+  enemyForces:[{cmd:'Tyromairon',off:['Tyrotaronus','Tyronihlus'],name:["Tyromairon's",'Forces'],morale:5,troops:.6}],
+  third:['Order of','Archamus'],thirdCmd:'Archamus',thirdOff:['Apolinothanatus','Librae'],
+  morale:[8,6,7],troops:[.9,.75,.7],
+  /* what his sons say when they see him (in place of their usual encounter lines) */
+  lines:{'Lord Zark':['Father?! You have no business on this field!','So the old man has crawled out of Hendon at last.','Stand aside, Father. This brother is mine to kill.'],
+    'Archamus':['Father… the rite is nearly complete. You cannot stop it now.','You made me the Prime Good. Let me become what I was made for.','Even you will kneel to the light, Father.']},
+  bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, a rite to lift him beyond flesh. Lord Zark has sent the Infernal Legion in to stop it, with Obsidnia and Primercer at its head and Tyromairon\'s forces beside him. Neither of them asked their father. Josiah Richards, the Prime Secretary, wrote the rules that made them both, and nowhere in them does a son become a god. He has come to the Sanctum alone, with nothing but his chains, to put a stop to it, and to his sons.',
+  win:['Defeat Lord Zark','Defeat Archamus'],lose:['{you} is defeated','Time runs out and the Apotheosis is complete'],
+  priv:'The Legion and the Order are still at war with each other: let them be. You have no officers, so every leader on the field is yours to bring down. Archamus holds the Sanctum to the north; Lord Zark\'s camp lies across the river to the west.'};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
@@ -1362,14 +1433,14 @@ const ZARK_GARDENS={short:'Chapter 5',title:'Chapter 5: Gardens of Archiostal',s
 const CHAPTERS=5;
 const STORIES=[
   {id:'obsidnia',chapters:[CAMPAIGN,CHAPTER2,CHAPTER3,CHAPTER4,CHAPTER5]},
-  {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[CAMPAIGN,ZARK_FLIGHT,ZARK_STECA,ZARK_UPSTART,ZARK_GARDENS]},
+  {id:'lordzark',need:['obsidnia','tyromairon','archamus'],chapters:[CAMPAIGN,ZARK_FLIGHT,ZARK_CARAX,ZARK_UPSTART,ZARK_GARDENS]},
   {id:'archamus',need:['taredesiba'],chapters:[ARCH_APO,ARCH_HUNT,ARCH_MINTRO,DIRE,ZARK_RETURNS]},
   {id:'tyromairon',need:['tyronihlus','primercer','tyrotaronus'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
   {id:'primercer',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('p'),OBRA_SIEGE,APOLIN,STECA_SIEGE]},
   {id:'taredesiba',need:['obsidnia'],chapters:[TARE_TIMPUR,HAMA_PRIME,MINTROPOLIS,TARE_CONQRIX,TARE_OBRA]},
   {id:'tyronihlus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
   {id:'tyrotaronus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
-  {id:'primesecretary',need:'all',hidden:true,chapters:[]}
+  {id:'primesecretary',need:'all',hidden:true,chapters:[PS_APO]}
 ];
 const story=id=>STORIES.find(x=>x.id===id);
 const storyDone=id=>{const x=story(id);return !!x&&x.chapters.length>0&&(PROG.done[id]||0)>=Math.max(CHAPTERS,x.chapters.length)};
@@ -1517,15 +1588,15 @@ function zarkFree(){const A=ZARK_RETURNS,base={...A,short:'Lord Zark Returns',ti
   if(sideSel===0)return base;
   return {...flip(base),bg:`Lord Zark has returned, and every army that ever marched for him marches on the Solar Sanctum. Archamus holds it with Apolinothanatus's forces and ${TARE}.`,
     win:['Defeat Archamus'],lose:['{you} is defeated','Lord Zark is defeated','Time runs out'],priv:'Archamus has the Sanctum, his acolytes, Apolinothanatus and the Taredesibans. You have numbers: use them.'}}
-/* Lord Zark's chapters in Free mode. Archamus' Flight and That Foolish Upstart from Zark's side only; Zark Lands on Steca
+/* Lord Zark's chapters in Free mode. Archamus' Flight and That Foolish Upstart from Zark's side only; Zark Lands on Carax
    and the Gardens of Archiostal from either side (Grekitan, the first Grek you can play, leads his own army there) */
 const ZSOLO=[{id:'infernal',label:'Infernal Legion',sub:'March under Lord Zark'}];
 const freeOf=(A,t)=>({...A,short:t,title:t,free:true,intro:null});
 function flightFree(){return freeOf(ZARK_FLIGHT,"Archamus' Flight")}
-const ZSTECA_SIDES=[{id:'infernal',label:'Infernal Legion',sub:'Take Steca for Lord Zark'},{id:'conqrix',label:'Conqrix Tribes',sub:`Hold Steca under ${GOR}`}];
-function zStecaFree(){const base=freeOf(ZARK_STECA,'Zark Lands on Steca');if(sideSel===0)return base;
-  return {...flip(base),bg:`Lord Zark has brought the whole Legion down onto Steca: Obsidnia, Tyromairon and his brothers, and Primercer. ${GOR} must hold the Tribes' world with Trigor'garen'dur and Alenia.`,
-    win:['Defeat Lord Zark'],lose:['{you} is defeated',`${GOR} is defeated`,'Time runs out'],priv:'The Legion has more officers than you have. Hold together and make Zark come to you.'}}
+const ZCARAX_SIDES=[{id:'infernal',label:'Infernal Legion',sub:'Take Carax for Lord Zark'},{id:'conqrix',label:'Conqrix Tribes',sub:`Hold Carax with Apolinothanatus`}];
+function zCaraxFree(){const base=freeOf(ZARK_CARAX,'Zark Lands on Carax');if(sideSel===0)return base;
+  return {...flip(base),bg:`Lord Zark has brought the whole Legion down onto Carax, under the fire of Sagittarius A*: Obsidnia, Tyromairon and his brothers, and Primercer. ${GOR} must hold it with Trigor'garen'dur and Alenia, and Apolinothanatus has brought his forces to fight beside them.`,
+    win:['Defeat Lord Zark'],lose:['{you} is defeated',`${GOR} is defeated`,'Time runs out'],priv:'The Legion has more officers than you do, but Apolinothanatus\'s forces even the numbers. Hold together and make Zark come to you.'}}
 function upstartFree(){return freeOf(ZARK_UPSTART,'That Foolish Upstart')}
 const GARDEN_SIDES=[{id:'infernal',label:'Infernal Legion',sub:'Storm the gardens'},{id:'order',label:'Order of Archamus',sub:'Defend Archiostal with the Grek'}];
 function gardensFree(){const base=freeOf(ZARK_GARDENS,'Gardens of Archiostal');if(sideSel===0)return base;
@@ -1538,9 +1609,61 @@ const FREE=[{id:'apotheosis',label:'The Apotheosis',ch:CAMPAIGN,sides:SIDES,make
   {id:'tconqrix',label:'War on the Conqrix Empire',ch:TARE_CONQRIX,sides:TCONQ_SIDES,make:tConqFree},{id:'tobra',label:'Siege of Obra-Spira',ch:TARE_OBRA,sides:TOBRA_SIDES,make:tObraFree},
   {id:'hunt',label:'Hunting Down the Remnants of Zark',ch:ARCH_HUNT,sides:HUNT_SIDES,make:huntFree},{id:'purify',label:'Purifying Mintropolis',ch:ARCH_MINTRO,sides:PURIFY_SIDES,make:purifyFree},
   {id:'dire',label:'Taredesiba in Dire Straits',ch:DIRE,sides:DIRE_SIDES,make:direFree},{id:'zarkreturns',label:'Lord Zark Returns',ch:ZARK_RETURNS,sides:ZRET_SIDES,make:zarkFree},
-  {id:'flight',label:"Archamus' Flight",ch:ZARK_FLIGHT,sides:ZSOLO,make:flightFree},{id:'zsteca',label:'Zark Lands on Steca',ch:ZARK_STECA,sides:ZSTECA_SIDES,make:zStecaFree},
+  {id:'flight',label:"Archamus' Flight",ch:ZARK_FLIGHT,sides:ZSOLO,make:flightFree},{id:'zcarax',label:'Zark Lands on Carax',ch:ZARK_CARAX,sides:ZCARAX_SIDES,make:zCaraxFree},
   {id:'upstart',label:'That Foolish Upstart',ch:ZARK_UPSTART,sides:ZSOLO,make:upstartFree},{id:'gardens',label:'Gardens of Archiostal',ch:ZARK_GARDENS,sides:GARDEN_SIDES,make:gardensFree}];
-const freeList=()=>FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i===0||(i>0&&(PROG.done[x.id]||0)>=i)}));
+/* ---------- custom battles: made on their own screen (s-custom), kept in this browser, listed in Free mode ----------
+   A custom battle is a small description (def): the field (a LAYOUTS key), the world, the time, how it is won, the enemy's
+   strength, and up to four armies, each a leader with up to four officers (the third and fourth armies up to three) and
+   how many troops. customStage(def) turns it into a stage like any chapter's */
+const CB_FIELDS=[['classic','The Apotheosis field'],['unauthorised','The Apotheosis, four corners'],['exodus','The pass of Obra-Spira'],['serpent','The serpent river'],['plateau','The plateau'],['timpur','The city of Timpur'],
+  ['disciple','The Sanctum hill'],['obra','The woods of Obra-Spira'],['ridge','The long ridge'],['highlands','The highlands'],['moat','The moated castle'],['canyon','The canyon'],['lavamoat','The ring of lava'],
+  ['lavaline','The lava line'],['marsh','The marsh'],['funnel','The funnel valley'],['island','The island'],['outskirts','The outskirts of Timpur'],['zarkreturns','The great river'],['flight','The road to the gate'],
+  ['landing','The landing'],['upstart','The upstart\'s city'],['gardens','The gardens']];
+const CB_LANDS=[['','Day'],['night','Night'],['steca','Steca'],['desert','Hamadalia Prime'],['mintropolis','Mintropolis'],['carax','Carax'],['archiostal','Archiostal']];
+const CB_WIN=[['leader','Defeat the enemy leader'],['all','Defeat every leader'],['escape','Stop the enemy leader escaping'],['hold','Hold out until time runs out'],['storm','Storm the enemy castle'],['castle','Hold your castle']];
+const CB_TIME=[15,30,45,60],CB_TROOPS=[['Few',.55],['Normal',.8],['Many',1]],CB_TOUGH=[['Normal',1],['Tough',1.25],['Brutal',1.45]];
+const CB_KEY='obsidnia-custom',CB_MAX=6;
+let CUSTOM=[];try{CUSTOM=JSON.parse(localStorage.getItem(CB_KEY)||'[]').filter(d=>d&&d.ally&&d.enemy)}catch(e){CUSTOM=[]}
+const cbKeep=()=>{try{localStorage.setItem(CB_KEY,JSON.stringify(CUSTOM))}catch(e){}};
+const cbNew=()=>({id:Math.random().toString(36).slice(2,9),seed:2000+Math.floor(Math.random()*7000),field:'classic',land:'',time:60,win:'leader',tough:0,
+  ally:{lead:'Lord Zark',off:['Obsidnia','Primercer','',''],tr:1},enemy:{lead:'Archamus',off:['Apolinothanatus','Librae','',''],tr:1},third:{lead:'',off:['','',''],tr:1},fourth:{lead:'',off:['','',''],tr:1}});
+/* who can lead an army (the named characters, Lord Sevirrus once he is open, Josiah Richards once his campaign is), and who
+   can serve as an officer (any of them, or a sub-officer) */
+const cbLeaders=()=>ROSTER.filter(r=>!r.npc&&(!r.unlock||r.unlock())&&(!r.secret||storyOpen(r.id))).map(r=>r.n);
+const cbOfficers=()=>[...cbLeaders(),...Object.keys(SUBS)];
+const cbArmies=d=>[d.ally,d.enemy,...(d.third.lead?[d.third]:[]),...(d.third.lead&&d.fourth.lead?[d.fourth]:[])];
+const cbTitle=d=>cbArmies(d).map(a=>a.lead).join(' vs ');
+const cbLabel=(L,id)=>(L.find(x=>x[0]===id)||L[0])[1];
+function customStage(d){
+  const A=d.ally,E=d.enemy,T=d.third.lead?d.third:null,F=T&&d.fourth.lead?d.fourth:null,army=n=>[poss(n),'Forces'],offs=a=>a.off.filter(Boolean);
+  const cmds=[A.lead,E.lead,T&&T.lead,F&&F.lead],arch=cmds.indexOf('Archamus'),zark=cmds.includes('Lord Zark');
+  const st={short:'Custom battle',title:cbTitle(d),seed:d.seed,layout:d.field,time:d.time,free:true,custom:true,intro:null,
+    land:d.land&&d.land!=='night'?d.land:undefined,night:d.land==='night',
+    ally:army(A.lead),allyCmd:A.lead,allyOff:offs(A),enemy:army(E.lead),enemyCmd:E.lead,enemyOff:offs(E),
+    morale:[7,7,...(T?[6]:[]),...(F?[6]:[])],troops:[A,E,...(T?[T]:[]),...(F?[F]:[])].map(a=>CB_TROOPS[a.tr]?.[1]??.8)};
+  if(T){st.third=army(T.lead);st.thirdCmd=T.lead;st.thirdOff=offs(T)}
+  if(F){st.fourth=army(F.lead);st.fourthCmd=F.lead;st.fourthOff=offs(F)}
+  /* the Solar Sanctum stands only if Archamus leads an army, and Zark's scorched ground only round Zark */
+  st.noSanctum=arch<0;
+  st.noScorch=!zark||(arch===0?E.lead!=='Lord Zark':arch===1?A.lead!=='Lord Zark':arch<0?E.lead!=='Lord Zark':false);
+  const tf=CB_TOUGH[d.tough]?.[1]||1;if(tf>1)st.tough=tf;
+  const lose=['{you} is defeated',`${A.lead} is defeated`];
+  if(d.win==='all'&&T){st.beatAll=true;st.win=cmds.slice(1).filter(Boolean).map(n=>`Defeat ${n}`);lose.push('Time runs out')}
+  else if(d.win==='escape'){st.escape=true;st.win=[`Defeat ${E.lead} before he escapes`];lose.push(`${E.lead} reaches the gate of light`,'Time runs out')}
+  else if(d.win==='hold'){st.timeWin='You have held out!!';st.win=[`Defeat ${E.lead}`,'Hold out until time runs out']}
+  else if(d.win==='storm'){st.castle=E.lead;st.win=['Bring the castle down',`Defeat ${E.lead}`];lose.push('Time runs out')}
+  else if(d.win==='castle'){st.castle=A.lead;st.timeWin='The castle has held!!';st.win=[`Defeat ${E.lead}`,'Hold the castle until time runs out'];lose.push('The castle falls')}
+  else{st.win=[`Defeat ${E.lead}`];lose.push('Time runs out')}
+  st.lose=lose;
+  st.bg=`A battle of your own making: ${cbLabel(CB_FIELDS,d.field)}, ${d.land==='night'?'at night':'on '+cbLabel(CB_LANDS,d.land).replace(/^Day$/,'an ordinary day')}. ${A.lead} leads ${poss(A.lead)} forces${offs(A).length?' with '+andList(offs(A)):''} against ${E.lead}${offs(E).length?' and '+andList(offs(E)):''}.`+
+    (T?` ${T.lead}${offs(T).length?', with '+andList(offs(T))+',':''} fights everyone as a third army.`:'')+(F?` ${F.lead} brings a fourth.`:'');
+  st.priv={escape:`${E.lead} will run for a gate of light as soon as the battle begins. Cut him off.`,hold:'Hold out until time runs out, or bring their leader down first.',storm:'Get your troops inside the castle walls: every one of them there wears it down.',castle:'Keep the enemy out of your castle until time runs out.',all:'Every leader on the field must fall.'}[d.win]||`Bring ${E.lead} down. Only you can.`;
+  return st}
+const CB_NEWENTRY={id:'custom:new',label:'✚ Make your own battle',isNew:true,sides:[{id:'new',label:'Make a battle',sub:''}],make:()=>customStage(cbNew())};
+let cbDel=null;
+const cbEntry=d=>({id:'custom:'+d.id,label:'★ '+cbTitle(d),cdef:d,make:()=>customStage(d),
+  sides:[{id:'fight',label:'Fight it',sub:'Choose who you play'},{id:'edit',label:'Edit it',sub:'Change the armies or the field'},{id:'delete',label:cbDel===d.id?'Really delete it?':'Delete it',sub:cbDel===d.id?'Press again to delete':'Take it off the list'}]});
+const freeList=()=>[...FREE.filter(f=>STORIES.some(x=>{const i=x.chapters.indexOf(f.ch);return i===0||(i>0&&(PROG.done[x.id]||0)>=i)})),...CUSTOM.map(cbEntry),CB_NEWENTRY];
 const freeCur=()=>{const L=freeList();return L[Math.min(stSel,L.length-1)]||FREE[0]};
 function freeStage(){const F=freeCur();if(sideSel>=F.sides.length)sideSel=0;return F.make()}
 const ROSTER=[
@@ -1567,11 +1690,15 @@ const ROSTER=[
   {id:'gorer',n:GOR,st:[['Life',94],['Vector',72,1],['Attack',96],['Defense',90],['Speed',44]],w:'Weapon: War hammer, twin blades and shoulder cannon'},
   /* Grekitan, the first Grek you can play: the Grek model from Archamus's ending. He leads the Grek Empire for the Order */
   {id:'grek',n:'Grekitan',file:'models/grek.js',st:[['Life',88],['Vector',80,1],['Attack',82],['Defense',86],['Speed',58]],w:'Weapon: Warden\'s palms and a burst of the garden\'s light'},
-  /* campaign only, and only once every other campaign is done: not offered in Free mode */
-  {id:'primesecretary',n:'Josiah Richards',file:'models/primesecretary.js',secret:true,st:[['Life',98],['Vector',99,1],['Attack',92],['Defense',94],['Speed',64]],w:'Weapon: Golden chains'}
+  /* Lord Sevirrus: the prince from Lord Zark's ending (models/prince.js), crowned at last. Free mode only, and only once
+     Josiah Richards' campaign is complete: until then a locked silhouette (unlock) */
+  {id:'prince',n:'Lord Sevirrus',file:'models/prince.js',unlock:()=>storyDone('primesecretary'),needTxt:"Complete Josiah Richards' campaign",st:[['Life',70],['Vector',84,1],['Attack',84],['Defense',64],['Speed',88]],w:'Weapon: Crimson energy sabre, a gift from Lord Zark'},
+  /* his campaign opens once every other campaign is done; in Free mode (and custom battles) he can be played once all eight
+     of the others are complete, and until then he is a locked silhouette there */
+  {id:'primesecretary',n:'Josiah Richards',file:'models/primesecretary.js',secret:true,unlock:()=>storyOpen('primesecretary'),needTxt:'Complete all 8 campaigns',st:[['Life',98],['Vector',99,1],['Attack',92],['Defense',94],['Speed',64]],w:'Weapon: Golden chains'}
 ];
 /* each army's colour, keyed by its leader: briefing boxes, troop uniforms, battle names */
-const FORCE={[HAMA]:'#28b8b0',[HORP]:'#e05010',[GOR]:'#b07a30','Josiah Richards':'#d9a72e','Primercer':'#3cc048','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80','Apolinothanatus':'#e8ecff','Grekitan':'#4fb07a'};
+const FORCE={[HAMA]:'#28b8b0',[HORP]:'#e05010',[GOR]:'#b07a30','Josiah Richards':'#d9a72e','Primercer':'#3cc048','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80','Apolinothanatus':'#e8ecff','Grekitan':'#4fb07a','Lord Sevirrus':'#8a1430'};
 const forceCol=(leader,ally)=>FORCE[leader]||(ally?'#3a66ff':'#e03030');
 /* briefing box in the army's colour: a dark fill with a lighter border */
 const forceBox=hex=>{const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255],f=Math.max(...c)<150?.62:.4;
@@ -1580,7 +1707,8 @@ const isDark=hex=>{const n=parseInt(hex.slice(1),16);return((n>>16)*.299+(n>>8&2
 /* lock: not open yet (a silhouette, with what opens it); soon: open, but its missions aren't in yet */
 const offList=()=>mode==='campaign'?STORIES.filter(x=>!x.hidden||storyOpen(x.id)).map(x=>{const open=storyOpen(x.id);
     return {...ROSTER.find(r=>r.id===x.id),lock:!open,soon:open&&!x.chapters.length,needTxt:open?'':needText(x),done:storyDone(x.id)}})
-  :ROSTER.filter(r=>{const s=freeStage();return !r.secret&&!r.npc&&r.n!==s.enemyCmd&&r.n!==s.thirdCmd&&r.n!==s.fourthCmd});
+  :ROSTER.filter(r=>{const s=freeStage();return (!r.secret||r.unlock)&&!r.npc&&r.n!==s.enemyCmd&&r.n!==s.thirdCmd&&r.n!==s.fourthCmd})
+    .map(r=>r.unlock&&!r.unlock()?{...r,lock:true,ln:'???'}:r);
 const me=()=>offList()[chSel]||ROSTER[0];
 const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'save',l:'Save game'},{k:'load',l:'Load game'},{k:'exit',l:'Exit'}];
 /* Codex: lore entries. id = model shown beside the entry; v = title (Vector), al = alignment, as in the NOSTRAVECTOR Remastered Nostrapedia */
@@ -1607,6 +1735,8 @@ const CODEX=[
   {t:HAMA,id:'hamadalia',sub:'Emperor of the Hamadalian Empire',p:['Emperor of the Hamadalian Empire. He leads his legions in person, in the crested helmet his sub-officers do not wear.','He fights with an energy gladius and a tall scutum, and has come to take Steca from the Conqrix.']},
   {t:HORP,id:'horpmala',sub:'Demon King of the Minotaurus Scourge',p:['Demon King of the Minotaurus Scourge. Lava burns in the cracks of his hide, and fire smoulders in his mouth.','He fights with claws, horns and wings, and leads the Minotaurus against the Conqrix and the Hamadalians alike.']},
   {t:'Taredesiba I',id:'taredesiba',sub:'Taredesiban Empire',p:['Ruler of the Taredesiban Empire, and a trained martial artist: the quickest fighter on any field.','He leads the Empire\'s forces himself when the Conqrix Empire comes against it.']},
+  {t:'???',sub:'Locked',p:["Complete Josiah Richards' campaign to learn more."],
+    alt:{when:()=>storyDone('primesecretary'),t:'Lord Sevirrus',id:'prince',sub:'King of Aridaxx',al:'Lawful Evil',p:['A prince of Aridaxx in 1780, born one step below the throne. Lord Zark came to him in the dark of Alphinos Keep and showed him how to take it, asking only to watch.','He took it. Now he rules as Lord Sevirrus, with red in his eyes and a crimson sabre at his side, and he fights for no one but himself.']}},
   {t:'Grekitan',id:'grek',sub:'Grek Empire',al:'Lawful Good',p:['Warden of Archiostal, the garden station of the Grek, and the first of the Grek to take the field himself.','He has never seen Archamus\'s face, and has never needed to. When Lord Zark comes to the gardens, Grekitan leads the Grek Empire out to meet him with six wardens at his side.']}
 ];
 const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'],BMENU3=['Background','Conditions','Allies','Enemies','Third Party','Private','Fight'],
@@ -1619,12 +1749,22 @@ const SIDEV={Allies:['allyForces','allies','cy'],Enemies:['enemyForces','enemies
    STATE + SCREENS
    ========================================================= */
 let fSel=0,xSel=0,state='boot',mode='free',sel=0,chSel=0,bSel=0,bView=null,oSel=0,introT=-1,loadDone=false,typer=0;
-const SCR=['boot','title','menu','stages','chars','brief','options','codex','load','battle','saves','intro','ending'];
+const SCR=['boot','title','menu','stages','chars','brief','options','codex','load','battle','saves','intro','ending','custom'];
 function show(s){state=s;SCR.forEach(n=>$('#s-'+n)?.classList.toggle('on',n===s))}
-const curStage=()=>mode==='campaign'?story(me().id)?.chapters[chIdx]||CAMPAIGN:freeStage();
+/* outfits: in Free mode a character with a second model can wear it. Archamus: without his hood, or with it (S.hood, kept with
+   the settings). Chosen with ← → on the officer select; a battle then puts him in that model (models on the stage) */
+const OUTFITS={archamus:[{id:'archamus',l:'Unhooded'},{id:'archamushooded',l:'Hooded'}]};
+const outfitOf=id=>{const o=OUTFITS[id];return o?o[S.hood?1:0]:null};
+const withOutfit=st=>{const o=mode==='free'&&outfitOf(me().id);return o&&o.id!==me().id?{...st,models:{...(st.models||{}),[me().n]:o.id}}:st};
+const curStage=()=>mode==='campaign'?story(me().id)?.chapters[chIdx]||CAMPAIGN:withOutfit(freeStage());
 
 /* a long title shrinks, and wraps onto two lines if it has to, to fit its banner */
 function fitBanner(sel){const e=$(sel),n=e.textContent.length;e.style.fontSize=n>40?'20px':n>32?'23px':'';e.style.whiteSpace=n>40?'normal':'';e.style.lineHeight=n>40?'1.05':'';e.style.textAlign='center';e.style.maxWidth=n>40?'330px':''}
+/* a scrolling list (touch screens) keeps its selected row in view, without moving anything round it */
+function keepIn(box){const r=box&&box.querySelector('.sel');if(!r||box.scrollHeight<=box.clientHeight+1)return;
+  if(r.offsetTop<box.scrollTop)box.scrollTop=r.offsetTop-4;else if(r.offsetTop+r.offsetHeight>box.scrollTop+box.clientHeight)box.scrollTop=r.offsetTop+r.offsetHeight-box.clientHeight+4}
+/* redraw the screen on show (after switching to touch layout) */
+function rerender(){if(state==='stages')renderStages();else if(state==='chars')renderChars();else if(state==='codex')renderCodex();else if(state==='custom')renderCustom()}
 function renderStages(){
   const s=freeStage();
   $('#stAsk').hidden=!stPick;
@@ -1632,17 +1772,24 @@ function renderStages(){
   /* three columns, filled top to bottom; choosing a side, two columns of two-line buttons */
   const rows=stPick?Math.ceil(freeCur().sides.length/2):Math.ceil(L.length/3),el=$('#stList');
   el.classList.toggle('pick',stPick);el.style.gridTemplateRows=`repeat(${rows},${stPick?44:20}px)`;
-  $('#stAsk').style.bottom=(40+rows*(stPick?46:22)+16)+'px';
+  $('#stAsk').style.bottom=(40+(document.body.classList.contains('touchui')&&!stPick?Math.min(rows,5)*32+6:rows*(stPick?46:22))+16)+'px';
   $('#stList').innerHTML=stPick?freeCur().sides.map((x,i)=>`<button class="li two${i===sideSel?' sel':''}" data-hover="st" data-i="${i}"><span>${x.label}</span><small>${x.sub}</small></button>`).join('')
     :L.map((f,i)=>`<button class="li${i===stSel?' sel':''}" data-hover="st" data-i="${i}"><span>${f.label}</span></button>`).join('');
+  keepIn(el);
   $('#stTitle').textContent=s.title;fitBanner('#stTitle');$('#stDiff').textContent=S.diff;$('#stTime').textContent=s.time+' Minutes';
 }
 function renderChars(){
-  $('#cList').style.gridTemplateRows=`repeat(${Math.ceil(offList().length/2)},36px)`;
+  /* with more than 12 officers the rows close up, so the list stays clear of the stats panel */
+  const dense=offList().length>12;$('#cList').classList.toggle('dense',dense);
+  $('#cList').style.gridTemplateRows=`repeat(${Math.ceil(offList().length/2)},${dense?26:36}px)`;
   $('#cList').innerHTML=offList().map((o,i)=>`<button class="li${i===chSel?' sel':''}${o.lock||o.soon?' lock':''}" data-hover="ch" data-i="${i}"><span>${o.ln||o.n}</span></button>`).join('');
   const o=me();
-  $('#cName').textContent=o.n;showModel(o.id,o.lock);
+  const of=mode==='free'&&!o.lock&&outfitOf(o.id);
+  $('#cName').textContent=o.n;showModel(of?of.id:o.id,o.lock);
   $('#cStats').innerHTML=o.st.map(([k,v,mu])=>`<div class="st${mu?' mu':''}"><span>${k}</span><i style="--w:${v}%"></i></div>`).join('')+(o.lock?`<div class="wpn" style="color:#ffd040">${o.needTxt}</div>`:o.soon?`<div class="wpn" style="color:#ffd040">Campaign coming soon</div>`:`<div class="wpn">${o.w}${o.done?' <span style="color:#ffd040">· Complete</span>':''}</div>`);
+  keepIn($('#cList'));
+  $('#cStats').classList.toggle('of',!!of);
+  if(of)$('#cStats').insertAdjacentHTML('beforeend',`<div class="wpn" style="color:#ffd040">Outfit: <button class="tap" data-key="left" aria-label="Previous outfit">◂</button> ${of.l} <button class="tap" data-key="right" aria-label="Next outfit">▸</button></div>`);
   renderPick();
 }
 function renderBrief(){
@@ -1719,10 +1866,45 @@ function continueFor(id){svFor=null;mode='campaign';const i=offList().findIndex(
   if(i<0||offList()[i].lock||offList()[i].soon)return false;chSel=i;show('chars');renderChars();const c=storyChapter(id);if(c<0)openPick();else playChapter(c);return true}
 function toBrief(){show('brief');bSel=0;bView=null;buildMap(curStage());renderBrief()}
 function toOptions(){show('options');oSel=0;renderOptions()}
+/* ---------- the custom battle maker ---------- */
+let cbDef=null,cbSel=0,cbEdit=null;
+function cbChar(get,set,none,pool){return d=>{const cur=get(),used=new Set();const D=cbDef;for(const a of [D.ally,D.enemy,D.third,D.fourth]){used.add(a.lead);a.off.forEach(n=>used.add(n))}used.delete(cur);used.delete('');
+  const L=[...(none?['']:[]),...pool().filter(n=>!used.has(n))];if(!L.length)return;const i=L.indexOf(cur);set(L[((i<0?0:i)+d+L.length)%L.length])}}
+const cbCycle=(L,get,set)=>d=>{const ids=L.map(x=>Array.isArray(x)?x[0]:x),i=Math.max(0,ids.indexOf(get()));set(ids[(i+d+ids.length)%ids.length])};
+function cbRows(){const D=cbDef,R=[],row=(l,v,step)=>R.push({l,v,step}),hd=l=>R.push({l,hd:true}),act=(l,run)=>R.push({l,act:true,run});
+  row('Battlefield',()=>cbLabel(CB_FIELDS,D.field),cbCycle(CB_FIELDS,()=>D.field,v=>D.field=v));
+  row('World',()=>cbLabel(CB_LANDS,D.land),cbCycle(CB_LANDS,()=>D.land,v=>D.land=v));
+  row('Time limit',()=>D.time+' minutes',cbCycle(CB_TIME,()=>D.time,v=>D.time=v));
+  row('Win by',()=>cbLabel(CB_WIN,D.win),cbCycle(CB_WIN,()=>D.win,v=>D.win=v));
+  row('Enemy strength',()=>CB_TOUGH[D.tough][0],cbCycle([0,1,2],()=>D.tough,v=>D.tough=v));
+  const side=(name,a,n,need,first)=>{hd(name);
+    row(first,()=>a.lead||'None',cbChar(()=>a.lead,v=>{a.lead=v;if(!v)a.off=a.off.map(()=>'')},!need,cbLeaders));
+    if(a.lead){for(let i=0;i<n;i++)row('Officer '+(i+1),()=>a.off[i]||'None',cbChar(()=>a.off[i],v=>a.off[i]=v,true,cbOfficers));
+      row('Troops',()=>CB_TROOPS[a.tr][0],cbCycle([0,1,2],()=>a.tr,v=>a.tr=v))}};
+  side('Your army',D.ally,4,true,'Leader');side('Enemy army',D.enemy,4,true,'Leader');
+  side('Third army (fights everyone)',D.third,3,false,'Leader');
+  if(D.third.lead)side('Fourth army (fights everyone)',D.fourth,3,false,'Leader');
+  act('FIGHT!',()=>cbFight());act('Save and go back',()=>{cbSave();sfx.ok();cbBack()});act('Back without saving',()=>{sfx.back();cbBack()});
+  return R}
+function openCustom(d){cbDef=d?JSON.parse(JSON.stringify(d)):cbNew();cbEdit=d?d.id:null;cbSel=0;show('custom');buildMap(customStage(cbDef));renderCustom()}
+function renderCustom(){const R=cbRows();cbSel=Math.min(cbSel,R.length-1);if(R[cbSel].hd)cbSel++;
+  $('#cbList').innerHTML=R.map((r,i)=>r.hd?`<div class="cbr hd">${esc(r.l)}</div>`:r.act?`<button class="cbr act${i===cbSel?' sel':''}" data-hover="cb" data-i="${i}">${esc(r.l)}</button>`
+    :`<div class="cbr${i===cbSel?' sel':''}" data-hover="cb" data-i="${i}"><span class="k">${esc(r.l)}</span><span class="v"><button class="tap" data-key="left" aria-label="Previous">◂</button><span>${esc(r.v())}</span><button class="tap" data-key="right" aria-label="Next">▸</button></span></div>`).join('');
+  keepIn($('#cbList'));$('#cbTitle').textContent=cbTitle(cbDef);fitBanner('#cbTitle')}
+function cbSave(){const d=JSON.parse(JSON.stringify(cbDef));if(!d.third.lead)d.fourth={lead:'',off:['','',''],tr:1};
+  const i=CUSTOM.findIndex(x=>x.id===d.id);if(i>=0)CUSTOM[i]=d;else{CUSTOM.unshift(d);if(CUSTOM.length>CB_MAX)CUSTOM.length=CB_MAX}cbKeep();return d}
+function cbBack(){const id=cbDef&&CUSTOM.some(x=>x.id===cbDef.id)?'custom:'+cbDef.id:null;cbDef=null;mode='free';stPick=false;const L=freeList();stSel=Math.max(0,id?L.findIndex(f=>f.id===id):L.length-1);sideSel=0;toStages(false)}
+function cbFight(){const d=cbSave();sfx.ok();mode='free';const L=freeList();stSel=Math.max(0,L.findIndex(f=>f.id==='custom:'+d.id));sideSel=0;stPick=true;cbDef=null;chSel=0;buildMap(freeStage());toChars()}
+function cbKey(k){const R=cbRows(),ud=k==='up'?-1:k==='down'?1:0,lr=k==='left'?-1:k==='right'?1:0;
+  if(ud){let i=cbSel;do{i=(i+ud+R.length)%R.length}while(R[i].hd);cbSel=i;sfx.move();renderCustom()}
+  else if(lr&&R[cbSel].step){R[cbSel].step(lr);sfx.move();buildMap(customStage(cbDef));renderCustom()}
+  else if(k==='ok'){const r=R[cbSel];if(r.act)r.run();else if(r.step){r.step(1);sfx.move();buildMap(customStage(cbDef));renderCustom()}}
+  else if(k==='back'){sfx.back();cbBack()}}
 function toCodex(){show('codex');heroTX=1.2;renderCodex()}
 function renderCodex(){
   $('#xList').style.gridTemplateRows=`repeat(${Math.ceil(CODEX.length/2)},${CODEX.length>14?25:CODEX.length>12?28:32}px)`;$('#xList').classList.toggle('dense',CODEX.length>14);
   $('#xList').innerHTML=CODEX.map((c,i)=>`<button class="li${i===xSel?' sel':''}" data-hover="cx" data-i="${i}"><span>${c.alt&&c.alt.when()&&c.alt.t||c.t}</span></button>`).join('');
+  keepIn($('#xList'));
   const c0=CODEX[xSel],c=c0.alt&&c0.alt.when()?{...c0,...c0.alt}:c0;$('#xName').textContent=c.t;$('#xSub').textContent=c.sub||'';
   const fx=[c.v,c.al].filter(Boolean).join(' · ');
   $('#xText').innerHTML=(fx?`<p class="xf">${fx}</p>`:'')+c.p.map(x=>`<p>${x}</p>`).join('<p style="height:5px"></p>');
@@ -1832,6 +2014,7 @@ function buildIntro(fig){
   Object.assign(IN,{S,cam,mall,cos,shops,lamps,alarm,glow,him,rig,chainMats,chasers,shock,ringM,motes,bang,dir,spd,core,built:true});
 }
 function toIntro(done){
+  $('#inTitle .chrome').textContent=curStage().title.replace(/^Chapter \d+: /,'').toUpperCase();
   IN.done=done;show('intro');IN.t=-.01;IN.step=0;$('#inCap').textContent='';$('#inCap').style.opacity=0;$('#inTitle').classList.remove('on');$('#inWhite').style.opacity=1;
   if(IN.built)return;
   IN.t=-99;/* wait for his model */
@@ -1914,7 +2097,7 @@ const cleanDone=d=>{const o={};if(d&&typeof d==='object')for(const x of STORIES)
   if(d){PROG.done=cleanDone(d);keepSession()}}
 /* from the pause menu, the save also holds the battle itself, and where it is: the mode, chapter or side, and who you play */
 const saveData=()=>{const d={game:'obsidnia-nostravector-prequel',v:2,t:Date.now(),done:{...PROG.done}};
-  if(svBattle&&window.OBB){const st=curStage();d.battle={mode,ch:chIdx,side:sideSel,stage:freeCur().id,me:me().id,name:me().n,title:st.title,snap:window.OBB.snapshot()}}
+  if(svBattle&&window.OBB){const st=curStage();d.battle={mode,ch:chIdx,side:sideSel,stage:freeCur().id,me:me().id,name:me().n,title:st.title,snap:window.OBB.snapshot()};if(freeCur().cdef&&mode==='free')d.battle.cdef=freeCur().cdef}
   return d};
 const doneCount=d=>STORIES.filter(x=>x.chapters.length&&(d[x.id]||0)>=Math.max(CHAPTERS,x.chapters.length)).length;
 const slotInfo=sv=>{if(!sv)return 'Empty';const n=doneCount(sv.done||{}),dt=new Date(sv.t),b=sv.battle,
@@ -1947,6 +2130,8 @@ function applySave(sv,from){if(!sv||typeof sv!=='object'||!sv.done){sfx.buzz();$
 function resumeBattle(b){
   const pm=mode,pc=chIdx,ps=sideSel,pcs=chSel;
   mode=b.mode==='free'?'free':'campaign';
+  /* a custom battle's save carries its description: put it back on the list if it has gone */
+  if(b.cdef&&!CUSTOM.some(x=>x.id===b.cdef.id)){CUSTOM.unshift(b.cdef);if(CUSTOM.length>CB_MAX)CUSTOM.length=CB_MAX;cbKeep()}
   if(mode==='campaign'){const x=story(b.me);if(!x||!x.chapters[b.ch]){mode=pm;return false}chIdx=b.ch}else{const L=freeList(),j=Math.max(0,L.findIndex(f=>f.id===(b.stage||'apotheosis')));if(L[j].id!==(b.stage||'apotheosis')){mode=pm;return false}stSel=j;sideSel=Math.max(0,Math.min(L[j].sides.length-1,b.side|0))}
   const i=offList().findIndex(o=>o.id===b.me);
   if(i<0||offList()[i].lock||offList()[i].soon){mode=pm;chIdx=pc;sideSel=ps;chSel=pcs;return false}
@@ -1991,14 +2176,20 @@ function key(k){
     case 'title':start();break;
     case 'menu':if(k==='ok')confirmMenu();else if(NAV[k])setSel(NAV[k][sel]);break;
     case 'stages':
-      if(ud&&stPick){const n=freeCur().sides.length;sideSel=(sideSel+ud+n)%n;sfx.move();renderStages();buildMap(freeStage())}
+      if(ud&&stPick){const n=freeCur().sides.length;sideSel=(sideSel+ud+n)%n;cbDel=null;sfx.move();renderStages();buildMap(freeStage())}
       else if(ud){const n=freeList().length;if(n>1){stSel=(stSel+ud+n)%n;sideSel=0;sfx.move();renderStages();buildMap(freeStage())}}
       else if(lr){const v=OPTS[0].v;S.diff=v[(v.indexOf(S.diff)+lr+v.length)%v.length];save();sfx.move();renderStages()}
-      else if(k==='ok'){sfx.ok();if(stPick){chSel=0;toChars()}else{stPick=true;renderStages()}}
-      else if(k==='back'){sfx.back();if(stPick){stPick=false;renderStages()}else toMenu()}
+      else if(k==='ok'){const F=freeCur();
+        if(!stPick&&F.isNew){sfx.ok();openCustom(null)}
+        else if(stPick&&F.cdef&&sideSel===1){sfx.ok();openCustom(F.cdef)}
+        else if(stPick&&F.cdef&&sideSel===2){if(cbDel===F.cdef.id){CUSTOM=CUSTOM.filter(x=>x.id!==F.cdef.id);cbKeep();cbDel=null;stPick=false;sideSel=0;sfx.back();renderStages();buildMap(freeStage())}else{cbDel=F.cdef.id;sfx.move();renderStages()}}
+        else{sfx.ok();if(stPick){chSel=0;toChars()}else{stPick=true;renderStages()}}}
+      else if(k==='back'){sfx.back();cbDel=null;if(stPick){stPick=false;renderStages()}else toMenu()}
       break;
+    case 'custom':cbKey(k);break;
     case 'chars':
       if(ud&&!pick){const n=offList().length;chSel=(chSel+ud+n)%n;sfx.move();renderChars()}
+      else if(lr&&!pick&&mode==='free'&&OUTFITS[me().id]){S.hood=!S.hood;save();sfx.move();renderChars()}
       else if(pick){
         if(ud){const n=pickRows().length;pick.sel=(pick.sel+ud+n)%n;sfx.move();renderPick()}
         else if(k==='ok')pickOk();
@@ -2056,6 +2247,7 @@ ui.addEventListener('pointerover',e=>{
   else if(h==='op'&&i!==oSel){oSel=i;sfx.move();renderOptions()}
   else if(h==='sv'&&i!==svSel){svSel=i;svAsk=-1;sfx.move();renderSaves()}
   else if(h==='cx'&&i!==xSel){xSel=i;sfx.move();renderCodex()}
+  else if(h==='cb'&&state==='custom'&&i!==cbSel){cbSel=i;renderCustom()}
 });
 ui.addEventListener('click',e=>{
   const kb=e.target.closest('[data-key]');if(kb){key(kb.dataset.key);return}
@@ -2067,6 +2259,7 @@ ui.addEventListener('click',e=>{
   else if(h==='bm'){if(bView)key('back');else{bSel=i;key('ok')}}
   else if(h==='op'){oSel=i;const k=OPTS[i].k;key(k==='exit'?'back':k==='save'||k==='load'?'ok':'right')}
   else if(h==='sv'){svSel=i;key('ok')}
+  else if(h==='cb'){cbSel=i;key('ok')}
 });
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
 const toPtr=e=>{const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1)};
@@ -2099,7 +2292,7 @@ function frame(){
   pollPad();
   if(state==='intro'){introFrame(dt);requestAnimationFrame(frame);return}
   if(state==='ending'&&window.OBE){window.OBE.frame(dt);requestAnimationFrame(frame);return}
-  const onMap=state==='stages'||state==='brief';
+  const onMap=state==='stages'||state==='brief'||state==='custom';
   if(!onMap){
     camera.position.set(Math.sin(t*.25)*.3*dr*sm2,2.6+Math.sin(t*.31)*.08*dr*sm2,10);camera.lookAt(0,2.3,0);
     heroX=lerp(heroX,heroTX,1-Math.exp(-dt*4));hero.position.x=heroX;plinth.position.x=heroX;ring.position.x=heroX;
@@ -2133,8 +2326,9 @@ function frame(){
     renderer.render(scene,camera);
   }else{
     /* the stage select shows the whole field, tilted, in the space above the list of battles */
-    const stg=state==='stages',rowsX=stg?Math.max(0,(stPick?2:Math.ceil(freeList().length/3))-6):0;if(stg){const k=1+rowsX*.09;camTT.set(0,0,.6);camPT.set(0,43*k,42.5*k)}
-    if(stg!==mapCam.userData.stg||rowsX!==mapCam.userData.rows){mapCam.userData.stg=stg;mapCam.userData.rows=rowsX;if(stg){mapCam.setViewOffset(640,480,0,34+rowsX*12,640,480);mapScene.fog.near=70;mapScene.fog.far=150}else{mapCam.clearViewOffset();mapScene.fog.near=34;mapScene.fog.far=70}}
+    const cbm=state==='custom',stg=state==='stages'||cbm,rowsX=cbm?'cb':state==='stages'&&!document.body.classList.contains('touchui')?Math.min(2,Math.max(0,(stPick?2:Math.ceil(freeList().length/3))-6)):0;
+    if(stg){const k=cbm?1.32:1+rowsX*.09;camTT.set(0,0,.6);camPT.set(0,43*k,42.5*k)}
+    if(stg!==mapCam.userData.stg||rowsX!==mapCam.userData.rows){mapCam.userData.stg=stg;mapCam.userData.rows=rowsX;if(stg){if(cbm)mapCam.setViewOffset(640,480,-158,-6,640,480);else mapCam.setViewOffset(640,480,0,34+rowsX*12,640,480);mapScene.fog.near=70;mapScene.fog.far=150}else{mapCam.clearViewOffset();mapScene.fog.near=34;mapScene.fog.far=70}}
     const k=1-Math.exp(-dt*3);camT.lerp(camTT,k);camP.lerp(camPT,k);
     mapCam.position.set(camP.x+Math.sin(t*.2)*.8*dr*sm2,camP.y,camP.z+Math.cos(t*.17)*.4*dr*sm2);mapCam.lookAt(camT);
     if(M){
