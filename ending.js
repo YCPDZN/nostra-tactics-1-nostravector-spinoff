@@ -1,4 +1,4 @@
-/* Obsidnia — the ending of Obsidnia's campaign (2001 look). Uses window.OBC from index.html.
+/* NOSTRA TACTICS I — the ending of Obsidnia's campaign (2001 look). Uses window.OBC from index.html.
    After Chapter 5 is won in Campaign (a chapter with ending:'obsidnia') two things play:
    1. The cutscene: the Taredesiban nightmare from NOSTRAVECTOR Remastered (?ending=tared there), shot for shot and line
       for line, rebuilt in this game's look: 12,000,000,000 BC, a world of the Conqrix Empire. Taredesiba I leads his

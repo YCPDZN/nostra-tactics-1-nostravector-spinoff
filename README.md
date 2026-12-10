@@ -1,6 +1,6 @@
-# Obsidnia — NOSTRAVECTOR prequel
+# NOSTRA TACTICS I — NOSTRAVECTOR prequel
 
-Front end for Obsidnia, styled as a 2001 PS2 game after the Dynasty Warriors 2 menus. It runs in a fixed 4:3, 640×480 frame upscaled like a CRT.
+Front end for NOSTRA TACTICS I, styled as a 2001 PS2 game after the Dynasty Warriors 2 menus. It runs in a fixed 4:3, 640×480 frame upscaled like a CRT.
 
 Screens: title, rotating-cube main menu (Campaign, Free mode, Codex, Options), stage and side select, officer select, and a battle briefing on a 3D terrain map with blue and red markers for leaders and officers only, and movement arrows for the officers. The briefing has Background, Conditions, Allies, Enemies, Private and Fight options, like DW2.
 
@@ -516,13 +516,13 @@ You can save:
 - **Any time from Options**, with Save game and Load game.
 - **During a battle**, from the pause menu (Esc), which has Resume, Save, Load and Retreat. A battle save holds the fight as it stands as well as your campaign progress: the time left, K.O. count, morale, the Vector gauge, whether the bridge is down, which officer cutscenes have played, and every unit's place, health and whether they have fallen or retreated, including reinforcements. Loading it, from the pause menu or from Options, rebuilds that battle and carries on from there, in Campaign or Free mode. Its slot shows the battle, who you were playing and the time left.
 
-Each save goes where you choose: one of three slots kept in this browser (shown with how many campaigns are complete and when you saved), or a file. Saving to a file lets you pick the folder and name where the browser supports it (Chrome and Edge), and otherwise downloads `Obsidnia save.json`. Loading from a file opens that file again. Saving over a used slot, or loading one, asks you to press Enter again to confirm. Options (volume, difficulty and so on) are still kept on their own.
+Each save goes where you choose: one of three slots kept in this browser (shown with how many campaigns are complete and when you saved), or a file. Saving to a file lets you pick the folder and name where the browser supports it (Chrome and Edge), and otherwise downloads `NOSTRA TACTICS I save.json`. Loading from a file opens that file again. Saving over a used slot, or loading one, asks you to press Enter again to confirm. Options (volume, difficulty and so on) are still kept on their own.
 
 ### Moving your data (itch.io)
 
 A browser keeps the game's data for one web address only, so a copy of the game at a new address (on itch.io, say) starts empty. **Options → Move your data** carries everything across:
 
-- **Export all data to a file…** writes one file, `Obsidnia all data.json`, holding everything the game keeps in this browser: the campaign progress you are playing now (and with it every unlock, such as Josiah Richards and Lord Sevirrus), all three save slots, your custom battles and your options (`allData`).
+- **Export all data to a file…** writes one file, `NOSTRA TACTICS I all data.json`, holding everything the game keeps in this browser: the campaign progress you are playing now (and with it every unlock, such as Josiah Richards and Lord Sevirrus), all three save slots, your custom battles and your options (`allData`).
 - **Import all data from a file…**, in the new copy, replaces all of that with the file's (`importAll`). It asks first, since it overwrites everything. A single save file from *Save to a file…* works here too, and loads its campaign progress only.
 
 Inside another site's frame, as on itch.io, the browser refuses the save picker, so the file is downloaded instead, to the Downloads folder or wherever the browser asks (`writeFile`, also used by *Save to a file…*).

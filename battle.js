@@ -1,4 +1,4 @@
-/* Obsidnia — DW2-style battle (2001 look). Uses window.OBC from index.html. */
+/* NOSTRA TACTICS I — DW2-style battle (2001 look). Uses window.OBC from index.html. */
 (()=>{
 const C=window.OBC;if(!C)return;
 const {THREE}=C;
@@ -237,6 +237,8 @@ function portrait(){
   /* the face on your plate: the officer-select model, or the model the stage puts you in (hooded Archamus) */
   const hero=C.hero,alt=C.curStage().models?.[C.me().n],am=alt&&C.MODELS[alt],kept=am?[...hero.children]:null;
   if(am){hero.clear();hero.add(am.root)}
+  /* the menu hides the model off the officer-select and Codex screens, so show it just for the snapshot */
+  const vis=hero.visible;hero.visible=true;
   try{
     const px=hero.position.x,ry=hero.rotation.y;hero.position.x=0;hero.rotation.y=0;hero.updateMatrixWorld(true);
     const b=new THREE.Box3().setFromObject(hero);if(b.isEmpty())throw 0;
@@ -250,6 +252,7 @@ function portrait(){
     g.putImageData(im,0,0);$('#bPort').style.backgroundImage=`url(${c.toDataURL()})`;
     hero.position.x=px;hero.rotation.y=ry;
   }catch(e){$('#bPort').style.backgroundImage=''}
+  hero.visible=vis;
   if(am){hero.clear();hero.add(...kept)}
 }
 

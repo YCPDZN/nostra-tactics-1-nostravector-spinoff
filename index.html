@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Obsidnia</title>
+<title>NOSTRA TACTICS I</title>
 <meta name="claude:search" content="A PS2-era style game front end for a sci-fi action game: a 4:3 title screen with three tumbling translucent cubes around an armoured dragon warrior, then stage select, officer select and a battle briefing on a 3D terrain map with blue and red unit markers and movement arrows. Styled after early-2000s console menus such as the Dynasty Warriors 2 front end, with gold bevelled lettering and chrome mode headers.">
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -70,7 +70,7 @@ body.touchui .inskip,body.touchui .enkeys button{font-size:17px;padding:7px 14px
 #s-boot.on{display:grid}
 #s-boot p{margin:10px 0 0;font:700 14px 'Archivo Narrow';color:#8f8aa8}
 </style>
-<div class="scr on" id="s-boot"><div class="chrome" style="font-size:34px">NOSTRAVECTOR</div><p id="bootMsg">Loading…</p></div>
+<div class="scr on" id="s-boot"><div class="chrome" style="font-size:34px">NOSTRA TACTICS I</div><p id="bootMsg">Loading…</p></div>
 
 <!-- title -->
 <style>
@@ -78,7 +78,7 @@ body.touchui .inskip,body.touchui .enkeys button{font-size:17px;padding:7px 14px
 @keyframes blink{50%{opacity:.15}}
 </style>
 <div class="scr" id="s-title">
-  <div class="brand"><span class="chrome">OBSIDNIA</span><small>NOSTRAVECTOR PREQUEL</small></div>
+  <div class="brand"><span class="chrome">NOSTRA TACTICS I</span><small>NOSTRAVECTOR PREQUEL</small></div>
   <div class="press"><span class="gold">PRESS START BUTTON</span></div>
   <div class="copy">© 2001 NOSTRAVECTOR</div>
 </div>
@@ -93,7 +93,7 @@ body.touchui .inskip,body.touchui .enkeys button{font-size:17px;padding:7px 14px
 </style>
 <div class="scr" id="s-menu">
   <div id="labels"></div>
-  <div class="brand"><span class="chrome">OBSIDNIA</span><small>NOSTRAVECTOR PREQUEL</small></div>
+  <div class="brand"><span class="chrome">NOSTRA TACTICS I</span><small>NOSTRAVECTOR PREQUEL</small></div>
   <div class="copy">© 2001 NOSTRAVECTOR</div>
 </div>
 
@@ -434,7 +434,9 @@ const keyL=new THREE.DirectionalLight(0xfff4e8,2.2);keyL.position.set(-4,7,6);sc
 const rim=new THREE.DirectionalLight(0x8ab8ff,1.6);rim.position.set(5,4,-5);scene.add(rim);
 
 const hero=new THREE.Group();scene.add(hero);
-let rig={},heroX=0,heroTX=0,heroSpin=0,want='obsidnia';
+let rig={},heroX=0,heroTX=0,heroSpin=0,want='obsidnia',heroOn=true;
+/* the officer model and its plinth show only on officer select and the Codex, never on the title screen or main menu */
+const HERO_SCREENS=['chars','codex'];
 const MODELS={};window.OBSIDNIA_MODELS=window.OBSIDNIA_MODELS||{};
 const FIND={head:['head','Head'],jaw:['jaw'],body:['body'],tail:['tail'],leftArm:['leftArm','LeftArm'],rightArm:['rightArm','RightArm'],leftWing:['leftWing'],rightWing:['rightWing']};
 function prep(gltf){
@@ -2007,7 +2009,7 @@ function renderOptions(){
   $('#oList').innerHTML=OPTS.map((o,i)=>`<button class="orow${i===oSel?' sel':''}" data-hover="op" data-i="${i}"><span>${o.l}</span><span class="v">${o.k==='exit'||o.k==='save'||o.k==='load'||o.k==='move'?'':o.bar?`<span class="bar">${Array.from({length:10},(_,k)=>`<i class="${k<S[o.k]?'on':''}"></i>`).join('')}</span>`:`<span class="gold">${S[o.k]}</span>`}</span></button>`).join('');
 }
 
-function toMenu(){hero.visible=true;show('menu');heroTX=0;showModel('obsidnia');setSel(sel,true)}
+function toMenu(){heroOn=true;show('menu');heroTX=0;showModel('obsidnia');setSel(sel,true)}
 function toStages(pick=false){mode='free';stPick=pick;show('stages');buildMap(freeStage());renderStages()}
 function toChars(){show('chars');heroTX=1.2;if(chSel>=offList().length)chSel=0;pick=null;renderChars()}
 /* Campaign: on picking a character, choose to carry on (this session's progress), load saved progress, or start over */
@@ -2074,7 +2076,7 @@ function renderCodex(){
   const c0=CODEX[xSel],c=c0.alt&&c0.alt.when()?{...c0,...c0.alt}:c0;$('#xName').textContent=c.t;$('#xSub').textContent=c.sub||'';
   const fx=[c.v,c.al].filter(Boolean).join(' · ');
   $('#xText').innerHTML=(fx?`<p class="xf">${fx}</p>`:'')+c.p.map(x=>`<p>${x}</p>`).join('<p style="height:5px"></p>');
-  if(c.id){hero.visible=true;showModel(c.id)}else{want=null;hero.visible=false}
+  if(c.id){heroOn=true;showModel(c.id)}else{want=null;heroOn=false}
 }
 function toLoad(){
   show('load');loadDone=false;const s=curStage();
@@ -2289,7 +2291,7 @@ function renderSaves(){
     return `<button class="svrow one${sel}" data-hover="sv" data-i="${i}"><span>${l}</span></button>`}).join('');
 }
 function svDone(msg){$('#svMsg').textContent=msg;renderSaves();if(svAfter&&svMode==='save')setTimeout(()=>{if(state==='saves')goOn()},1100)}
-function applySave(sv,from){if(!sv||typeof sv!=='object'||!sv.done){sfx.buzz();$('#svMsg').textContent='That is not an Obsidnia save.';return}
+function applySave(sv,from){if(!sv||typeof sv!=='object'||!sv.done){sfx.buzz();$('#svMsg').textContent='That is not a NOSTRA TACTICS I save.';return}
   const old={...PROG.done};PROG.done=cleanDone(sv.done);keepSession();
   if(sv.battle){if(!resumeBattle(sv.battle)){PROG.done=old;keepSession();sfx.buzz();$('#svMsg').textContent='This battle can\'t be loaded.'}return}
   if(svBattle){window.OBB?.abort();svBattle=false;sfx.ok();toMenu();return}
@@ -2318,13 +2320,13 @@ async function writeFile(obj,name,desc,done){
     catch(e){if(e&&e.name==='AbortError'){$('#svMsg').textContent='Cancelled.';return}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);sfx.ok();done('Saved. Your browser asks where to put it, or puts it in Downloads.')}
   catch(e){sfx.buzz();$('#svMsg').textContent='Could not save the file.'}}
-function saveFile(){return writeFile(saveData(),'Obsidnia save.json','Obsidnia save',svDone)}
+function saveFile(){return writeFile(saveData(),'NOSTRA TACTICS I save.json','NOSTRA TACTICS I save',svDone)}
 /* Move your data (Options): everything the game keeps in this browser, in one file, and back. Campaign progress (and with it
    every unlock), the three slots, the custom battles and the options */
 const allData=()=>({game:'obsidnia-nostravector-prequel',kind:'all',v:1,t:Date.now(),done:{...PROG.done},slots:Array.from({length:SLOTS},(_,i)=>readSlot(i)),custom:CUSTOM.slice(),settings:{...S}});
-function exportAll(){return writeFile(allData(),'Obsidnia all data.json','Obsidnia data',m=>{$('#svMsg').textContent=m+' Import it in the new copy of the game from Options, Move your data.';renderSaves()})}
+function exportAll(){return writeFile(allData(),'NOSTRA TACTICS I all data.json','NOSTRA TACTICS I data',m=>{$('#svMsg').textContent=m+' Import it in the new copy of the game from Options, Move your data.';renderSaves()})}
 function importAll(d,from){
-  if(!d||typeof d!=='object'||!d.done){sfx.buzz();$('#svMsg').textContent='That is not an Obsidnia file.';return}
+  if(!d||typeof d!=='object'||!d.done){sfx.buzz();$('#svMsg').textContent='That is not a NOSTRA TACTICS I file.';return}
   if(d.kind!=='all'){applySave(d,from);return} /* a single save: its campaign progress, as Load from a file */
   try{
     if(d.settings&&typeof d.settings==='object')for(const k in S)if(k in d.settings&&typeof d.settings[k]===typeof S[k])S[k]=d.settings[k];
@@ -2485,6 +2487,7 @@ function frame(){
   if(!onMap){
     camera.position.set(Math.sin(t*.25)*.3*dr*sm2,2.6+Math.sin(t*.31)*.08*dr*sm2,10);camera.lookAt(0,2.3,0);
     heroX=lerp(heroX,heroTX,1-Math.exp(-dt*4));hero.position.x=heroX;plinth.position.x=heroX;ring.position.x=heroX;
+    {const st=HERO_SCREENS.includes(state);hero.visible=st&&heroOn;plinth.visible=ring.visible=st}
     if(state==='chars'||state==='codex')heroSpin+=dt*.7*sm2;else heroSpin=lerp(heroSpin,Math.round(heroSpin/(Math.PI*2))*Math.PI*2,1-Math.exp(-dt*2));
     hero.rotation.y=heroSpin+Math.sin(t*.22)*.3*dr*sm2;
     const look=state==='menu'?[-.35,.35,-.2,.2][sel]:0,R=rig;
