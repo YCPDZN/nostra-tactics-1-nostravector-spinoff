@@ -224,9 +224,7 @@ Every character with a campaign has an ending: a cutscene, then a book with thei
 | Taredesiba I | **The Crown and the Light** | `taredesiba` | his Chapter 5, the Siege of Obra-Spira |
 | Archamus | **Finding Archiostal** | `archamus` | his Chapter 5, Lord Zark Returns |
 | Lord Zark | **A Prince Corrupted** | `lordzark` | winning Gardens of Archiostal, the last chapter of his campaign |
-| The Prime Secretary | **Returning Home** | `primesecretary` | his campaign's last chapter, once it has chapters |
-
-The Prime Secretary's campaign has only its first chapter so far, so his ending can only be watched with `?ending=`. When its last chapter is written, put `ending:'primesecretary'` on it.
+| The Prime Secretary | **Returning Home** | `primesecretary` | his Chapter 5, The Prime Secretary Walks Alone in Steca |
 
 - **Taredesiba I: The Crown and the Light.** Timpur at dawn, after the wars. Crowned, he walks the processional between his host in ranks under cyan banners, remembering the night at the gates of the Conqrix when he called out and was answered. A shaft of light falls at its end and Archamus comes down in it. Taredesiba kneels and bows to him, and his host kneels behind him, row by row; Archamus tells him to rise, and goes back up into the light. The book: the Taredesibans have worshipped Archamus ever since, with no Order and no priesthood, only the oath every ruler of Timpur swears.
 - **Archamus: Finding Archiostal.** The Malana Prime system: Archiostal, the Grek's garden station from NOSTRAVECTOR Remastered, turning over Malana, with the Sanctum Ring, the Seven Wards curving up like petals, and the Spire of Archamus at its centre, still dark. His light crosses the stars to it. Inside the ring, among the gardens and the lake under the golden ribs of the canopy, with the hull walls' lit decks on either side and the ring curving up ahead, he comes down hooded before five Grek wardens. They built the station to have somewhere to pray, and never knew to whom; he offers to guide them, and they kneel. He calls Apolinothanatus and leaves him to keep the light on, and the Spire's light kindles. The Grek are the Sevirrus project's rigged Grek (`models/grek.js`, `assets/grek.glb`).
@@ -393,13 +391,17 @@ The camera sees further on this field so that the station stays in view.
 
 ## The Prime Secretary's campaign
 
-Opens once every other campaign is complete. Josiah Richards leads the Secretariat alone, with no officers. Once all eight of the other campaigns are complete he can also be played in Free mode and in custom battles; until then he is a locked "???" on Free mode's officer select. So far it has one chapter; the rest show as coming soon.
+Opens once every other campaign is complete. Josiah Richards leads the Secretariat, with no officers of his own. Once all eight of the other campaigns are complete he can also be played in Free mode and in custom battles; until then he is a locked "???" on Free mode's officer select. It has five chapters.
 
 | Chapter | Battle | Against | Win by |
 |---|---|---|---|
 | 1 | **An Unauthorised Apotheosis** (`PS_APO`), with the reset intro | Lord Zark's Infernal Legion (Obsidnia, Primercer, and Tyromairon's forces with Tyrotaronus and Tyronihlus), and the Order of Archamus (Archamus with Apolinothanatus and Librae) as a third party at war with everyone | defeating both Lord Zark and Archamus before the rite is complete |
+| 2 | **A Father's Mercy** (`PS_MERCY`), 30 minutes | Lord Zark's Legion (Obsidnia, Primercer, and Tyromairon's forces with Tyrotaronus and Tyronihlus); Archamus, with Apolinothanatus and Librae, is on your side | getting Archamus to the gate of light |
+| 3 | **Richards on Carax** (`PS_CARAX`), on Carax by Sagittarius A* | Lord Zark's Legion (Zark with Obsidnia, Tyromairon with Tyrotaronus and Tyronihlus, Primercer). On your side the Prime Secretary leads Apolinothanatus, Librae, Elpidion, Anastor and Photiel, and Archamus leads his five acolytes | defeating Lord Zark |
+| 4 | **Purification of Mintropolis** (`PS_PURIFY`), on Mintropolis | the Minotaurus Scourge (Horpmala and his six Minotaurus, holding his castle) and the Hamadalian Empire (Hamadalia IX and his five sub-officers, a third party at peace with the Scourge). On your side are the same officers as Chapter 3, with Archamus hooded | destroying the castle, or defeating both Horpmala and Hamadalia IX |
+| 5 | **The Prime Secretary Walks Alone in Steca** (`PS_ALONE`), on Steca | the Allied Coalition: Lord Zark with Horpmala; Archamus with Taredesiba I, his six knights and the five acolytes; Apolinothanatus with his three and Librae; Tyromairon with Skotarion, Nyxaeon, Erebion, Achlyon, Tyronihlus and Tyrotaronus; Primercer with his four; Obsidnia with Alenia, Archamostra, Gor'er'garen'dur, Trigor'garen'dur, Hamadalia IX and Hamadalia's five; Grekitan with his six wardens. The Prime Secretary has no officers and no troops | defeating all seven leaders. Ends the campaign with **Returning Home** |
 
-Neither of his sons asked their father, and nowhere in the rules he wrote does a son become a god. The field is the Apotheosis field (`unauthorised` in `LAYOUTS`, with the same river). Lord Zark and Archamus stand where they did in Chapter 1, and the Prime Secretary's camp is in the corner that was empty. The Sanctum stands round Archamus's HQ even though he leads a third party, and Lord Zark's scorched ground round his. Both sons have their own lines for meeting their father, set with `lines` on the chapter, which takes the place of a character's usual encounter lines in that chapter. The intro's closing title now shows the chapter it opens: here, AN UNAUTHORISED APOTHEOSIS.
+Neither of his sons asked their father, and nowhere in the rules he wrote does a son become a god. The field is the Apotheosis field (`unauthorised` in `LAYOUTS`, with the same river). Lord Zark and Archamus stand where they did in Chapter 1, and the Prime Secretary's camp is in the corner that was empty. The Sanctum stands round Archamus's HQ even though he leads a third party, and Lord Zark's scorched ground round his. The first bridge he comes near, Lord Zark brings down, as Archamus does in Chapter 1 on Zark's side, but with hellfire instead of light: he raises his arms and says "You will not cross this river, Father!". A column of fire then falls on the bridge, leaving burning wreckage and flames on its broken ends (`bridgeCut:{line, fire:true}` on the chapter; `bridgeCut:true` is still Archamus's golden light). Both shots now pick a camera position with no tree or rock in the way. Once both sons have fallen, a closing scene plays before VICTORY (`winCut:{line}` on the chapter). It opens on a wide shot from behind the Prime Secretary, standing alone and looking out over the field towards where they were. It then goes close on his face as he bows his head and says, to himself, "I don't want to hurt either of you." The line is set in quiet italics, with no name, because it's said to himself. If the last son's retreat scene is still playing, the closing scene waits for it to finish, and like the other cutscenes it can be skipped. Both sons have their own lines for meeting their father, set with `lines` on the chapter, which takes the place of a character's usual encounter lines in that chapter. The intro's closing title now shows the chapter it opens: here, AN UNAUTHORISED APOTHEOSIS.
 
 ## Custom battles
 
@@ -437,6 +439,58 @@ The prince from Lord Zark's ending (`models/prince.js`), crowned at last: Lord S
 - **Unlocking:** he can be played in Free mode and custom battles once Josiah Richards' campaign is complete. Until then he is a locked "???" on the officer select and in the Codex.
 - **Fighting style:** he fights like a fencer from a court of 1780, with a crimson energy sabre that was Lord Zark's gift: quick thrusts, a backhand cut, a riposte, a long lunge, and a low fleche for his charge.
 - **The rest:** he has his own encounter, defeat and retreat lines, a crimson GAME OVER and a Codex entry.
+
+### A Father's Mercy
+
+Archamus' Flight from the other side: the Prime Secretary won't hurt either son, so he covers Archamus's escape.
+
+**The field.** `mercy` in `LAYOUTS` is the flight field with the sides swapped. The Prime Secretary and Archamus start at the Sanctum, the Legion lands to the south across the river, and the gate of light waits in the far north-east.
+
+**The escape.**
+- A few seconds in, Archamus runs for the gate ("Archamus is making for the gate of light!! Protect him!!").
+- He pushes past troopers and stops only for officers, which means troopers can still hit him as he passes.
+- He takes half damage, and if he falls the battle is lost.
+- Getting him to the gate wins.
+
+**The Legion.**
+- Lord Zark hunts Archamus himself, at full speed, fighting only Archamus or you if you stand in his way. Left alone, he catches up about halfway.
+- The Legion's officers all go for Archamus unless you come near them.
+- Beating Zark only drives him back ("The Legion still hunts him!!"). The gate is the only way to win.
+- Zark has his own lines for meeting his father here ("You'd let him go, Father? After everything?").
+
+**The closing scene.** At the gate, Archamus turns his back to it, so its light shines behind him, and says "Thank you, Father." Then he steps through.
+
+**How it's built.** A chapter's `runner` names who runs for the gate (by default, the enemy commander). A runner on your side wins by reaching it. `winCut` can take `who`, to give the closing line to someone else; it is spoken aloud, in quotes.
+
+**Forts.** Officers leaving a fort now line up with the gate in the middle of the wall on the side they're heading for. Before, they could walk into the wall, and the enemy commander's march could get stuck the same way.
+
+### Richards on Carax
+
+Zark Lands on Carax from the other side. The gate of light carried Archamus to Carax, and his father went with him.
+
+- **The field:** `caraxhold` in `LAYOUTS` is the landing field with the sides swapped. The Prime Secretary and Archamus hold the north-east, where the Tribes stood in Zark's chapter, and the Legion comes down in the south-west across the river of plasma.
+- **Sagittarius A\*:** on Carax the black hole always hangs in the sky over the far side of the field from your camp, so it fills the view ahead of you whichever corner you start in. From the north-east here it sits in the south-west.
+- **Your side:** for the first time the Prime Secretary has officers of his own: Apolinothanatus, Librae and Apolinothanatus's three. Archamus fights beside him with his acolytes.
+- **Zark** has new lines for meeting his father here ("You saved him once. You will not save him twice.").
+
+### Purification of Mintropolis
+
+The Prime Secretary takes on two armies at once on Mintropolis.
+
+- **The field:** `purify` in `LAYOUTS`. Horpmala's castle stands in the north and the Hamadalian camp in the east. A river of lava runs between both of them and your camp in the south-west, and only its bridges cross it.
+- **Two enemies, one side:** the Hamadalians are a third party (yellow) at peace with the Scourge (`truce`), so the two armies never fight each other. Both fight you, and both leaders must fall (`beatAll`). Bringing down the castle wins outright.
+- **Lines:** Horpmala and Hamadalia IX each have new lines for meeting the Prime Secretary.
+
+### The Prime Secretary Walks Alone in Steca
+
+The last chapter is the largest battle in the game and the hardest. Every army the Prime Secretary has fought, and every one that fought beside him, has joined the Allied Coalition against him: seven leaders, fifty officers and over 850 troopers.
+
+- **Alone** (`alone`): he has no officers and no troops at all. The loose troop blocks and garrisons that would be his are left off the field, so every trooper on it is the coalition's.
+- **The field:** `alone` in `LAYOUTS`. He comes up a valley in the south of Steca. Lord Zark holds the north, beyond a winding river, and the other six armies stand in an arc round the field. Their HQs are set by `EP` in the layout, one per entry of `enemyForces`, in order. Any layout can use `EP`.
+- **Every leader** (`beatForces`): every enemy army's leader must fall, not just Lord Zark. The "Now defeat…" message lists the ones still standing.
+- **Harder** (`tough:1.35`): the coalition's officers have more life and hit harder. Its garrisons are bigger, and Lord Zark's reinforcements come faster while he stands.
+- **Lines:** Lord Zark and Archamus each have new lines for their father, and Archamus fights hooded.
+- **The ending:** winning plays **Returning Home**, the Prime Secretary's ending, and completes his campaign. That also unlocks Lord Sevirrus.
 
 ## Saving and loading
 

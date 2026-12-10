@@ -950,6 +950,26 @@ const LAYOUTS={
      and the Prime Secretary's camp in the corner that was empty */
   unauthorised:{A:[12,9.5],E:[-11.5,8.5],T:[10.5,-7.5],river:{t:'ns'},via:[[3.5,9.5],[-5.5,8.5]],roadT:[[10.5,-7.5],[3.5,-7.5],[3.5,.5]],
     spurs:[[[-5.5,8.5],[-5.5,.5],[3.5,.5],[3.5,9.5]],[[-1,.5],[-1,-15.5]],[[3.5,.5],[20.5,.5]],[[-5.5,8.5],[-5.5,15.5]]],bridges:3},
+  /* A Father's Mercy: Archamus' Flight from the other side. The Prime Secretary and Archamus start at the Sanctum, the Legion
+     lands to the south across the river, and the gate of light (X) waits in the far north-east */
+  mercy:{A:[-13,-8],E:[-12,10],X:[15,-9],river:{t:'ew',z:1.5,w:1.4,lo:.5,hi:3},via:[[-8,-2],[-7,7]],
+    spurs:[[[-13,-8],[-4,-11],[6,-10],[15,-9]],[[-7,7],[4,5],[5,-10]],[[4,5],[20.5,6]]],forest:[{c:[-1,-5],r:2.6},{c:[9,-4],r:2.4},{c:[10,10],r:3}],
+    ruins:4,mesas:3,boulders:30,bridges:3},
+  /* Richards on Carax: Zark Lands on Carax from the other side. The Prime Secretary and Archamus hold the north-east, where
+     the Tribes stood; the Legion comes down in the south-west, across the river of plasma */
+  caraxhold:{A:[13,-9.5],E:[-13,10],river:{t:'pts',pts:[[-8,-16],[-6,-8],[-1,-3],[4,1],[10,4],[21.5,5]]},ridges:[[[-21,-2],[-13,-1],[-8,3]]],
+    via:[[6,-4],[0,4],[-6,9]],spurs:[[[0,4],[0,15.5]],[[6,-4],[20.5,-6]]],forest:[{c:[6,-12],r:3},{c:[-3,9.5],r:2.5},{c:[13,9],r:3}],crystals:55,mesas:4,bridges:3},
+  /* Purification of Mintropolis: Horpmala's castle in the north, the Hamadalian camp to the east, and a river of lava between
+     them and the Prime Secretary's camp in the south-west */
+  purify:{A:[-13,10],E:[3,-8],T:[14,7],river:{t:'pts',pts:[[-21.5,-2],[-12,0],[-4,2],[2,4],[6,9],[8,16]]},ridges:[[[-18,-6],[-11,-8],[-7,-14]],[[12,-15.5],[11,-10],[15,-6]]],
+    via:[[-6,6],[0,0]],roadT:[[14,7],[12,-2],[3,-8]],spurs:[[[-6,6],[-6,15.5]],[[12,-2],[20.5,-3]],[[0,0],[-20.5,-4]]],
+    forest:[{c:[-14,-11],r:2.6},{c:[16,13],r:2.4}],boulders:45,mesas:5,bridges:3},
+  /* The Prime Secretary Walks Alone in Steca: he comes up a valley in the south with nothing behind him. Lord Zark holds the
+     north, and the coalition's other six armies stand in an arc round the field at their own HQs (EP, in enemyForces order) */
+  alone:{A:[0,12.5],E:[0,-10.5],EP:[[-12,-8],[12,-8],[-16,0],[16,0],[-10,6.5],[10,6.5]],river:{t:'wave',z:-2.5,amp:1.8,k:1.4,ph:.4},
+    ridges:[[[-7,15.5],[-5.5,11],[-6.5,8.5]],[[7,15.5],[5.5,11],[6.5,8.5]]],via:[[0,5],[0,-4]],
+    spurs:[[[0,5],[-10,6.5],[-16,0]],[[0,5],[10,6.5],[16,0]],[[0,-4],[-12,-8]],[[0,-4],[12,-8]]],
+    forest:[{c:[-16,-12],r:3},{c:[16,-12],r:3},{c:[-17,11],r:2.6},{c:[17,11],r:2.6}],ruins:6,mesas:4,boulders:25,crystals:20,bridges:5},
   /* Lord Zark Returns: the Sanctum on your side, a broad river across the field, the old temples on its banks */
   zarkreturns:{A:[-12,-8],E:[12,8],river:{t:'line',a:[11,-17],b:[-5,17],amp:2},via:[[-5,-6],[0,0],[5,6]],
     spurs:[[[-5,-6],[-5,-15.5]],[[5,6],[5,15.5]],[[0,0],[-20.5,1]]],ruins:6,crystals:30,mesas:10,bridges:3}
@@ -1062,7 +1082,7 @@ function buildMap(st){
   const buildSide=(faction,forces,base,spread,dv=faction==='ally'?dn:[-dn[0],-dn[1]],pv=pp)=>{const list=[];
     forces.forEach((f,k)=>{const youLead=f.leader===myName;
       const rg=Math.floor((k-1)/2),fw=(faction==='ally'?1:-1)*(5+rg*4.5),sd=(k%2?1:-1)*(7+rg*2.5);/* the third and fourth leaders stand a ring further out */
-      const at=k?inb(base[0]+dn[0]*fw+pp[0]*sd,base[1]+dn[1]*fw+pp[1]*sd):base;
+      const at=k?(faction==='enemy'&&LY.EP?.[k-1]?inb(...LY.EP[k-1]):inb(base[0]+dn[0]*fw+pp[0]*sd,base[1]+dn[1]*fw+pp[1]*sd)):base;
       f.lead=place(faction,at,{name:f.leader,rank:'Leader',force:k,morale:f.morale,troops:f.troops,you:youLead});list.push(f.lead);
       const offs=myName&&f.offs.includes(myName)?[myName,...f.offs.filter(n=>n!==myName)]:f.offs;
       f.units=offs.map((n,i)=>{const me_=n===myName;let x,z;
@@ -1090,7 +1110,7 @@ function buildMap(st){
   const arrows=[];
   const arrow=(faction,[x,z],[dx,dz])=>{const l=Math.hypot(dx,dz);dx/=l;dz/=l;const m=new THREE.Mesh(arrowGeo,new THREE.MeshLambertMaterial({color:faction==='ally'?0x6a9cff:faction==='third'?0xffe060:faction==='fourth'?0x60f0ff:0xff6a6a,emissive:faction==='ally'?0x101a50:faction==='third'?0x504008:faction==='fourth'?0x084850:0x500808,transparent:true,depthWrite:false}));m.userData.own=true;m.rotation.y=Math.atan2(-dx,-dz);m.scale.setScalar(1.7);mapRoot.add(m);arrows.push({m,x,z,dx,dz,ph:R()})};
   /* one arrow per officer, showing where they advance; leaders hold their HQ */
-  if(XP){const l=enemies[0];arrow('enemy',[l.pos.x+(XP[0]-l.pos.x)*.25,l.pos.z+(XP[1]-l.pos.z)*.25],[XP[0]-l.pos.x,XP[1]-l.pos.z]);arrow('enemy',[l.pos.x+(XP[0]-l.pos.x)*.6,l.pos.z+(XP[1]-l.pos.z)*.6],[XP[0]-l.pos.x,XP[1]-l.pos.z])}
+  if(XP){const l=(st.runner&&allies.find(u=>u.name===st.runner))||enemies[0];arrow('enemy',[l.pos.x+(XP[0]-l.pos.x)*.25,l.pos.z+(XP[1]-l.pos.z)*.25],[XP[0]-l.pos.x,XP[1]-l.pos.z]);arrow('enemy',[l.pos.x+(XP[0]-l.pos.x)*.6,l.pos.z+(XP[1]-l.pos.z)*.6],[XP[0]-l.pos.x,XP[1]-l.pos.z])}
   enemies.filter(u=>u.rank==='Officer').forEach(u=>arrow('enemy',[u.pos.x-dn[0]*1.3,u.pos.z-dn[1]*1.3],[-dn[0]+(R()-.5)*.6,-dn[1]+(R()-.5)*.6]));
   allies.filter(u=>u.rank==='Officer').forEach(u=>arrow('ally',[u.pos.x+dn[0]*1.3,u.pos.z+dn[1]*1.3],[dn[0]+(R()-.5)*.4,dn[1]+(R()-.5)*.4]));
   thirds.filter(u=>u.rank==='Officer').forEach(u=>arrow('third',[u.pos.x+tv[0]*1.3,u.pos.z+tv[1]*1.3],[tv[0]+(R()-.5)*.6,tv[1]+(R()-.5)*.6]));
@@ -1410,6 +1430,10 @@ const ZARK_GARDENS={short:'Chapter 5',title:'Chapter 5: Gardens of Archiostal',s
    both must fall (beatAll). Opens with the reset intro, which is his */
 const PS='Josiah Richards';
 const PS_APO={short:'Chapter 1',title:'Chapter 1: An Unauthorised Apotheosis',seed:97,layout:'unauthorised',time:60,intro:'reset',beatAll:true,
+  /* the first bridge he comes near, Lord Zark brings down with hellfire */
+  bridgeCut:{line:'You will not cross this river, Father!',fire:true},
+  /* once both have fallen, he stands alone and says this to himself (winCut, battle.js) */
+  winCut:{line:"I don't want to hurt either of you."},
   ally:['The','Secretariat'],allyCmd:PS,allyOff:[],
   enemy:['Infernal','Legion'],enemyCmd:'Lord Zark',enemyOff:['Obsidnia','Primercer'],
   enemyForces:[{cmd:'Tyromairon',off:['Tyrotaronus','Tyronihlus'],name:["Tyromairon's",'Forces'],morale:5,troops:.6}],
@@ -1421,6 +1445,67 @@ const PS_APO={short:'Chapter 1',title:'Chapter 1: An Unauthorised Apotheosis',se
   bg:'Deep in the Solar Sanctum, Archamus has begun the Apotheosis, a rite to lift him beyond flesh. Lord Zark has sent the Infernal Legion in to stop it, with Obsidnia and Primercer at its head and Tyromairon\'s forces beside him. Neither of them asked their father. Josiah Richards, the Prime Secretary, wrote the rules that made them both, and nowhere in them does a son become a god. He has come to the Sanctum alone, with nothing but his chains, to put a stop to it, and to his sons.',
   win:['Defeat Lord Zark','Defeat Archamus'],lose:['{you} is defeated','Time runs out and the Apotheosis is complete'],
   priv:'The Legion and the Order are still at war with each other: let them be. You have no officers, so every leader on the field is yours to bring down. Archamus holds the Sanctum to the north; Lord Zark\'s camp lies across the river to the west.'};
+/* Chapter 2: Archamus' Flight from the other side. The Prime Secretary will not hurt either son, so he covers Archamus's
+   escape: Archamus (leading his own allied force, protect) runs for the gate of light (escape, with runner), and getting
+   him there wins. Lord Zark hunts his brother; beaten, he is only driven back. At the gate, Archamus thanks his father */
+const PS_MERCY={short:'Chapter 2',title:"Chapter 2: A Father's Mercy",seed:1613,layout:'mercy',time:30,escape:true,runner:'Archamus',protect:'Archamus',
+  ally:['The','Secretariat'],allyCmd:PS,allyOff:[],
+  allyForces:[{cmd:'Archamus',off:['Apolinothanatus','Librae'],name:['Order of','Archamus'],morale:6,troops:.7}],
+  enemy:['Infernal','Legion'],enemyCmd:'Lord Zark',enemyOff:['Obsidnia','Primercer'],
+  enemyForces:[TYRO_FORCE(['Tyrotaronus','Tyronihlus'],7,.75)],
+  morale:[7,8],troops:[.7,.9],
+  lines:{'Lord Zark':["You'd let him go, Father? After everything?",'Step aside! He runs because he knows I am right!','So you have chosen him. You always did.']},
+  winCut:{who:'Archamus',line:'Thank you, Father.'},
+  bg:'The Apotheosis is broken. Archamus is running for a gate of light at the far side of the field, with Apolinothanatus and Librae at his side, and Lord Zark has brought the Legion down to stop him: Obsidnia, Primercer, and Tyromairon with his brothers. The Prime Secretary will not hurt either of his sons. But he will not watch one of them kill the other. He walks out of the Sanctum beside Archamus.',
+  win:['Get Archamus to the gate of light'],lose:['Archamus is defeated','{you} is defeated','Time runs out'],
+  priv:'Archamus makes for the gate a few seconds in and only stops to fight whoever is right on top of him. Lord Zark will hunt him, and every officer of the Legion will go for him unless you get in their way. The Legion has to cross the river at its bridges: hold them. You do not need to beat Zark: driving him back slows the hunt, but only the gate ends it.'};
+/* Chapter 3: Zark Lands on Carax from the other side. The gate of light carried Archamus to Carax, by Sagittarius A*;
+   his father went with him. The Prime Secretary leads Apolinothanatus, Librae and Apolinothanatus's three officers himself,
+   Archamus leads his acolytes beside him, and they hold Carax against the Legion. Driving Zark off wins */
+const PS_CARAX={short:'Chapter 3',title:'Chapter 3: Richards on Carax',seed:1711,layout:'caraxhold',time:60,noSanctum:true,land:'carax',
+  ally:['The','Secretariat'],allyCmd:PS,allyOff:['Apolinothanatus','Librae',...APO_SUBS],
+  allyForces:[{cmd:'Archamus',off:[...ACOLYTES],name:['Order of','Archamus'],morale:7,troops:.8}],
+  enemy:['Infernal','Legion'],enemyCmd:'Lord Zark',enemyOff:['Obsidnia'],
+  enemyForces:[TYRO_FORCE(['Tyrotaronus','Tyronihlus'],7,.8),{cmd:'Primercer',off:[],name:["Primercer's",'Forces'],morale:7,troops:.75}],
+  morale:[8,8],troops:[.8,.9],
+  lines:{'Lord Zark':['Carax is mine, Father. Even you will not take it from me.','You saved him once. You will not save him twice.','Go home to your rules, old man!']},
+  bg:'The gate of light carried Archamus to Carax, a world close to Sagittarius A*, the black hole at the heart of the galaxy, and his father went with him. Apolinothanatus was already there, and he has put himself, Librae and his three officers under the Prime Secretary. But Lord Zark has followed. The Infernal Legion is coming down onto Carax: Zark with Obsidnia, Tyromairon with his brothers, and Primercer. Archamus stands beside his father with his acolytes.',
+  win:['Defeat Lord Zark'],lose:['{you} is defeated','Time runs out'],
+  priv:'You have more officers than ever, and Archamus fights beside you. The Legion must cross the river of plasma at its bridges. Lord Zark will not stop until he is driven back, and only you can do it.'};
+/* Chapter 4: the Prime Secretary purifies Mintropolis. Horpmala holds his castle; Hamadalia IX and his legions have come to
+   stand with him, as a third party at peace with the Scourge (truce). Both must fall (beatAll), or the castle */
+const PS_PURIFY={short:'Chapter 4',title:'Chapter 4: Purification of Mintropolis',seed:1801,layout:'purify',time:60,noSanctum:true,land:'mintropolis',castle:HORP,beatAll:true,
+  truce:[HORP,HAMA],models:{Archamus:'archamushooded'},
+  ally:['The','Secretariat'],allyCmd:PS,allyOff:['Apolinothanatus','Librae',...APO_SUBS],
+  allyForces:[{cmd:'Archamus',off:[...ACOLYTES],name:['Order of','Archamus'],morale:7,troops:.75}],
+  enemy:['Minotaurus','Scourge'],enemyCmd:HORP,enemyOff:[...MINO_OFF],
+  third:['Hamadalian','Empire'],thirdCmd:HAMA,thirdOff:[...HAMA_OFF],
+  morale:[8,8,7],troops:[.8,.9,.85],
+  lines:{[HORP]:['So the old man of rules comes to my city. I will melt your laws with you.','Mintropolis does not burn for you, Prime Secretary. It burns for me.','Kneel in the ash, old man!'],
+    [HAMA]:['The Hamadalian Empire answers to no Secretary.','My legions stand with the Scourge today. Turn back.','You will not purify my allies, old man.']},
+  bg:`With Lord Zark driven from Carax, the Prime Secretary turns to the worlds that marched under his sons' banners. Mintropolis, city of the Minotaurus Scourge, burns on its world of basalt and lava, and Demon King ${HORP} holds it with six Minotaurus. Emperor ${HAMA} has brought his legions and his five sub-officers to stand with him. Apolinothanatus and Librae ride with the Prime Secretary, and Archamus has drawn up his hood and come with his acolytes.`,
+  win:['Destroy the castle',`Defeat ${HORP} and ${HAMA}`],lose:['{you} is defeated','Time runs out'],
+  priv:`The Scourge holds the castle in the north and the Hamadalians camp to the east, and a river of lava runs between them and you. Cross it by the bridges. Get your troops inside Mintropolis's walls to wear it down, or beat both ${HORP} and ${HAMA}.`};
+/* Chapter 5, the last: the largest battle in the game, and the hardest. Every power the Prime Secretary has fought, and
+   every one that fought beside him, stands together against him as the Allied Coalition. He has no officers and no
+   troops (alone, battle.js), every leader of the coalition must fall (beatForces), and its officers are tougher (tough) */
+const PS_ALONE={short:'Chapter 5',title:'Chapter 5: The Prime Secretary Walks Alone in Steca',seed:1907,layout:'alone',time:60,noSanctum:true,land:'steca',
+  alone:true,beatForces:true,tough:1.35,models:{Archamus:'archamushooded'},
+  ending:'primesecretary',  /* his ending: Returning Home (ending.js) */
+  ally:['The','Secretariat'],allyCmd:PS,allyOff:[],
+  enemy:['Allied','Coalition'],enemyCmd:'Lord Zark',enemyOff:[HORP],
+  enemyForces:[{cmd:'Archamus',off:[TARE,...TARE_KNIGHTS,...ACOLYTES],name:['Order of','Archamus'],morale:8,troops:.9},
+    {cmd:'Apolinothanatus',off:[...APO_SUBS,'Librae'],name:["Apolinothanatus's",'Forces'],morale:8,troops:.85},
+    TYRO_FORCE(['Skotarion','Nyxaeon','Erebion','Achlyon','Tyronihlus','Tyrotaronus'],8,.9),
+    {cmd:'Primercer',off:[...PRIM_OFF],name:["Primercer's",'Forces'],morale:8,troops:.85},
+    {cmd:'Obsidnia',off:['Alenia','Archamostra',GOR,"Trigor'garen'dur",HAMA,...HAMA_OFF],name:['Conqrix','Empire'],morale:8,troops:.9},
+    {cmd:'Grekitan',off:[...GREK_WARDENS],name:['Grek','Empire'],morale:8,troops:.85}],
+  morale:[8,8],troops:[0,1],
+  lines:{'Lord Zark':['For once, Father, my brother and I agree.','Every world you ever ruled has come to bury you.','Look around you, old man. You are alone.'],
+    'Archamus':['Forgive me, Father. This has to end.','You gave me the light. Now it stands against you.','Even the Prime Good can say no to you, Father.']},
+  bg:`Steca, throne world of the Conqrix Empire. Every power the Prime Secretary has ever fought, and every one that ever fought beside him, has come together against him as the Allied Coalition. Lord Zark leads it with ${HORP}. Archamus has come with ${TARE}, his knights and the acolytes. Apolinothanatus brings Librae and his three, Tyromairon all his brothers and sub-officers, and Primercer his own. Obsidnia marches with the Conqrix Empire and ${HAMA}'s legions, and Grekitan with the Grek. Josiah Richards walks onto the field alone, with nothing but his chains.`,
+  win:['Defeat every leader of the Allied Coalition'],lose:['{you} is defeated','Time runs out'],
+  priv:`Nobody fights beside you. Seven armies stand round the field, and every one of their leaders must fall: Lord Zark, Archamus, Apolinothanatus, Tyromairon, Primercer, Obsidnia and Grekitan. Their officers are tougher than any you have met, and Lord Zark's reinforcements never stop coming while he stands. Pick one army at a time, and never let them close the ring.`};
 /* Free mode: one map, The Apotheosis, from either side. An officer who isn't already on that side joins
    it under its leader (Lord Zark or Archamus); one who is on the other side changes sides. */
 /* Campaign mode: every character has their own campaign, a list of chapters, done once every chapter is won.
@@ -1440,7 +1525,7 @@ const STORIES=[
   {id:'taredesiba',need:['obsidnia'],chapters:[TARE_TIMPUR,HAMA_PRIME,MINTROPOLIS,TARE_CONQRIX,TARE_OBRA]},
   {id:'tyronihlus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
   {id:'tyrotaronus',need:['obsidnia'],chapters:[CAMPAIGN,obraChapter('t'),DISCIPLE,OBRA_DEF,CONQRIX_WAR]},
-  {id:'primesecretary',need:'all',hidden:true,chapters:[PS_APO]}
+  {id:'primesecretary',need:'all',hidden:true,chapters:[PS_APO,PS_MERCY,PS_CARAX,PS_PURIFY,PS_ALONE]}
 ];
 const story=id=>STORIES.find(x=>x.id===id);
 const storyDone=id=>{const x=story(id);return !!x&&x.chapters.length>0&&(PROG.done[id]||0)>=Math.max(CHAPTERS,x.chapters.length)};
