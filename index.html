@@ -435,8 +435,8 @@ const rim=new THREE.DirectionalLight(0x8ab8ff,1.6);rim.position.set(5,4,-5);scen
 
 const hero=new THREE.Group();scene.add(hero);
 let rig={},heroX=0,heroTX=0,heroSpin=0,want='obsidnia',heroOn=true;
-/* the officer model and its plinth show only on officer select and the Codex, never on the title screen or main menu */
-const HERO_SCREENS=['chars','codex'];
+/* the officer model and its plinth show on the main menu (Obsidnia), officer select and the Codex, never on the title screen */
+const HERO_SCREENS=['menu','chars','codex'];
 const MODELS={};window.OBSIDNIA_MODELS=window.OBSIDNIA_MODELS||{};
 const FIND={head:['head','Head'],jaw:['jaw'],body:['body'],tail:['tail'],leftArm:['leftArm','LeftArm'],rightArm:['rightArm','RightArm'],leftWing:['leftWing'],rightWing:['rightWing']};
 function prep(gltf){
