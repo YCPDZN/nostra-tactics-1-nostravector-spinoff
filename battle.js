@@ -789,9 +789,9 @@ function damage(u,dmg,src,kbF){
   /* a duplicate Taredesiba I vanishes when beaten, in every mode */
   if(u.hp<=0&&u.dupe){vanishDupe(u,src);return}
   /* in the campaign, enemy officers live to fight another chapter: beaten, they retreat. In free mode they fall */
-  /* Lord Sevirrus has no campaign: beaten as an enemy in Free mode or a custom battle, he falls back all the same, with his
-     retreat lines ("Father, I'm sorry." is for when you fall as him) */
-  if(u.hp<=0&&(!B.st.free||u.name==='Lord Sevirrus')&&u.faction!=='ally'&&u!==B.protU&&u.kind==='officer'&&u.model&&!u.sub){u.hp=1;u.leaving=true;
+  /* Lord Sevirrus and Thomas Hawthorne have no campaign: beaten as an enemy in Free mode or a custom battle, they fall back
+     all the same, with their retreat lines (their last words are for when you fall as them) */
+  if(u.hp<=0&&(!B.st.free||NO_CAMP.has(u.name))&&u.faction!=='ally'&&u!==B.protU&&u.kind==='officer'&&u.model&&!u.sub){u.hp=1;u.leaving=true;
     const win=foeCmd(u)?checkWin:null;
     if(cutFor(u,src)){const c=startCut(u,'retreat',src);if(win){if(c)c.after=win;else B.cutQ.at(-1).push(win)}}
     else{retreatOfficer(u,src);if(win)win()}
@@ -895,9 +895,10 @@ function end(win,why){
     $('#bRes').innerHTML=`<div><span class="gold">K.O. count</span><b>${B.ko}</b></div><div><span class="gold">Officers defeated</span><b>${B.offKills}</b></div><div><span class="gold">Time</span><b>${m}:${String(s).padStart(2,'0')}</b></div><p class="gold">PRESS START</p>`;
     $('#bRes').className='panel res on';B.resShown=true},2600);
 }
+const NO_CAMP=new Set(['Lord Sevirrus','Thomas Hawthorne']);
 /* the GAME OVER picture: the character you played, kneeling in defeat in their army's colour, over embers and a fallen standard */
 /* each character's own colour for their GAME OVER screen */
-const GO_COL={'Hamadalia IX':'#28c8c0','Horpmala':'#ff5a14','Alenia':'#a050f0','Librae':'#c45a8a','Archamostra':'#3a6ae8',"Gor'er'garen'dur":'#c08a3a','Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4','Grekitan':'#3c9a62','Lord Sevirrus':'#a8183a'};
+const GO_COL={'Hamadalia IX':'#28c8c0','Horpmala':'#ff5a14','Alenia':'#a050f0','Librae':'#c45a8a','Archamostra':'#3a6ae8',"Gor'er'garen'dur":'#c08a3a','Josiah Richards':'#d9a72e','Lord Zark':'#e8222a','Obsidnia':'#7a3ad6','Primercer':'#3cc048','Tyromairon':'#b0182a','Tyronihlus':'#22a89c','Tyrotaronus':'#8fd8ec','Archamus':'#f4d630','Apolinothanatus':'#fff0b0','Taredesiba I':'#2ee8f4','Grekitan':'#3c9a62','Lord Sevirrus':'#a8183a','Thomas Hawthorne':'#d0343a'};
 const mixHex=(h,w)=>{const n=parseInt(h.slice(1),16),f=c=>Math.round(c+(255-c)*w);return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`};
 function goFigure(id,col){
   const u=modelUnit(id);if(!u)return null;
@@ -974,7 +975,17 @@ function gameOver(why){
       flag(70,482,.5,.62)},
     /* Grekitan: a lamp from the gardens, fallen, and leaves scattered round it */
     grek(){g.save();g.translate(556,472);g.rotate(-.55);g.fillStyle='#3a3a40';g.fillRect(-3,-150,6,150);g.shadowColor='#ffd890';g.shadowBlur=18;g.fillStyle='#ffe0a0';g.globalAlpha=.9;g.beginPath();g.arc(0,-156,9,0,7);g.fill();g.restore();
-      g.save();for(let i=0;i<26;i++){const x=40+((i*97)%560),y=448+((i*37)%30);g.save();g.translate(x,y);g.rotate(i*1.3);g.globalAlpha=.7;g.fillStyle=['#4a7a32','#3a6a2a','#6a9a40','#8aa050'][i%4];g.beginPath();g.ellipse(0,0,7,3,0,0,7);g.fill();g.restore()}g.restore()}};
+      g.save();for(let i=0;i<26;i++){const x=40+((i*97)%560),y=448+((i*37)%30);g.save();g.translate(x,y);g.rotate(i*1.3);g.globalAlpha=.7;g.fillStyle=['#4a7a32','#3a6a2a','#6a9a40','#8aa050'][i%4];g.beginPath();g.ellipse(0,0,7,3,0,0,7);g.fill();g.restore()}g.restore()},
+    /* Thomas Hawthorne: Terra Imperia's black-and-crimson standard fallen, his reactor heart cracked and guttering, and his
+       service ribbons torn off and scattered */
+    hawthorne(){g.save();g.translate(566,478);g.rotate(-.42);g.scale(.8,.8);g.fillStyle='#4a4c56';g.fillRect(-3,-180,6,180);g.globalAlpha=.88;
+        poly([[3,-176],[98,-176],[98,-102],[50,-84],[3,-102]],'#1c1d23','#d0343a');poly([[24,-162],[50,-132],[76,-162],[76,-146],[50,-116],[24,-146]],'#d0343a');
+        g.fillStyle='#d0343a';g.fillRect(3,-176,95,5);g.restore();
+      g.save();g.translate(112,436);g.scale(1.25,.7);g.shadowColor='#ff3030';g.shadowBlur=26;g.globalAlpha=.92;g.fillStyle='#d0343a';g.beginPath();g.arc(0,0,21,0,7);g.fill();
+        g.shadowBlur=0;g.fillStyle='#ffc0b0';g.beginPath();g.arc(2,-2,8,0,7);g.fill();g.strokeStyle='#5a5c66';g.lineWidth=5;g.beginPath();g.arc(0,0,23,0,7);g.stroke();
+        g.strokeStyle='#120606';g.lineWidth=2.5;g.beginPath();g.moveTo(-16,-12);g.lineTo(-3,0);g.lineTo(-9,14);g.moveTo(-3,0);g.lineTo(13,-7);g.lineTo(18,4);g.stroke();g.restore();
+      [[184,444,.3],[214,450,-.5],[432,440,.8],[466,448,-.2],[156,452,1.1]].forEach(([x,y,r])=>{g.save();g.translate(x,y);g.rotate(r);g.globalAlpha=.8;
+        ['#d0343a','#2a62b0','#d8b040'].forEach((c,k)=>{g.fillStyle=c;g.fillRect(-12+k*8,-3,8,6)});g.restore()})}};
   if(PROPS[P.model])PROPS[P.model]();else{flag(566,478,-.42,.8);flag(70,482,.5,.62)}
   /* the character, kneeling in a pool of light */
   let fig=null;try{fig=goFigure(P.model,col)}catch(e){}
@@ -1163,6 +1174,18 @@ const MOVES={
     {d:.6,h:.62,dm:2.3,arc:.9,rng:5.6,kb:13,st:16,rA:[[0,0],[.4,.8],[.62,-1.6],[1,0]],lA:[[0,0],[.62,1],[1,0]],ln:[[0,0],[.4,-.2],[.62,.55],[1,0]],rL:[[0,0],[.62,-.9],[1,0]],lL:[[0,0],[.62,.6],[1,0]]}],
     c:{d:.62,h:.55,dm:1.8,arc:.8,rng:5,kb:13,st:18,rA:[[0,0],[.2,-1.5],[.85,-1.5],[1,0]],ln:[[0,0],[.2,.5],[.85,.5],[1,0]],rL:[[0,0],[.2,-.7],[.85,-.7],[1,0]]},
     v:{rA:-2.8,lA:-1,ln:-.05}},
+  /* Thomas Hawthorne, Grand Imperarch of Terra Imperia: a soldier of the Third World War, drilled and brutal. A short thrust
+     from the hip, a backhand cut, his off hand driven into the body behind the blade, then the slam from his fight on the
+     Cygnus: a leap and both hands brought down, hitting all round. His charge is a running shoulder barge that hits twice,
+     and for the Vector attack he raises his blade to call the falling stars down */
+  hawthorne:{n:[
+    {d:.28,h:.5,dm:.9,arc:.8,rng:3.7,st:3.5,rA:[[0,0],[.25,.5],[.5,-1.5],[1,0]],ln:[[0,0],[.5,.2],[1,0]],rL:[[0,0],[.5,-.35],[1,0]]},
+    {d:.3,h:.52,dm:.95,arc:1.4,rng:3.4,st:2,rA:[[0,-1.5],[.3,-2.1],[.55,-.3],[1,0]],tw:[[0,-.55],[.55,.6],[1,0]]},
+    {d:.32,h:.55,dm:1.1,arc:1,rng:3.2,kb:7,st:3,lA:[[0,0],[.3,.4],[.55,-1.5],[1,0]],rA:[[0,-.5],[1,-.5]],tw:[[0,.35],[.55,-.4],[1,0]],ln:[[0,0],[.55,.3],[1,0]]},
+    {d:.62,h:.66,dm:2.4,arc:Math.PI,rng:4.6,kb:14,st:3,rA:[[0,0],[.42,-3],[.66,-.6],[1,0]],lA:[[0,0],[.42,-3],[.66,-.6],[1,0]],y:[[0,0],[.42,.75],[.66,0],[1,0]],
+      ln:[[0,0],[.42,-.2],[.66,.45],[1,0]],rL:[[0,0],[.42,-.6],[.66,-.9],[1,0]],rK:[[0,0],[.42,.9],[.66,1.2],[1,0]],lK:[[0,0],[.66,.5],[1,0]]}],
+    c:{d:.58,h:[.32,.6],dm:1.1,arc:1,rng:3.8,kb:15,st:18,ln:[[0,0],[.2,.55],[.85,.55],[1,0]],tw:[[0,0],[.2,.7],[.85,.7],[1,0]],lA:[[0,0],[.2,.6],[.85,.6],[1,0]],rA:[[0,0],[.2,.3],[.85,.3],[1,0]]},
+    v:{rA:-3,lA:-1.1,ln:-.12}},
   /* Grekitan, warden of Archiostal: patient and heavy. Open-palmed strikes from each side, a two-handed shove, then he
      raises both hands and the garden's light bursts out all round him; his charge is a shoulder-first rush */
   grek:{n:[
@@ -1363,6 +1386,7 @@ const LINES={ /* three per officer, one picked at random; the same in every chap
   'Librae':['My husband\'s enemies are mine. You chose badly.','For Tyromairon, I will cut you down.','Tyromairon sees everything. So do I.'],
   'Archamostra':['I am Obsidnia\'s son. Everything you have built will break, as he promised!','My father taught me destruction. Let me show you what I learned!','Steca is my home. Leave it, or leave it in pieces!'],
   'Lord Sevirrus':['I did not wait sixty years for my throne. I will not wait for you.','Kneel to the King of Aridaxx.','Lord Zark showed me how to take what I want. I want you gone.'],
+  'Thomas Hawthorne':['I survived the Third World War. I will survive you.','Darius would have offered you a treaty. I am not Darius.','Gods, demons, Vectors… Kneel to Terra Imperia, or be the first world it burns.'],
   'Grekitan':['The gardens are his, and the Grek keep them. Turn back.','We have never seen his face. We do not need to.','No one walks in Archiostal without leave. You have none.'],
   'Librae@Archamus':['I fight for Archamus today. Not even my husband will stop me.','Tyromairon stands with his father. I stand here.','The Sanctum will not fall while I guard it.']};
 const DEFEAT_LINES={ /* last words, three per officer */
@@ -1385,6 +1409,7 @@ const DEFEAT_LINES={ /* last words, three per officer */
   'Librae':['Tyromairon… I\'m sorry…','So this… is where I fall…','Husband… remember me…'],
   /* his father, not Lord Zark */
   'Lord Sevirrus':['Father, I\'m sorry.'],
+  'Thomas Hawthorne':['Not here… not like this… There are older powers than mine… I see that now…','I am the Grand Imperarch… I am… Terra Imperia…','Sol… was mine…'],
   'Grekitan':['The gardens… will grow over me…','Archamus… the Grek… kept faith…','Tend them… without me…']};
 const RETREAT_LINES={ /* falling back, three per officer */
   'Archamus':['I must withdraw… the Apotheosis must not fail!','Fall back! Guard the Sanctum!','This is not over. The light will return.'],
@@ -1404,6 +1429,7 @@ const RETREAT_LINES={ /* falling back, three per officer */
   'Librae':['I must fall back… this is not over.','Not today. I withdraw.','You fight well. I will remember it.'],
   'Archamostra':['I fall back, Father! This isn\'t over!','Not yet… I will be stronger next time!','Retreat! I will return for you!'],
   'Lord Sevirrus':['Everyone kneels. Some of them just need help.','A king withdraws. He does not run.','Aridaxx will see me again, and so will you.'],
+  'Thomas Hawthorne':['Enough… Enough! This changes nothing.','This field was never the prize. Get me out of here!','Terra Imperia does not retreat. It regroups. And it remembers.'],
   'Grekitan':['Wardens, fall back to the Spire!','The gardens are not lost while one Grek stands.','I withdraw. The light will not.'],
   'Librae@Tyromairon':['Tyromairon, I fall back to you!','Husband, I must withdraw!','Not today. I withdraw to my husband\'s side.']};
 const pick=(T,u,d)=>{const l=T[u.name+'@'+u.army]||T[u.name]||[d];return l[Math.floor(Math.random()*l.length)]};

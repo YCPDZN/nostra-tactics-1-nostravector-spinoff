@@ -459,6 +459,7 @@ function prep(gltf){
 const BLADES={
   obsidnia:[{col:'#b46cff'}],
   prince:[{col:'#c0142c',core:'#ffd8d8'}],                 /* Lord Sevirrus: a crimson sabre, Lord Zark's gift */
+  hawthorne:[{col:'#5ac8ff',core:'#f2fbff',steady:true}],  /* Thomas Hawthorne: a Terra Imperia blade, the cyan of his suit's lights, held steady like a drilled soldier's */
   tyromairon:[{col:'#ff1a3a',core:'#120208'}],           /* Darkness: a black core with a crimson edge */
   tyronihlus:[{col:'#2affe0',steady:true}],               /* Order: a steady blade */
   tyrotaronus:[{col:'#d8f4ff'}],
@@ -1861,12 +1862,16 @@ const ROSTER=[
   /* Lord Sevirrus: the prince from Lord Zark's ending (models/prince.js), crowned at last. Free mode only, and only once
      Josiah Richards' campaign is complete: until then a locked silhouette (unlock) */
   {id:'prince',n:'Lord Sevirrus',file:'models/prince.js',unlock:()=>storyDone('primesecretary'),needTxt:"Complete Josiah Richards' campaign",st:[['Life',70],['Vector',84,1],['Attack',84],['Defense',64],['Speed',88]],w:'Weapon: Crimson energy sabre, a gift from Lord Zark'},
+  /* Thomas Hawthorne, Grand Imperarch of Terra Imperia, from NOSTRAVECTOR Remastered (models/hawthorne.js: thomas_hawthorne.glb
+     rigged with its own haw_rig.py, the same 18 bones as Lord Sevirrus). No campaign: Free mode and custom battles, once all nine
+     campaigns are complete (Josiah Richards' included); until then a locked silhouette, as Lord Sevirrus is */
+  {id:'hawthorne',n:'Thomas Hawthorne',file:'models/hawthorne.js',unlock:()=>STORIES.every(x=>storyDone(x.id)),needTxt:'Complete all 9 campaigns',st:[['Life',72],['Vector',76,1],['Attack',82],['Defense',80],['Speed',74]],w:'Weapon: Terra Imperia energy blade (bracer emitter)'},
   /* his campaign opens once every other campaign is done; in Free mode (and custom battles) he can be played once all eight
      of the others are complete, and until then he is a locked silhouette there */
   {id:'primesecretary',n:'Josiah Richards',file:'models/primesecretary.js',secret:true,unlock:()=>storyOpen('primesecretary'),needTxt:'Complete all 8 campaigns',st:[['Life',98],['Vector',99,1],['Attack',92],['Defense',94],['Speed',64]],w:'Weapon: Golden chains'}
 ];
 /* each army's colour, keyed by its leader: briefing boxes, troop uniforms, battle names */
-const FORCE={[HAMA]:'#28b8b0',[HORP]:'#e05010',[GOR]:'#b07a30','Josiah Richards':'#d9a72e','Primercer':'#3cc048','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80','Apolinothanatus':'#e8ecff','Grekitan':'#4fb07a','Lord Sevirrus':'#8a1430'};
+const FORCE={[HAMA]:'#28b8b0',[HORP]:'#e05010',[GOR]:'#b07a30','Josiah Richards':'#d9a72e','Primercer':'#3cc048','Lord Zark':'#e8222a','Archamus':'#f4d630','Taredesiba I':'#2ee8f4','Tyromairon':'#8c0f1c','Obsidnia':'#4e1a80','Apolinothanatus':'#e8ecff','Grekitan':'#4fb07a','Lord Sevirrus':'#8a1430','Thomas Hawthorne':'#d0343a'};
 const forceCol=(leader,ally)=>FORCE[leader]||(ally?'#3a66ff':'#e03030');
 /* briefing box in the army's colour: a dark fill with a lighter border */
 const forceBox=hex=>{const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255],f=Math.max(...c)<150?.62:.4;
@@ -1905,7 +1910,9 @@ const CODEX=[
   {t:'Taredesiba I',id:'taredesiba',sub:'Taredesiban Empire',p:['Ruler of the Taredesiban Empire, and a trained martial artist: the quickest fighter on any field.','He leads the Empire\'s forces himself when the Conqrix Empire comes against it.']},
   {t:'???',sub:'Locked',p:["Complete Josiah Richards' campaign to learn more."],
     alt:{when:()=>storyDone('primesecretary'),t:'Lord Sevirrus',id:'prince',sub:'King of Aridaxx',al:'Lawful Evil',p:['A prince of Aridaxx in 1780, born one step below the throne. Lord Zark came to him in the dark of Alphinos Keep and showed him how to take it, asking only to watch.','He took it. Now he rules as Lord Sevirrus, with red in his eyes and a crimson sabre at his side, and he fights for no one but himself.']}},
-  {t:'Grekitan',id:'grek',sub:'Grek Empire',al:'Lawful Good',p:['Warden of Archiostal, the garden station of the Grek, and the first of the Grek to take the field himself.','He has never seen Archamus\'s face, and has never needed to. When Lord Zark comes to the gardens, Grekitan leads the Grek Empire out to meet him with six wardens at his side.']}
+  {t:'Grekitan',id:'grek',sub:'Grek Empire',al:'Lawful Good',p:['Warden of Archiostal, the garden station of the Grek, and the first of the Grek to take the field himself.','He has never seen Archamus\'s face, and has never needed to. When Lord Zark comes to the gardens, Grekitan leads the Grek Empire out to meet him with six wardens at his side.']},
+  {t:'???',sub:'Locked',p:['Complete all 9 campaigns to learn more.'],
+    alt:{when:()=>STORIES.every(x=>storyDone(x.id)),t:'Thomas Hawthorne',id:'hawthorne',sub:'Grand Imperarch of Terra Imperia',al:'Lawful Evil',p:['A soldier of the Third World War, later Head of Government of the Human Federation of Sol. He left it to rule Terra Imperia as its Grand Imperarch.','He comes from far in this reality\'s future. He believes humanity needs a master, and that the master should be him.']}}
 ];
 const BMENU=['Background','Conditions','Allies','Enemies','Private','Fight'],BMENU3=['Background','Conditions','Allies','Enemies','Third Party','Private','Fight'],
   BMENU4=['Background','Conditions','Allies','Enemies','Third Party','Fourth Party','Private','Fight'];
@@ -1953,7 +1960,7 @@ function renderChars(){
   $('#cList').innerHTML=offList().map((o,i)=>`<button class="li${i===chSel?' sel':''}${o.lock||o.soon?' lock':''}" data-hover="ch" data-i="${i}"><span>${o.ln||o.n}</span></button>`).join('');
   const o=me();
   const of=mode==='free'&&!o.lock&&outfitOf(o.id);
-  $('#cName').textContent=o.n;showModel(of?of.id:o.id,o.lock);
+  $('#cName').textContent=o.ln||o.n;showModel(of?of.id:o.id,o.lock);
   $('#cStats').innerHTML=o.st.map(([k,v,mu])=>`<div class="st${mu?' mu':''}"><span>${k}</span><i style="--w:${v}%"></i></div>`).join('')+(o.lock?`<div class="wpn" style="color:#ffd040">${o.needTxt}</div>`:o.soon?`<div class="wpn" style="color:#ffd040">Campaign coming soon</div>`:`<div class="wpn">${o.w}${o.done?' <span style="color:#ffd040">· Complete</span>':''}</div>`);
   keepIn($('#cList'));
   $('#cStats').classList.toggle('of',!!of);

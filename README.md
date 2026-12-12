@@ -29,7 +29,7 @@ Keep `index.html`, `battle.js`, `ending.js`, `three-bundle.js`, `fonts.css`, `mo
 
 ## Officers
 
-Obsidnia, Tyromairon, Archamus, Lord Zark, Taredesiba I, Tyronihlus, Tyrotaronus, Apolinothanatus and Primercer, and in Free mode also Hamadalia IX, Horpmala, Librae, Alenia, Archamostra and Gor'er'garen'dur. Each one's stats and weapon are in the `ROSTER` array in `index.html` (placeholder numbers). To add an officer, pack the `.glb` into `models/<id>.js` in the same format and add a `ROSTER` entry with `file:'models/<id>.js'`.
+Obsidnia, Tyromairon, Archamus, Lord Zark, Taredesiba I, Tyronihlus, Tyrotaronus, Apolinothanatus and Primercer, and in Free mode also Hamadalia IX, Horpmala, Librae, Alenia, Archamostra, Gor'er'garen'dur and Thomas Hawthorne. Each one's stats and weapon are in the `ROSTER` array in `index.html` (placeholder numbers). To add an officer, pack the `.glb` into `models/<id>.js` in the same format and add a `ROSTER` entry with `file:'models/<id>.js'`.
 
 ### Healing items
 
@@ -60,11 +60,12 @@ Every officer fights in a way that fits who they are. Each one has their own fou
 | Alenia | The Empress: poised and precise | Crystal-staff sweeps from each side, a thrust, then the crystal raised for a burst of light all round her | Gliding thrust |
 | Archamostra | His father's strength, but quicker | A rising cut, a hammer-fist, a spinning cleave that hits twice, then a leap that brings both fists down all round him | Shoulder ram |
 | Librae | A duellist's footwork | A lunging thrust, a backhand cut, two crossing cuts, then a leap that brings her blade down all round her | A long running thrust, the fastest charge |
+| Thomas Hawthorne | The Grand Imperarch: a drilled soldier of the Third World War | A short thrust from the hip, a backhand cut, his off hand driven in behind the blade, then a leap and a two-handed slam that hits all round | Shoulder barge that hits twice |
 | Josiah Richards | The Prime Secretary: unhurried and exact | Long lashes of his golden chains from each hand, a double overhead chain slam, then a spinning sweep that hits three times all round | Both chains thrown forward, the longest reach of any move |
 
 Josiah Richards's golden chains run from each hand and follow his arms (`addChains` in `index.html`).
 
-**Energy swords.** The officers who fight unarmed carry energy swords from their bracer emitters: Obsidnia (violet), Tyromairon (a black core with a crimson edge), Tyronihlus (a steady teal), Tyrotaronus (silver), Apolinothanatus (radiant gold), Taredesiba I (cyan), and Primercer, who is unpredictable, wields two at once (green and magenta) that flicker and change length. Lord Zark keeps his forearm blades and Archamus his hammer. The blades are added to the models when they load (`BLADES` and `addBlades` in `index.html`), so they appear in the menu, in battle and on the GAME OVER screen, and follow every swing.
+**Energy swords.** The officers who fight unarmed carry energy swords from their bracer emitters: Obsidnia (violet), Tyromairon (a black core with a crimson edge), Tyronihlus (a steady teal), Tyrotaronus (silver), Apolinothanatus (radiant gold), Taredesiba I (cyan), Thomas Hawthorne (a steady Terra Imperia cyan, the colour of his suit's lights), and Primercer, who is unpredictable, wields two at once (green and magenta) that flicker and change length. Lord Zark keeps his forearm blades and Archamus his hammer. The blades are added to the models when they load (`BLADES` and `addBlades` in `index.html`), so they appear in the menu, in battle and on the GAME OVER screen, and follow every swing.
 
 A press during a swing is held until the next blow can start, so mashing the attack button always chains the combo.
 
@@ -114,6 +115,7 @@ In Campaign, every character has their own campaign, set in `STORIES` in `index.
 | Archamus | Taredesiba I's campaign |
 | Lord Zark | Obsidnia's, Tyromairon's and Archamus' campaigns |
 | Josiah Richards, the Prime Secretary | Every other campaign (hidden until then) |
+| Thomas Hawthorne (Free mode only, no campaign) | All 9 campaigns, Josiah Richards' included |
 
 A character whose campaign isn't open yet is shown as a black silhouette, with what opens it under their stats. Once it is open but has no missions yet, it says "Campaign coming soon" and can't be picked. Each campaign is a list of chapters (`chapters` in `STORIES`) and is complete once every chapter has been won; a finished campaign is marked "Complete". Progress is only kept when you save it (see Saving and loading). For now only Obsidnia's campaign has chapters: Chapter 1, `CAMPAIGN` (The Apotheosis), Chapter 2, `CHAPTER2` (Exodus from Obra-Spira), Chapter 3, `CHAPTER3` (Invasion of Steca), Chapter 4, `CHAPTER4` (Invasion of the Minotaurus and Hamadalians), and Chapter 5, `CHAPTER5` (Invasion of the Taredesibans). His campaign is complete, and the campaigns it opens become available, once all five are won. Every campaign has five chapters (`CHAPTERS`). Primercer, Tyromairon, Tyronihlus and Tyrotaronus start the same way: Chapter 1 is the Apotheosis, on Lord Zark's side as in Obsidnia's, and Chapter 2 is the Exodus from Obra-Spira from their own army's side (`obraChapter`): Primercer leads his own forces as the third party, and the other three fight for Tyromairon's forces against Obsidnia. Primercer's, Tyronihlus's, Tyrotaronus's and Tyromairon's campaigns have all five chapters (see below). Once a campaign's written chapters are won, its pick list shows the next one as **Coming soon**, and it isn't complete, and opens nothing, until all five are won. So Tyromairon's campaign stays locked until Primercer's, Tyronihlus's and Tyrotaronus's each have all five. Gor'er'garen'dur, Alenia, Librae, Horpmala and Hamadalia IX have no campaigns and never will: they aren't in `STORIES`, so Campaign doesn't list them, and they are played in Free mode only. Picking an open character in Campaign gives a choice: **Continue: Chapter N** (when you have already won chapters of theirs since the game was opened), **Load progress…** (pick a save; each slot shows how far that character has got, and loading takes you straight to their next chapter's briefing, or back into the battle if it was saved mid-battle), or **Start from Chapter 1**. Starting over never loses progress you have already won. To add missions to another campaign, put its chapter objects in that campaign's `chapters`. The chosen character is marked "(you)" on the briefing map, and `{you}` in a chapter's text is replaced with their name.
 
@@ -432,6 +434,17 @@ The Solar Sanctum appears only when Archamus leads an army, and Lord Zark's scor
 
 The code is `customStage`, `cbRows` and the `s-custom` screen in `index.html`.
 
+## Thomas Hawthorne
+
+Thomas Hawthorne, Grand Imperarch of Terra Imperia, comes from NOSTRAVECTOR Remastered, far in this reality's future.
+
+- **The model:** `assets/thomas_hawthorne.glb`, packed into `models/hawthorne.js` (roster id `hawthorne`). It is Remastered's `assets/models/terra_imperia/thomas_hawthorne.glb`, rigged with Remastered's `nightmare/tools/haw_rig.py`: his parts are flattened, he is scaled to 1.9 m, and he gets the same 18-bone armature as Lord Sevirrus, knees included. The parts the rigging left behind unused were stripped out afterwards.
+- **Unlocking:** he opens once all nine campaigns are complete, Josiah Richards' included. Until then he is a locked "???" on the officer select (saying "Complete all 9 campaigns") and in the Codex, as Lord Sevirrus is before his unlock. A locked character's name no longer shows under their silhouette either, for Lord Sevirrus and Josiah Richards as well.
+- **Where to play him:** Free mode and custom battles. He has no campaign. He leads his own army in Terra Imperia crimson (`FORCE`), and can be any army's leader or officer in a custom battle.
+- **Fighting style:** a drilled soldier with a Terra Imperia energy blade from his bracer (`BLADES`): a short thrust, a backhand cut, his off hand driven in behind the blade, then the slam from his fight on the Cygnus. His charge is a shoulder barge, and for the Vector attack he raises the blade to call the falling stars down.
+- **Lines:** like Lord Sevirrus, beaten as an enemy he falls back instead of falling (`NO_CAMP` in `battle.js`), with one of three retreat lines, such as "Enough… Enough! This changes nothing." Falling while you play him, he says one of three last words, such as "Not here… not like this… There are older powers than mine… I see that now…". He has three encounter lines too, starting with "I survived the Third World War. I will survive you."
+- **The rest:** a Terra Imperia crimson GAME OVER and a Codex entry.
+
 ## Lord Sevirrus
 
 The prince from Lord Zark's ending (`models/prince.js`), crowned at last: Lord Sevirrus, King of Aridaxx.
@@ -648,8 +661,9 @@ Your own commander never retreats. If Lord Zark falls while you fight for Zark, 
 - **Alenia:** shards of crystal and her broken staff
 - **Gor'er'garen'dur:** his great hammer
 - **Grekitan:** a fallen garden lamp among scattered leaves
+- **Thomas Hawthorne:** Terra Imperia's black-and-crimson standard, his reactor heart cracked and guttering, and his service ribbons torn off
 
-The GAME OVER colours for the newer characters: Hamadalia IX teal, Horpmala orange, Alenia violet, Librae rose, Archamostra cobalt, Gor'er'garen'dur bronze, Grekitan green. Taredesiba I bends his knees to kneel, since his rig has knee bones. The reason is shown under GAME OVER: if you fell, it says that you have fallen; if you are still standing but your commander fell, your character is still shown and it says that Lord Zark (or Archamus) has fallen. Press Start (Enter) to go back to the menu.
+The GAME OVER colours for the newer characters: Hamadalia IX teal, Horpmala orange, Alenia violet, Librae rose, Archamostra cobalt, Gor'er'garen'dur bronze, Grekitan green, Thomas Hawthorne Terra Imperia crimson. Thomas Hawthorne bends his knees to kneel too. Taredesiba I bends his knees to kneel, since his rig has knee bones. The reason is shown under GAME OVER: if you fell, it says that you have fallen; if you are still standing but your commander fell, your character is still shown and it says that Lord Zark (or Archamus) has fallen. Press Start (Enter) to go back to the menu.
 
 Nothing here is tied to Lord Zark or Archamus: your commander is whoever the chapter sets as `allyCmd`. To give a new chapter a new commander, set `allyCmd`/`enemyCmd` on it in `CAMPAIGN`, give him a `ROSTER` entry with a model, and optionally a colour in `FORCE` (`index.html`) and `GO_COL` plus last words in `DEFEAT_LINES` (`battle.js`). Without those he uses his army's colour and a default line. His death cutscene, "*X* has fallen" and the GAME OVER screen follow automatically. One thing is still per-commander: the battlefield puts Archamus's Solar Sanctum around his HQ and Lord Zark's scorched ground around any other commander's.
 
