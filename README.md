@@ -540,6 +540,15 @@ A browser keeps the game's data for one web address only, so a copy of the game 
 
 Inside another site's frame, as on itch.io, the browser refuses the save picker, so the file is downloaded instead, to the Downloads folder or wherever the browser asks (`writeFile`, also used by *Save to a file…*).
 
+### Erasing your data
+
+**Options → Erase save data** lets you start over:
+
+- **Slot 1–3** erases that one save (`eraseSlot`). It asks you to press Enter again to confirm. An empty slot can't be picked.
+- **Erase everything…** takes the game back to how it was the first time you opened it (`eraseAll`). It erases the campaign progress you are playing now, along with every unlock, such as Josiah Richards, Lord Sevirrus and Thomas Hawthorne. It also erases this tab's copy of that progress, all three save slots and your custom battles. It asks twice, since it can't be undone. Your options (volume, difficulty and so on) are kept.
+
+Save files on your computer are left alone. You can still load one, or import an *all data* file, afterwards.
+
 ## Codex
 
 The fourth cube on the main menu. It has an entry for each character, plus the Prime Secretary and the Oilkoumene, and shows the character's model next to the text. Each Vector's entry starts with their title and alignment. The entries are `CODEX` in `index.html`.
