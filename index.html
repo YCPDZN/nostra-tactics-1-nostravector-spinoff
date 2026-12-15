@@ -244,7 +244,7 @@ body.touchui .cbr{height:30px;font-size:16px}body.touchui .cbr.act{height:34px}
 <!-- options -->
 <style>
 .opanel{left:90px;top:66px;width:460px;padding:10px 14px}
-.orow{display:grid;grid-template-columns:1fr 170px;align-items:center;width:100%;height:27px;padding:0 12px;margin-bottom:2px;font:700 21px/1 'Archivo Narrow';text-align:left;color:#fff;text-shadow:2px 2px 0 #000;border:2px solid transparent}
+.orow{display:grid;grid-template-columns:1fr 170px;align-items:center;width:100%;height:25px;padding:0 12px;margin-bottom:1px;font:700 21px/1 'Archivo Narrow';text-align:left;color:#fff;text-shadow:2px 2px 0 #000;border:2px solid transparent}
 .orow.sel{background:linear-gradient(#3b4282 0%,#151a4a 45%,#05061a 100%);border-color:#9aa6ff;box-shadow:inset 0 1px 0 #d6dcff}
 .orow .v{text-align:right}
 .bar{display:inline-flex;gap:2px;vertical-align:middle}.bar i{width:11px;height:14px;background:#1a1640;border:1px solid #000}.bar i.on{background:linear-gradient(#fffce8,#e0b040)}
@@ -1883,7 +1883,7 @@ const offList=()=>mode==='campaign'?STORIES.filter(x=>!x.hidden||storyOpen(x.id)
   :ROSTER.filter(r=>{const s=freeStage();return (!r.secret||r.unlock)&&!r.npc&&r.n!==s.enemyCmd&&r.n!==s.thirdCmd&&r.n!==s.fourthCmd})
     .map(r=>r.unlock&&!r.unlock()?{...r,lock:true,ln:'???'}:r);
 const me=()=>offList()[chSel]||ROSTER[0];
-const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'save',l:'Save game'},{k:'load',l:'Load game'},{k:'move',l:'Move your data'},{k:'exit',l:'Exit'}];
+const OPTS=[{k:'diff',l:'Difficulty',v:['Easy','Normal','Hard','Expert']},{k:'music',l:'Music volume',bar:1},{k:'sfx',l:'Effects volume',bar:1},{k:'sound',l:'Sound',v:['Stereo','Mono']},{k:'vib',l:'Vibration',v:['On','Off']},{k:'subs',l:'Subtitles',v:['On','Off']},{k:'drift',l:'Camera drift',bar:1},{k:'map',l:'Battle map',v:['Minimap','Wide map']},{k:'save',l:'Save game'},{k:'load',l:'Load game'},{k:'move',l:'Move your data'},{k:'erase',l:'Erase save data'},{k:'exit',l:'Exit'}];
 /* Codex: lore entries. id = model shown beside the entry; v = title (Vector), al = alignment, as in the NOSTRAVECTOR Remastered Nostrapedia */
 const CODEX=[
   /* alt: what the entry becomes once every other campaign is done and his own opens */
@@ -2013,7 +2013,7 @@ function renderBrief(){
   }
 }
 function renderOptions(){
-  $('#oList').innerHTML=OPTS.map((o,i)=>`<button class="orow${i===oSel?' sel':''}" data-hover="op" data-i="${i}"><span>${o.l}</span><span class="v">${o.k==='exit'||o.k==='save'||o.k==='load'||o.k==='move'?'':o.bar?`<span class="bar">${Array.from({length:10},(_,k)=>`<i class="${k<S[o.k]?'on':''}"></i>`).join('')}</span>`:`<span class="gold">${S[o.k]}</span>`}</span></button>`).join('');
+  $('#oList').innerHTML=OPTS.map((o,i)=>`<button class="orow${i===oSel?' sel':''}" data-hover="op" data-i="${i}"><span>${o.l}</span><span class="v">${o.k==='exit'||o.k==='save'||o.k==='load'||o.k==='move'||o.k==='erase'?'':o.bar?`<span class="bar">${Array.from({length:10},(_,k)=>`<i class="${k<S[o.k]?'on':''}"></i>`).join('')}</span>`:`<span class="gold">${S[o.k]}</span>`}</span></button>`).join('');
 }
 
 function toMenu(){heroOn=true;show('menu');heroTX=0;showModel('obsidnia');setSel(sel,true)}
@@ -2263,7 +2263,7 @@ function introFrame(dt){
    three slots in this browser, or into a file the player places wherever they like. Options are kept on their own. */
 const SLOTS=3,slotKey=i=>'obsidnia-2001-slot'+(i+1);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let svMode='save',svSel=0,svAsk=-1,svAfter=false,svBattle=false,pendingSnap=null,svFor=null;
+let svMode='save',svSel=0,svAsk=-1,svSure=0,svAfter=false,svBattle=false,pendingSnap=null,svFor=null;
 const readSlot=i=>{try{return JSON.parse(localStorage.getItem(slotKey(i))||'null')}catch(e){return null}};
 const cleanDone=d=>{const o={};if(d&&typeof d==='object')for(const x of STORIES){const v=Math.floor(+d[x.id]);if(v>0)o[x.id]=Math.min(v,99)}return o};
 /* on opening the game: this tab's progress if the page was only refreshed, otherwise the most recent save */
@@ -2281,19 +2281,22 @@ const slotInfo=sv=>{if(!sv)return 'Empty';const n=doneCount(sv.done||{}),dt=new 
   if(svFor){const x=story(svFor),d=(sv.done||{})[svFor]||0,nm=ROSTER.find(r=>r.id===svFor).n;
     return `${esc(nm)}: ${d>=Math.max(CHAPTERS,x.chapters.length)&&x.chapters.length?'campaign complete':d?`Chapter ${d+1} next`:'not started'} · ${n} campaign${n===1?'':'s'} complete · ${when}`}
   return `${n} campaign${n===1?'':'s'} complete · ${when}`};
-function svRows(){if(svMode==='move')return [{k:'export'},{k:'import'},{k:'back'}];const r=[];for(let i=0;i<SLOTS;i++)r.push({k:'slot',i});r.push({k:'file'});if(svAfter)r.push({k:'skip'});else r.push({k:'back'});return r}
-function toSaves(m,after=false,inBattle=false){if(after||inBattle)svFor=null;svMode=m;svAfter=after;svBattle=inBattle;svSel=0;svAsk=-1;show('saves');heroTX=1.2;
-  const nx=after&&nextChapter();$('#svMsg').textContent=m==='move'?'Moving the game to a new address, such as itch.io? Export here, then import the file in the new copy. It holds your campaign progress, the three save slots, your custom battles and your options.':after?(nx?`Victory! Save your progress before ${nx.title}?`:storyDone(me().id)?`${me().n}'s campaign is complete! Save your progress before returning to the menu?`:`Victory! Chapter ${(PROG.done[me().id]||0)+1} is coming soon. Save your progress before returning to the menu?`):'';renderSaves()}
+function svRows(){if(svMode==='move')return [{k:'export'},{k:'import'},{k:'back'}];
+  if(svMode==='erase'){const r=[];for(let i=0;i<SLOTS;i++)r.push({k:'slot',i});r.push({k:'wipe'});r.push({k:'back'});return r}const r=[];for(let i=0;i<SLOTS;i++)r.push({k:'slot',i});r.push({k:'file'});if(svAfter)r.push({k:'skip'});else r.push({k:'back'});return r}
+function toSaves(m,after=false,inBattle=false){if(after||inBattle)svFor=null;svMode=m;svAfter=after;svBattle=inBattle;svSel=0;svAsk=-1;svSure=0;show('saves');heroTX=1.2;
+  const nx=after&&nextChapter();$('#svMsg').textContent=m==='erase'?'Erase a single save slot, or everything to start the game over from the beginning. Erased data can\'t be brought back.':m==='move'?'Moving the game to a new address, such as itch.io? Export here, then import the file in the new copy. It holds your campaign progress, the three save slots, your custom battles and your options.':after?(nx?`Victory! Save your progress before ${nx.title}?`:storyDone(me().id)?`${me().n}'s campaign is complete! Save your progress before returning to the menu?`:`Victory! Chapter ${(PROG.done[me().id]||0)+1} is coming soon. Save your progress before returning to the menu?`):'';renderSaves()}
 /* after a campaign win (and the save offer): the next chapter not yet won, or the menu once the campaign is complete */
 function nextChapter(){const x=story(me().id),d=PROG.done[me().id]||0;return x&&d<x.chapters.length?x.chapters[d]:null}
 function goOn(){const nx=nextChapter();if(!nx){toMenu();return}chIdx=PROG.done[me().id]||0;if(nx.intro)toIntro(toBrief);else toBrief()}
 function renderSaves(){
-  $('#svHdr').textContent=svMode==='save'?'SAVE':svMode==='move'?'MOVE DATA':'LOAD';
+  $('#svHdr').textContent=svMode==='save'?'SAVE':svMode==='move'?'MOVE DATA':svMode==='erase'?'ERASE DATA':'LOAD';
   $('#svList').innerHTML=svRows().map((r,i)=>{const sel=i===svSel?' sel':'';
-    if(r.k==='slot'){const sv=readSlot(r.i);return `<button class="svrow${sel}" data-hover="sv" data-i="${i}"><span>Slot ${r.i+1}</span><small>${svAsk===i?`<span style="color:#ffd040">${svMode==='save'?'Overwrite this save?':'Load this save? Unsaved progress will be lost.'} Enter to confirm</span>`:slotInfo(sv)}</small></button>`}
+    if(r.k==='slot'){const sv=readSlot(r.i);return `<button class="svrow${sel}" data-hover="sv" data-i="${i}"><span>Slot ${r.i+1}</span><small>${svAsk===i?`<span style="color:#ffd040">${svMode==='save'?'Overwrite this save?':svMode==='erase'?'Erase this save for good?':'Load this save? Unsaved progress will be lost.'} Enter to confirm</span>`:slotInfo(sv)}</small></button>`}
     if(r.k==='export'||r.k==='import'){const l=r.k==='export'?'Export all data to a file…':'Import all data from a file…',
         sub=r.k==='export'?'Everything this copy of the game keeps, in one file':svAsk===i?'<span style="color:#ffd040">This replaces everything here. Enter to choose the file</span>':'Replace everything here with an exported file';
       return `<button class="svrow one${sel}" data-hover="sv" data-i="${i}"><span>${l}<small style="display:block">${sub}</small></span></button>`}
+    if(r.k==='wipe'){const sub=svAsk===i?`<span style="color:#ffd040">${svSure?'Are you sure? This can\'t be undone. Enter to erase everything':'All campaign progress, every unlock, the three slots and your custom battles will be erased. Enter to continue'}</span>`:'Start the game over from the beginning. Your options are kept';
+      return `<button class="svrow one${sel}" data-hover="sv" data-i="${i}"><span>Erase everything…<small style="display:block">${sub}</small></span></button>`}
     const l=r.k==='file'?(svMode==='save'?'Save to a file…':'Load from a file…'):r.k==='skip'?'Continue without saving':'Back';
     return `<button class="svrow one${sel}" data-hover="sv" data-i="${i}"><span>${l}</span></button>`}).join('');
 }
@@ -2345,6 +2348,14 @@ function importAll(d,from){
   const n=doneCount(PROG.done);$('#svMsg').textContent=`Imported ${from}: ${n} campaign${n===1?'':'s'} complete, ${CUSTOM.length} custom battle${CUSTOM.length===1?'':'s'}. Your slots came with it; save to a slot to keep the progress you are playing now.`;renderSaves()}
 $('#svAll').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{let d=null;try{d=JSON.parse(t)}catch(_){}importAll(d,f.name)})});
 $('#svFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{let sv=null;try{sv=JSON.parse(t)}catch(_){}applySave(sv,f.name)})});
+/* Erase save data (Options): one slot, or everything the game keeps but the options, so the game starts over: the
+   campaign progress (and every unlock with it), this tab's session copy, the three slots and the custom battles */
+function eraseSlot(i){try{localStorage.removeItem(slotKey(i))}catch(e){}sfx.ok();$('#svMsg').textContent=`Slot ${i+1} erased.`;renderSaves()}
+function eraseAll(){
+  try{for(let i=0;i<SLOTS;i++)localStorage.removeItem(slotKey(i));localStorage.removeItem(CB_KEY)}catch(e){}
+  try{sessionStorage.removeItem(SESSION_KEY)}catch(e){}
+  PROG.done={};CUSTOM=[];stSel=0;sideSel=0;chSel=0;chIdx=0;
+  sfx.ok();$('#svMsg').textContent='Everything has been erased. The game starts over from the beginning.';renderSaves()}
 function svOk(){
   const r=svRows()[svSel];
   if(r.k==='back'){sfx.back();if(svBattle)backToBattle();else if(svFor)backToPick();else{show('options');renderOptions()}return}
@@ -2352,11 +2363,13 @@ function svOk(){
   if(r.k==='file'){if(svMode==='save')saveFile();else $('#svFile').click();return}
   if(r.k==='export'){svAsk=-1;exportAll();return}
   if(r.k==='import'){if(svAsk!==svSel){svAsk=svSel;sfx.move();renderSaves();return}svAsk=-1;renderSaves();$('#svAll').click();return}
+  if(r.k==='wipe'){if(svAsk!==svSel){svAsk=svSel;svSure=0;sfx.move();renderSaves();return}if(!svSure){svSure=1;sfx.move();renderSaves();return}svAsk=-1;svSure=0;eraseAll();return}
   const sv=readSlot(r.i);
-  if(svMode==='load'&&!sv){sfx.buzz();$('#svMsg').textContent='That slot is empty.';return}
+  if((svMode==='load'||svMode==='erase')&&!sv){sfx.buzz();$('#svMsg').textContent=svMode==='erase'?'That slot is already empty.':'That slot is empty.';return}
   if(sv&&svAsk!==svSel){svAsk=svSel;sfx.move();renderSaves();return}
   svAsk=-1;
   if(svMode==='save'){try{localStorage.setItem(slotKey(r.i),JSON.stringify(saveData()));sfx.ok();svDone(`Saved to Slot ${r.i+1}.`)}catch(e){sfx.buzz();$('#svMsg').textContent='Could not save here. Try saving to a file.'}}
+  else if(svMode==='erase')eraseSlot(r.i);
   else applySave(sv,`Slot ${r.i+1}`);
 }
 /* a campaign win: offer to save before going back to the menu. A chapter with an ending (Chapter 5 of Obsidnia's
@@ -2412,8 +2425,8 @@ function key(k){
     case 'options':{
       const o=OPTS[oSel];
       if(ud){oSel=(oSel+ud+OPTS.length)%OPTS.length;sfx.move();renderOptions()}
-      else if(k==='ok'&&(o.k==='save'||o.k==='load'||o.k==='move')){sfx.ok();svFor=null;toSaves(o.k)}
-      else if(lr&&(o.k==='save'||o.k==='load'||o.k==='move')){}
+      else if(k==='ok'&&(o.k==='save'||o.k==='load'||o.k==='move'||o.k==='erase')){sfx.ok();svFor=null;toSaves(o.k)}
+      else if(lr&&(o.k==='save'||o.k==='load'||o.k==='move'||o.k==='erase')){}
       else if(lr||(k==='ok'&&o.k!=='exit')){
         const d=lr||1;
         if(o.bar)S[o.k]=clamp(S[o.k]+d,0,10);else if(o.v)S[o.k]=o.v[(o.v.indexOf(S[o.k])+d+o.v.length)%o.v.length];
@@ -2424,7 +2437,7 @@ function key(k){
     case 'intro':if(k==='ok'||k==='back')endIntro();break;
     case 'ending':window.OBE?.key(k);break;
     case 'saves':{const n=svRows().length;
-      if(ud){svSel=(svSel+ud+n)%n;svAsk=-1;sfx.move();renderSaves()}
+      if(ud){svSel=(svSel+ud+n)%n;svAsk=-1;svSure=0;sfx.move();renderSaves()}
       else if(k==='ok')svOk();
       else if(k==='back'){sfx.back();if(svAfter)goOn();else if(svBattle)backToBattle();else if(svFor)backToPick();else{show('options');renderOptions()}}
       break;}
@@ -2443,7 +2456,7 @@ ui.addEventListener('pointerover',e=>{
   else if(h==='pk'&&pick&&i!==pick.sel){pick.sel=i;sfx.move();renderPick()}
   else if(h==='bm'&&!bView&&i!==bSel){bSel=i;sfx.move();renderBrief()}
   else if(h==='op'&&i!==oSel){oSel=i;sfx.move();renderOptions()}
-  else if(h==='sv'&&i!==svSel){svSel=i;svAsk=-1;sfx.move();renderSaves()}
+  else if(h==='sv'&&i!==svSel){svSel=i;svAsk=-1;svSure=0;sfx.move();renderSaves()}
   else if(h==='cx'&&i!==xSel){xSel=i;sfx.move();renderCodex()}
   else if(h==='cb'&&state==='custom'&&i!==cbSel){cbSel=i;renderCustom()}
 });
@@ -2455,7 +2468,7 @@ ui.addEventListener('click',e=>{
   else if(h==='ch'){if(pick)return;chSel=i;renderChars();key('ok')}
   else if(h==='pk'){if(!pick)return;pick.sel=i;key('ok')}
   else if(h==='bm'){if(bView)key('back');else{bSel=i;key('ok')}}
-  else if(h==='op'){oSel=i;const k=OPTS[i].k;key(k==='exit'?'back':k==='save'||k==='load'||k==='move'?'ok':'right')}
+  else if(h==='op'){oSel=i;const k=OPTS[i].k;key(k==='exit'?'back':k==='save'||k==='load'||k==='move'||k==='erase'?'ok':'right')}
   else if(h==='sv'){svSel=i;key('ok')}
   else if(h==='cb'){cbSel=i;key('ok')}
 });
